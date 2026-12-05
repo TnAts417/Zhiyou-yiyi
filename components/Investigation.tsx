@@ -16,7 +16,7 @@ function Landmark({place}:{place:Place}) {
   return <svg className="landmark" viewBox="0 0 152 108" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">{drawing[place]}</svg>;
 }
 
-type Result = {mode:"demo";place:Place;query:string;cards:Card[]};
+type Result = {mode:"demo"|"zhihu";place:Place;query:string;cards:Card[]};
 const depths = [{id:"quick",label:"快速调查"},{id:"guided",label:"自主调查"},{id:"deep",label:"深度调查"}] as const;
 
 export default function Investigation({game,onCollect,onBack}:{game:Game;onCollect:(card:Card)=>void;onBack:()=>void}) {
@@ -52,10 +52,10 @@ export default function Investigation({game,onCollect,onBack}:{game:Game;onColle
       {depth==="deep" && <label className="iv-deep">检索关键词<input required value={keywords} onChange={e=>setKeywords(e.target.value)} placeholder="例如：复杂工程与轻量脚本的区别" maxLength={160}/></label>}
       <div className="iv-controls"><span>{depth==="quick"?"根据当前论点自动选择地点":`调查地点 · ${locations.find(p=>p.id===place)?.name}`}</span><button className="iv-search" disabled={busy || (depth==="deep" && !keywords.trim())}>{busy?"正在调查…":depth==="quick"?"一键调查":"开始检索"}</button></div>
     </form>
-    <p className="iv-disclosure"><b>证据演示</b> 以下材料为案件模拟素材，供练习论证。真实知乎检索尚未接入。</p>
+    <p className="iv-disclosure">{result?.mode === "zhihu" ? <><b>知乎搜索结果</b> 摘要仅供寻找线索，举证前请阅读原文并核对出处。</> : result?.mode === "demo" ? <><b>证据演示</b> 当前调查使用虚构材料供练习论证。</> : <>调查结果会标明材料来源；真实摘要需打开原文核对。</>}</p>
     {error && <p role="alert">{error}</p>}
     {result && <section className="iv-results" aria-live="polite"><h2>{locations.find(p=>p.id===result.place)?.name} · 调查结果</h2><p className="iv-query">检索词　{result.query}</p>
-      {result.cards.length===0 && <p>演示资料库中没有匹配材料。可调整关键词，或选择其他调查地点。</p>}
+      {result.cards.length===0 && <p>{result.mode === "zhihu" ? "知乎搜索没有找到可用材料，请调整关键词。" : "演示资料库中没有匹配材料。可调整关键词，或选择其他调查地点。"}</p>}
       <div className="iv-grid">{result.cards.map(card=>{
         const saved = game.cards.some(c=>c.id===card.id);
         return <article className="iv-card" key={card.id}><small>{card.type} · {card.source==="demo"?"模拟材料":"知乎摘要"}</small><h3>{card.title}</h3><p>{card.summary}</p><p className="iv-rel"><b>论证边界</b>　{card.relevance}</p>{card.url && <a href={card.url} target="_blank" rel="noreferrer">阅读原文{card.author && " · "+card.author}</a>}<button type="button" disabled={saved} onClick={()=>onCollect(card)}>{saved?"已收录":"收录证物"}</button></article>

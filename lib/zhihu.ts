@@ -15,6 +15,73 @@ export interface SearchProvider {
   search: (query: string, place: Place, precise: boolean) => Promise<Card[]>;
 }
 
+export class ZhihuSearchError extends Error {
+  constructor(message: string, public status = 502) { super(message); }
+}
+
+const searchEndpoint = "https://developer.zhihu.com/api/v1/content/zhihu_search";
+
+const zhihuProvider: SearchProvider = {
+  async search(query) {
+    const secret = process.env.ZHIHU_ACCESS_SECRET?.trim();
+    if (!secret) throw new ZhihuSearchError("未配置知乎 Access Secret。", 503);
+    const url = new URL(searchEndpoint);
+    url.searchParams.set("Query", query.slice(0, 160));
+    url.searchParams.set("Count", "10");
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          "X-Request-Timestamp": String(Math.floor(Date.now() / 1000)),
+          "Content-Type": "application/json",
+        },
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store",
+      });
+    } catch {
+      throw new ZhihuSearchError("知乎搜索暂时无法连接，请稍后重试。");
+    }
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) throw new ZhihuSearchError("知乎搜索鉴权失败，请检查 Access Secret。");
+      if (response.status === 429) throw new ZhihuSearchError("知乎搜索请求过于频繁，请稍后重试。", 429);
+      throw new ZhihuSearchError(`知乎搜索返回 HTTP ${response.status}，请稍后重试。`);
+    }
+    const body: unknown = await response.json().catch(() => null);
+    if (!body || typeof body !== "object" || !("Code" in body)) throw new ZhihuSearchError("知乎搜索返回了无法识别的数据。");
+    const envelope = body as {Code: unknown; Data?: {Items?: unknown}};
+    if (envelope.Code !== 0) {
+      if (envelope.Code === 20001) throw new ZhihuSearchError("知乎搜索鉴权失败，请检查 Access Secret。");
+      if (envelope.Code === 30001) throw new ZhihuSearchError("知乎搜索额度或频率已达上限，请稍后重试。", 429);
+      throw new ZhihuSearchError(`知乎搜索失败（错误码 ${String(envelope.Code)}）。`);
+    }
+    if (!Array.isArray(envelope.Data?.Items)) throw new ZhihuSearchError("知乎搜索结果缺少列表数据。");
+    const cards: Card[] = [];
+    const seen = new Set<string>();
+    for (const raw of envelope.Data.Items) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as Record<string, unknown>;
+      if (!["Title", "ContentType", "ContentID", "ContentText", "Url"].every(key => typeof item[key] === "string")) continue;
+      if (!String(item.Title).trim() || !String(item.ContentID).trim() || !String(item.ContentText).trim()) continue;
+      const link = String(item.Url);
+      let parsed: URL;
+      try { parsed = new URL(link); } catch { continue; }
+      if (parsed.protocol !== "https:" || !(parsed.hostname === "zhihu.com" || parsed.hostname.endsWith(".zhihu.com"))) continue;
+      const id = `zhihu-${item.ContentType}-${item.ContentID}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      cards.push({
+        id, title: String(item.Title).trim(), summary: String(item.ContentText).trim(),
+        type: ({Article:"文章", Answer:"回答", Question:"问题"} as Record<string,string>)[String(item.ContentType)] || String(item.ContentType),
+        source: "zhihu", relevance: "搜索摘要只能提供线索；请阅读原文，核对事实与论证边界。",
+        url: link, author: typeof item.AuthorName === "string" ? item.AuthorName : undefined,
+      });
+      if (cards.length === 4) break;
+    }
+    return cards;
+  },
+};
+
 type Entry = [Place, string, string, string, string, string];
 const entries: Entry[] = [
   ["archive","同一道题，两种测法","研究资料","模拟研究设计：一组完成代码生成任务，另一组还需解释并纠正错误。两种测法回答的是不同的能力问题。","区分交付结果与理解代码，尚无实测数据。","评估 基础知识 AI 生成代码 检验 局限"],
@@ -61,7 +128,7 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
     : matches(/岗位|实习|经历|报表/) ? "witness"
     : matches(/定义|深度|机会成本|目标/) ? "forum" : "archive";
   const location = locations.find(item => item.id === chosen)!;
-  let query = input.depth === "deep" ? input.keywords.trim() : [input.topic, input.argument.slice(0,65), location.strategy].filter(Boolean).join(" · ");
+  let query = input.depth === "deep" ? input.keywords.trim() : [input.topic, location.strategy].filter(Boolean).join(" ");
   if (modelMode() === "真实模型" && input.depth !== "deep") {
     const proposed = await modelJson(
       "你是调查助手，根据当前争议、实际发言和地点策略，提出一组简明中文资料检索关键词。考虑对立解释与适用边界。只输出 JSON：{\"query\":\"检索词\"}。",
@@ -72,5 +139,7 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
     }
     query = proposed.query.trim().slice(0,160);
   }
-  return {mode:"demo", place:chosen, query, cards:await provider.search(query, chosen, input.depth === "deep")};
+  const activeProvider = provider === demoProvider && process.env.ZHIHU_ACCESS_SECRET?.trim() ? zhihuProvider : provider;
+  const mode = activeProvider === demoProvider ? "demo" : "zhihu";
+  return {mode, place:chosen, query, cards:await activeProvider.search(query, chosen, input.depth === "deep")};
 }
