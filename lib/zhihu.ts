@@ -71,7 +71,7 @@ const zhihuProvider: SearchProvider = {
       if (seen.has(id)) continue;
       seen.add(id);
       cards.push({
-        id, title: String(item.Title).trim(), summary: String(item.ContentText).trim(),
+        id, title: String(item.Title).trim(), summary: String(item.ContentText).replace(/\s+/g, " ").trim().slice(0, 280),
         type: ({Article:"文章", Answer:"回答", Question:"问题"} as Record<string,string>)[String(item.ContentType)] || String(item.ContentType),
         source: "zhihu", relevance: "搜索摘要只能提供线索；请阅读原文，核对事实与论证边界。",
         url: link, author: typeof item.AuthorName === "string" ? item.AuthorName : undefined,
