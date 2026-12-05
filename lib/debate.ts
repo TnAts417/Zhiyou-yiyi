@@ -21,7 +21,7 @@ const quote=z.string().trim().min(1).max(6000)
 const reply = z.object({dialogue:z.string().trim().min(1).max(350), emotion:z.enum(['neutral','confident','surprised','thoughtful']),
   reversal:z.object({reason:quote,quote,concession:quote,basisCardIds:z.array(z.string())}).nullish(),
   playerClaim:quote.nullable(),opponentClaim:quote.nullable(),question:quote.nullable(),
-  change:z.object({target:quote,kind:z.enum(['限定','撤回']),quote:quote.nullable()}).nullable()})
+  change:z.object({target:quote,kind:z.enum(['限定','撤回']),quote:quote.nullable().default(null)}).nullable()})
 const reframe = '在什么职业目标和培养条件下，读研比直接工作更值得？'
 
 function demoTurn({game,action,text,cardIds,target}:Turn) {
@@ -93,6 +93,16 @@ function opponentQuote(dialogue:string,quote:string) {
     if(!punctuation || /[。；;.]/.test(punctuation)) return dialogue.slice(start,end+Number(Boolean(punctuation)))
   }
   return null
+}
+
+function statedNarrowing(dialogue:string) {
+  const markers=[...dialogue.matchAll(/我(?:(?:把|将)?(?:原)?(?:主张|观点)(?:限定|收窄)为|(?:限定|收窄)后的(?:主张|观点)是)\s*([：:]?)\s*/g)]
+  if(markers.length!==1) return null
+  const marker=markers[0]
+  const tail=dialogue.slice(marker.index+marker[0].length)
+  const quoted=tail.match(/^“([^”]+)”/)?.[1]??tail.match(/^「([^」]+)」/)?.[1]
+  const candidate=quoted?.trim()??(marker[1]?tail.match(/^[^。！？!?“”「」]+。/)?.[0]:undefined)
+  return candidate&&isStance(candidate)?candidate:null
 }
 
 async function timed<T>(stage:string,run:()=>T|Promise<T>):Promise<T> {
@@ -168,7 +178,8 @@ function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof 
   const opponents=opponentTargets(game)
   const opponentClaim=sourcedOpponentClaim && !opponents.some(claim=>normalized(claim.text)===normalized(sourcedOpponentClaim))
     ? sourcedOpponentClaim:null
-  const changeQuote=change?.quote?opponentQuote(dialogue,change.quote):null
+  const changeQuote=change?.quote?opponentQuote(dialogue,change.quote)
+    :change?.kind==='限定'?statedNarrowing(dialogue):null
   if (change) {
     const original=opponents.find(c=>c.id===change.target)
     const source=original&&claimSource(game,original)

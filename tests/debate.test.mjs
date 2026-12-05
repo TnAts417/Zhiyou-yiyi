@@ -196,6 +196,29 @@ test('real-model style output keeps a sourced semicolon claim and ignores a grou
   assert.equal(withUnalignedClaim.status,200)
   assert.equal((await withUnalignedClaim.json()).opponentClaim,null)
 
+  const rulingForRecovery={reason:'比较条件不足。',support:'部分支持',events:[],proposal:null,sustained:true,basisCardIds:[]}
+  const narrowedFromDialogue='先工作可能改善短期现金流，长期价值取决于具体岗位与研究项目的可比训练'
+  const explicit='我接受比较上的漏洞；我将主张限定为“'+narrowedFromDialogue+'”。你怎么看？'
+  const responseWithoutQuote={dialogue:explicit,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:'你怎么看？',
+    change:{target:turn.target,kind:'限定'}}
+  for(const change of [responseWithoutQuote.change,{...responseWithoutQuote.change,quote:null}]){
+    outputs.push(rulingForRecovery,{...responseWithoutQuote,change})
+    const recovered=await POST(request(objection))
+    assert.equal(recovered.status,200)
+    const next=applyMove(game,objection,await recovered.json())
+    assert.equal(opponentTargets(next)[0].text,narrowedFromDialogue)
+    assert.equal(opponentTargets(next)[0].previousId,turn.target)
+  }
+
+  for(const change of [{...responseWithoutQuote.change,target:'unrelated'}, {...responseWithoutQuote.change,quote:'捏造的新论点。'}]){
+    outputs.push(rulingForRecovery,{...responseWithoutQuote,change})
+    assert.equal((await POST(request(objection))).status,502)
+  }
+  outputs.push(rulingForRecovery,{...responseWithoutQuote,dialogue:'我愿意收窄，但需要再调查。',question:null})
+  assert.equal((await POST(request(objection))).status,502)
+  outputs.push(rulingForRecovery,{...responseWithoutQuote,dialogue:explicit.replace('你怎么看？','我把主张限定为「先比较岗位培训」。'),question:null})
+  assert.equal((await POST(request(objection))).status,502)
+
   const noSourceChange={dialogue:reason,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,
     change:{target:turn.target,kind:'限定',quote:'三年工作通常能带来试错机会。'}}
   const structuredEvent={type:'求证者',note:'请求说明依据'}
