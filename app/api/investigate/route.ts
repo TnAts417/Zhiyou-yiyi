@@ -1,6 +1,6 @@
 import { investigate } from "../../../lib/zhihu";
 import { locations } from "../../../lib/locations";
-import { serviceError } from "../../../lib/ai";
+import { serviceError, modelSignal } from "../../../lib/ai";
 
 export async function POST(request: Request) {
   const input = await request.json().catch(() => null);
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
     return Response.json({error:"请选择调查地点，深度调查需要关键词。"}, {status:400});
   }
   try {
-    return Response.json(await investigate(input));
+    return Response.json(await investigate(input,undefined,modelSignal(request.signal)));
   } catch (error) {
     return serviceError(error);
   }

@@ -1,7 +1,8 @@
 import {z} from 'zod'
-import {modelJson,modelMode,serviceError} from '../../../lib/ai'
+import {modelJson,modelConfig,modelSignal,ModelError,serviceError} from '../../../lib/ai'
 import {gameInput} from '../../../lib/game-input'
 import type {Game} from '../../../types'
+import {targetText} from '../../../lib/game'
 
 const input = z.object({game:gameInput,finalView:z.string().trim().max(6000).default('')})
 const list = z.array(z.string().min(1)).max(10)
@@ -16,9 +17,10 @@ function verdictRecord(game:Game, finalView:string) {
   return {
     开庭辩题:game.lines[0]?.topic, 当前辩题:game.topic, 开庭立场:game.firstSide, 当前立场:game.side,
     开庭看法:game.initial, 结案看法:finalView,
-    笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),目标论点:l.target ? game.lines[Number(l.target.slice('opponent-'.length))]?.text : undefined,出示证物:l.cardIds?.map(id=>titles.get(id)).filter(Boolean)})),
-    实际举证:game.cards.filter(c=>game.lines.some(l=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',类型:c.type,摘要:c.summary,论证边界:c.relevance})),
-    玩家观点:game.claims.map(c=>({观点:c.text,辩题:c.topic,状态:c.status,变更理由:c.reason})),
+    笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),目标论点:l.target ? l.evidence?.target.text??targetText(game,l.target) : undefined,裁定:l.assessment,出示证物:l.evidence?.cards.map(c=>c.title)??l.cardIds?.map(id=>titles.get(id)??id)})),
+    实际举证:game.lines.filter(l=>l.cardIds?.length).map(l=>({说明:l.evidence?.explanation??l.text,目标:l.target?(l.evidence?.target.text??targetText(game,l.target)):undefined,
+      证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',类型:c.type,摘要:c.summary,论证边界:c.relevance}))})),
+    双方观点:game.claims.map(c=>({归属:roles[c.owner??'user'],观点:c.text,辩题:c.topic,争议:c.issue,状态:c.status,变更理由:c.reason})),
     探索印记:game.events.map(e=>({名称:e.name,轮次:e.round,理由:readable(e.reason)})),
     逆转记录:game.history.map(h=>({原辩题:h.from,建议辩题:h.proposal.question,发现:h.proposal.discovery,依据:h.proposal.quote,玩家决定:h.decision}))
   }
@@ -30,8 +32,8 @@ function demoVerdict(game:Game, finalView:string) {
   const edited = game.claims.filter(c=>c.status!=='有效')
   const accepted = game.history.filter(h=>h.decision==='接受逆转')
   const deferred = game.history.filter(h=>h.decision.includes('搁置')).map(h=>h.proposal.question)
-  const lastClaim = game.claims.filter(c=>c.status==='有效' && c.topic===game.topic).at(-1)
-  const currentOpponent = game.lines.filter(l=>l.speaker==='opponent' && l.topic===game.topic).at(-1)
+  const lastClaim = game.claims.filter(c=>c.owner==='user' && c.status==='有效' && c.topic===game.topic).at(-1)
+  const currentOpponent = game.claims.findLast(c=>c.owner==='opponent'&&c.status==='有效'&&c.topic===game.topic&&c.round===game.round)
   const conditions = turns.filter(l=>l.topic===game.topic && /只有|只要|如果|对于|取决于|前提是/.test(l.text) && !/[?？]/.test(l.text) && !l.text.startsWith('对「')).slice(-2)
   const summaries = [turns.length ? '你在本场留下了 '+turns.length+' 次发言，出示了 '+used.size+' 件证物。' : '你在开庭陈述后结束了探索，卷宗中尚无交叉质询。']
   if (edited.length) summaries.push('共有 '+edited.length+' 条观点留下变更记录。')
@@ -44,7 +46,7 @@ function demoVerdict(game:Game, finalView:string) {
       '对方最后提出：“'+currentOpponent.text+'”'
     ] : [],
     conditionalConclusions:conditions.map(l=>'你提出的条件性判断：“'+l.text+'”'),
-    openQuestions:[...new Set([...deferred,...(currentOpponent && /[？?]/.test(currentOpponent.text)?[currentOpponent.text]:[game.topic])])]
+    openQuestions:[...new Set([...deferred,...(game.question?[game.question]:[game.topic])])]
   }
 }
 
@@ -52,13 +54,13 @@ export async function POST(request:Request) {
   const parsed = input.safeParse(await request.json().catch(()=>null))
   if (!parsed.success) return Response.json({error:'庭审记录不完整，请返回法庭后重试。'},{status:400})
   const {game,finalView} = parsed.data
-  const mode = modelMode()
+  const config=modelConfig()
   try {
-    if (mode==='模型演示') return Response.json({...demoVerdict(game,finalView),mode})
-    const verdict = result.safeParse(await modelJson(instructions,verdictRecord(game,finalView)))
-    if (!verdict.success) throw new Error('模型判决书返回字段不完整，请重试。')
+    if (config.mode==='demo') return Response.json({...demoVerdict(game,finalView),mode:'模型演示'})
+    const verdict = result.safeParse(await modelJson(instructions,verdictRecord(game,finalView),modelSignal(request.signal),config))
+    if (!verdict.success) throw new ModelError('output')
     const v = verdict.data
-    return Response.json({summary:v.庭审摘要,commonGround:v.双方共识,disagreements:v.仍有分歧,conditionalConclusions:v.条件化结论,openQuestions:v.待调查的问题,mode})
+    return Response.json({summary:v.庭审摘要,commonGround:v.双方共识,disagreements:v.仍有分歧,conditionalConclusions:v.条件化结论,openQuestions:v.待调查的问题,mode:'真实模型'})
   } catch(error) {
     return serviceError(error)
   }

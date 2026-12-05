@@ -37,3 +37,22 @@ test('收录独立于举证，修正保留旧观点，撤回和搁置即刻生�
     assert.equal(edited.round,1)
   }
 })
+
+test('question stays in the transcript and pending question is independent', () => {
+  const game=begin('正方','')
+  const move={action:'回应',text:'我还没想好，具体怎么比较？',target:'',replacement:'',cardIds:[]}
+  const updated=applyMove(game,move,{...reply,playerClaim:null,opponentClaim:null,question:'你想比较什么？'})
+  assert.deepEqual(updated.claims,game.claims)
+  assert.equal(updated.lines.at(-3).text,move.text)
+  assert.equal(updated.question,'你想比较什么？')
+})
+
+test('evidence keeps its own claim version, cards and explanation after an edit', () => {
+  const card={id:'c',title:'材料',summary:'示例',type:'经验',source:'demo',relevance:'仅限示例'}
+  const game={...begin('正方','研究训练值得投入'),cards:[card]}
+  const submitted=applyMove(game,{action:'举证',text:'这项材料说明训练过程。',target:'initial',cardIds:['c'],replacement:''},reply)
+  const edited=editClaim(submitted,{action:'撤回',text:'需要对照',target:'initial',cardIds:[],replacement:''})
+  assert.equal(edited.lines[1].evidence.target.text,'研究训练值得投入')
+  assert.deepEqual(edited.lines[1].evidence.cards,[card])
+  assert.equal(edited.lines[1].evidence.explanation,'这项材料说明训练过程。')
+})

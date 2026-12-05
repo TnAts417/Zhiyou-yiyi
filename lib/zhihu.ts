@@ -1,6 +1,6 @@
 import type { Card } from "../types";
 import { locations, type Depth, type Place } from "./locations";
-import { modelJson, modelMode } from "./ai";
+import { modelJson, modelConfig, ModelError, modelSignal } from "./ai";
 
 export interface InvestigationRequest {
   topic: string;
@@ -49,7 +49,7 @@ const demoProvider: SearchProvider = {
   },
 };
 
-export async function investigate(input: InvestigationRequest, provider = demoProvider) {
+export async function investigate(input: InvestigationRequest, provider = demoProvider, signal=modelSignal()) {
   const text = input.argument + " " + input.context;
   const matches = (words: RegExp) => words.test(text);
   const chosen: Place = input.depth !== "quick" ? input.place
@@ -58,13 +58,13 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
     : matches(/标准|机会成本|目标/) ? "forum" : "archive";
   const location = locations.find(item => item.id === chosen)!;
   let query = input.depth === "deep" ? input.keywords.trim() : [location.strategy, input.keywords.trim(), input.argument.slice(0,65)].filter(Boolean).join(" · ");
-  if (modelMode() === "真实模型" && input.depth !== "deep") {
+  if (modelConfig().mode !== "demo" && input.depth !== "deep") {
     const proposed = await modelJson(
       "你是调查助手，根据当前争议、实际发言和地点策略，提出一组简明中文资料检索关键词。考虑对立解释与适用边界。只输出 JSON：{\"query\":\"检索词\"}。",
-      { topic:input.topic, argument:input.argument, recent:input.context, strategy:location.strategy }
+      { topic:input.topic, argument:input.argument, recent:input.context, strategy:location.strategy },signal
     );
     if (!proposed || typeof proposed !== "object" || !("query" in proposed) || typeof proposed.query !== "string" || !proposed.query.trim()) {
-      throw new Error("模型未返回可用检索词，请重试或使用深度调查。");
+      throw new ModelError('output');
     }
     query = proposed.query.trim().slice(0,160);
   }

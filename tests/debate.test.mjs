@@ -1,0 +1,120 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {registerHooks} from 'node:module'
+const projectRoot=new URL('../',import.meta.url).href
+registerHooks({resolve(specifier,context,next) {
+  if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier) && !context.parentURL?.includes('/node_modules/') && context.parentURL?.startsWith(projectRoot)) return next(specifier+'.ts',context)
+  return next(specifier,context)
+}})
+const {begin,opponentTargets,applyMove} = await import('../lib/game.ts')
+const {buildDebateContext} = await import('../lib/debate-context.ts')
+const {POST} = await import('../app/api/debate/route.ts')
+const card = {id:'c1',title:'模拟证物',summary:'示例',type:'案例',source:'demo',relevance:'仅限示例'}
+const game = {...begin('正方',''),cards:[card]}
+const turn = {game,action:'追问',text:'你指三年工资，还是也包括职业经验？',target:opponentTargets(game)[0].id,cardIds:[card.id]}
+const request = (value=turn) => new Request('http://localhost/api/debate',{method:'POST',body:JSON.stringify(value)})
+
+test('context preserves current input and only includes evidence actually submitted', () => {
+  const context = buildDebateContext(turn)
+  assert.equal(context.current.text,turn.text)
+  assert.equal(context.current.target.id,turn.target)
+  assert.deepEqual(context.current.evidence,[])
+  const longGame={...game,lines:[...game.lines,...Array.from({length:300},()=>({...game.lines[0],speaker:'user',text:'长'.repeat(300)}))]}
+  assert.ok(JSON.stringify(buildDebateContext({...turn,game:longGame})).length<=16000)
+  assert.throws(()=>buildDebateContext({...turn,text:'字'.repeat(17000)}),/过长/)
+})
+
+test('second upstream failure returns an error and no partial turn', async t => {
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const previous=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['test','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined) delete process.env[key];else process.env[key]=previous[i]}))
+  const decision={reason:'只澄清范围',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]}
+  const envelope=data=>Response.json({choices:[{message:{content:JSON.stringify(data)}}]})
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}))
+  fetchMock.mock.mockImplementationOnce(async()=>envelope(decision))
+  const response=await POST(request())
+  assert.equal(response.status,429)
+  assert.equal(fetchMock.mock.calls.length,2)
+  assert.equal(fetchMock.mock.calls[0].arguments[1].signal,fetchMock.mock.calls[1].arguments[1].signal)
+  assert.deepEqual(Object.keys(await response.json()).sort(),['error','kind'])
+})
+
+test('demo logical objection narrows the version with no evidence', async t => {
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const previous=keys.map(key=>process.env[key])
+  keys.forEach(key=>delete process.env[key])
+  t.after(()=>keys.forEach((key,i)=>{if(previous[i]!==undefined) process.env[key]=previous[i]}))
+  const objection={...turn,action:'异议',text:'三年工资更高，只能说明现金流更好，怎么就更值得？',cardIds:[]}
+  const response=await POST(request(objection))
+  assert.equal(response.status,200)
+  const result=await response.json()
+  assert.equal(result.sustained,true)
+  assert.equal(result.support,'部分支持')
+  assert.equal(result.change.target,turn.target)
+  assert.equal(result.change.kind,'限定')
+  const narrowed=applyMove(game,objection,result)
+  const followUp=await POST(request({...objection,game:narrowed,target:opponentTargets(narrowed)[0].id}))
+  assert.equal(followUp.status,200)
+  assert.equal((await followUp.json()).change,null)
+})
+
+test('rejects nonexistent evidence, question extracted as a claim, and returning a withdrawn claim', async t => {
+  const keys=['LLM_API_KEY','LLM_MODEL']
+  const previous=keys.map(key=>process.env[key])
+  keys.forEach(key=>process.env[key]='mock')
+  t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined) delete process.env[key];else process.env[key]=previous[i]}))
+  const decision={reason:'只澄清范围',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]}
+  const answer={dialogue:'我撤回原主张。',emotion:'neutral',playerClaim:null,opponentClaim:null,question:null,change:null}
+  const envelope=data=>Response.json({choices:[{message:{content:JSON.stringify(data)}}]})
+  const outputs=[]
+  t.mock.method(globalThis,'fetch',async()=>envelope(outputs.shift()))
+  outputs.push({...decision,basisCardIds:['missing']})
+  assert.equal((await POST(request())).status,502)
+  outputs.push({...decision,proposal:{quote:'从未提交的引文',question:'另一个问题',discovery:'新的发现'}},answer)
+  assert.equal((await POST(request())).status,502)
+  outputs.push(decision,{...answer,playerClaim:turn.text})
+  assert.equal((await POST(request())).status,502)
+  outputs.push(decision,{...answer,change:{target:turn.target,kind:'撤回',quote:null}})
+  const withdrawn=await POST(request())
+  assert.equal(withdrawn.status,200)
+  const updated=applyMove(game,turn,await withdrawn.json())
+  assert.equal(opponentTargets(updated).length,0)
+  assert.equal(updated.claims[0].status,'已撤回')
+  outputs.push(decision,{...answer,dialogue:game.claims[0].text})
+  assert.equal((await POST(request({...turn,game:updated,action:'回应',target:undefined}))).status,502)
+})
+
+test('Phase A saves keep original line-index references and reconstruct the current question', async () => {
+  const {gameInput}=await import('../lib/game-input.ts')
+  const {targetText,advance}=await import('../lib/game.ts')
+  const {question,claims,...old}=game
+  const oldTarget='opponent-0'
+  const oldOpening=old.lines[0].text
+  const reply='工资和经验都考虑。你会优先比较什么？'
+  const user={round:1,topic:old.topic,speaker:'user',target:oldTarget,text:'材料只能说明一个例子。',cardIds:['c1']}
+  const legacy={...old,phase:'investigation',claims:[],lines:[...old.lines,user,{round:1,topic:old.topic,speaker:'opponent',text:reply}]}
+  const oldThird='如果目标岗位接受本科生，是否可以先入行，再用真实工作检验方向？什么情况下你仍会建议先读研？'
+  const legacyCase={...legacy.case,issues:legacy.case.issues.map((issue,i)=>
+    i===2?{...issue,openings:{...issue.openings,正方:oldThird}}:issue)}
+  const stance='我支持先工作。工作能验证方向。'
+  const restored=gameInput.parse({...legacy,case:legacyCase,initial:stance,
+    claims:[{id:'initial',text:stance,status:'有效',topic:legacy.topic}]})
+  assert.equal(restored.claims[0].status,'有效')
+  assert.equal(restored.claims[0].sourceLine,-1)
+  const third=advance(advance({...restored,phase:'court'}))
+  assert.equal(third.round,3)
+  assert.match(opponentTargets(third)[0].text,/先入行可以用真实工作检验方向/)
+  assert.equal(restored.phase,'investigation')
+  assert.equal(restored.question,'你会优先比较什么？')
+  assert.deepEqual(restored.lines[1],user)
+  assert.equal(targetText(restored,oldTarget),oldOpening)
+  assert.equal(targetText(restored,'opponent-88'),'opponent-88')
+  assert.deepEqual(gameInput.parse(restored),restored)
+  const topic='什么时候读研更值得？'
+  const reframed=gameInput.parse({...legacy,topic,round:2,issue:'新辩题的比较条件',
+    history:[{decision:'接受逆转',from:legacy.topic,proposal:{question:topic,discovery:'比较具体机会',quote:user.text}}],
+    lines:[...legacy.lines,{speaker:'opponent',topic,round:2,text:'就这个新问题，我们先选一个具体的升学和就业机会。哪些信息会改变你的判断？'}]})
+  assert.equal(opponentTargets(reframed)[0].text,'就这个新问题，我们先选一个具体的升学和就业机会。')
+  assert.equal(reframed.question,'哪些信息会改变你的判断？')
+})

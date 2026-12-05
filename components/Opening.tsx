@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { featuredCase, question } from "../lib/case";
+import { featuredCase, question, type Side } from "../lib/case";
 
 type IconName = "scale" | "book" | "folder" | "clock" | "talk" | "search" | "flip" | "play" | "close";
 export function Emblem({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -24,9 +24,9 @@ const playbook: {icon: IconName; title:string; text:string}[] = [
   { icon:"search", title:"调查举证", text:"走访四处调查地点，把收录的证物带回法庭。" },
   { icon:"flip", title:"认知逆转", text:"发现被忽视的前提，决定是否换个问题再谈。" }
 ];
-export function Opening({ onStart, resume, notice }: { onStart: (side:string, initial:string)=>void; resume?:()=>void; notice?:string }) {
+export function Opening({ onStart, resume, notice }: { onStart: (side:Side, initial:string)=>void; resume?:()=>void; notice?:string }) {
   const [stance, setStance] = useState(false);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState<Side | "">("");
   const [initial, setInitial] = useState("");
   const guide = useRef<HTMLDialogElement>(null);
   const caseHeading = useRef<HTMLHeadingElement>(null);
@@ -54,9 +54,9 @@ export function Opening({ onStart, resume, notice }: { onStart: (side:string, in
         <div className="book-grid">{playbook.map(x=><article key={x.title}><span className="book-icon"><Emblem name={x.icon} size={24}/></span><div><h3>{x.title}</h3><p>{x.text}</p></div></article>)}</div>
       </section></>:<section className="stance-panel">
         <div className="stance-summary"><div className="case-meta"><span className="feature-flag">案卷 02</span></div><h2>{question}</h2><p>{featuredCase.background}</p></div>
-        <fieldset><legend>你想为哪一方展开论证？</legend><div className="side-options">{featuredCase.positions.map(position=>({side:position.id==="pro"?"正方":"反方",title:position.label,text:position.summary})).map(x=><label key={x.side} className={selected===x.side?"chosen":""}><input name="side" type="radio" checked={selected===x.side} onChange={()=>setSelected(x.side)}/><small>{x.side}</small><strong>{x.title}</strong><span>{x.text}</span></label>)}</div></fieldset>
+        <fieldset><legend>你想为哪一方展开论证？</legend><div className="side-options">{featuredCase.positions.map<{side:Side;title:string;text:string}>(position=>({side:position.id==="pro"?"正方":"反方",title:position.label,text:position.summary})).map(x=><label key={x.side} className={selected===x.side?"chosen":""}><input name="side" type="radio" checked={selected===x.side} onChange={()=>setSelected(x.side)}/><small>{x.side}</small><strong>{x.title}</strong><span>{x.text}</span></label>)}</div></fieldset>
         <label className="initial-label">开庭前，你怎么想？ <small>选填</small><textarea value={initial} maxLength={1200} onChange={e=>setInitial(e.target.value)} placeholder="写下一句话，结案时可以回看。"/></label>
-        <button className="primary" disabled={!selected} onClick={()=>onStart(selected,initial.trim())}><Emblem name="play" size={14}/>进入法庭</button>
+        <button className="primary" disabled={!selected} onClick={()=>selected&&onStart(selected,initial.trim())}><Emblem name="play" size={14}/>进入法庭</button>
       </section>}
     </main>
     <dialog className="help-dialog" ref={guide} onClick={e=>{if(e.target===guide.current)guide.current?.close()}}><div className="dialog-title"><h2>玩法手册</h2><button aria-label="关闭手册" onClick={()=>guide.current?.close()}><Emblem name="close"/></button></div>{playbook.map(x=><article key={x.title}><h3>{x.title}</h3><p>{x.text}</p></article>)}<p>你也可以修正、撤回或搁置自己的观点。随时结束探索，领取记录本场发言与未决问题的认知判决书。</p><button className="primary" onClick={()=>guide.current?.close()}>返回案件</button></dialog>

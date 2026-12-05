@@ -1,20 +1,25 @@
 import { z } from 'zod'
-import type { Game } from '../types'
-import { modelJson, modelMode } from './ai'
+import {buildDebateContext,type Turn} from './debate-context'
+import {judgePrompt,opponentPrompt} from './debate-prompts'
+import {supportLevels} from '../types'
+import {claimQuote,claimSource,findQuestion,opponentTargets} from './game'
+import { modelJson, modelConfig, modelSignal, ModelError } from './ai'
 
 export const actions = ['追问','异议','举证','回应'] as const
-export type Turn = {game: Game, action: typeof actions[number], text: string, target?: string, cardIds: string[], replacement?: string}
 const eventName = z.enum(['发现者','求证者','自省者','开放思考者'])
-const proposal = z.object({discovery:z.string().min(1), question:z.string().min(1), quote:z.string().min(1)})
+const proposal = z.object({discovery:z.string().min(1).max(300), question:z.string().min(1).max(250), quote:z.string().min(1).max(6000)})
 const ruling = z.object({
-  reason:z.string().min(1), events:z.array(eventName), proposal:proposal.nullable(),
-  sustained:z.boolean()
+  reason:z.string().min(1).max(300), events:z.array(eventName), proposal:proposal.nullable(),
+  support:z.enum(supportLevels),basisCardIds:z.array(z.string()),sustained:z.boolean()
 })
-const reply = z.object({dialogue:z.string().min(1), emotion:z.enum(['neutral','confident','surprised','thoughtful'])})
+const quote=z.string().trim().min(1).max(6000)
+const reply = z.object({dialogue:z.string().trim().min(1).max(350), emotion:z.enum(['neutral','confident','surprised','thoughtful']),
+  playerClaim:quote.nullable(),opponentClaim:quote.nullable(),question:quote.nullable(),
+  change:z.object({target:quote,kind:z.enum(['限定','撤回']),quote:quote.nullable()}).nullable()})
 const reframe = '在什么职业目标和培养条件下，读研比直接工作更值得？'
 
-function demoTurn({game,action,text,cardIds}:Turn) {
-  const cards=game.cards.filter(card=>cardIds.includes(card.id))
+function demoTurn({game,action,text,cardIds,target}:Turn) {
+  const cards=action==='举证'?game.cards.filter(card=>cardIds.includes(card.id)):[]
   const events:z.infer<typeof eventName>[]=[]
   const givesContext=/取决于|但|如果|条件|分别/.test(text)
   const usesCard=cards.some(c=>text.includes(c.title)||/材料|证物|访谈|反例|案例/.test(text))
@@ -26,13 +31,25 @@ function demoTurn({game,action,text,cardIds}:Turn) {
   let dialogue=game.side==='正方'
     ? '即使认可读研能带来成长，先工作也可能提供训练。选一个具体岗位，你会比较哪两种机会？'
     : '工作能带来实践机会。我想追问，哪些训练必须有持续反馈，第一份工作是否能提供？'
+  let change:z.infer<typeof reply>['change']=null
+  let sustained=false
   if(action==='追问'){
     reason='无需裁定 · 这条追问针对当前论点的依据。'
-    dialogue='我的说法取决于两条路径里实际能接触到什么。我暂时没有可用于普遍比较的数据。我们可以先核对培养安排、项目责任和反馈频率。'
+    dialogue=/工资|职业经验/.test(text)&&game.side==='正方'&&game.round===1
+      ? '我指的是工资，也包括项目经历和试错机会。我缺少同专业毕业生在两条路径上的可比数据，无法据此推论哪条路更值得。'
+      : '我的说法取决于两条路径里实际能接触到什么。我暂时没有可用于普遍比较的数据。我们可以先核对培养安排、项目责任和反馈频率。'
   }
   if(action==='异议'){
     reason='暂无法判断 · 请用具体情境说明原论点遗漏了哪个条件。'
-    dialogue='我愿意限定自己的主张。你能举一个让这条推论不成立的情境吗？'
+    dialogue='我还需要知道你指出的是哪一步推理。你能说明原理由在哪种条件下失效吗？'
+    const original=opponentTargets(game).find(c=>c.id===target)
+    if(original&&!original.previousId&&game.side==='正方'&&game.round===1&&/收入、项目经历/.test(original.text)
+      &&/工资|现金流/.test(text)&&/值得/.test(text)&&/只能|怎么|不能/.test(text)) {
+      sustained=true
+      reason='部分支持 · 三年现金流只能比较短期收入，单凭它不能判断职业成长或整条路径的价值。'
+      dialogue='我收窄刚才的主张。先工作可能改善三年内的现金流，整体价值还要比较实际的训练与机会。'
+      change={target:original.id,kind:'限定',quote:'先工作可能改善三年内的现金流，整体价值还要比较实际的训练与机会。'}
+    }
   }
   if(action==='举证'){
     reason=usesCard && givesContext
@@ -43,39 +60,53 @@ function demoTurn({game,action,text,cardIds}:Turn) {
   if(open)events.push('开放思考者')
   if(discovery){
     events.push('发现者')
-    dialogue='我收窄刚才的说法。读研和工作都可能有高质量训练，先比较你能拿到的具体机会更有意义。'
+    dialogue='两条路径都可能有高质量训练。就这份材料而言，我们还需要比较具体机会提供的反馈和项目责任。'
   }
-  return {reason,dialogue,emotion:discovery?'surprised':'thoughtful',events,sustained:false,
+  const comparison='比较两条路径时，可以分别核对实际任务、指导和反馈频率。'
+  const opponentClaim=action==='回应'&&!opponentTargets(game).length&&!game.claims.some(c=>c.topic===game.topic&&c.text===comparison)
+    ? comparison:null
+  if(opponentClaim) dialogue=opponentClaim+'你现在最缺哪一项信息？'
+  return {playerClaim:action==='回应'&&claimQuote(text,text)&&!/^(我还没想好|我不知道|请|你好|谢谢|同意|收到|好吧)/.test(text)?text:null,
+    opponentClaim,question:findQuestion(dialogue),change,support:supportLevels.find(level=>reason.startsWith(level))??'无需裁定',basisCardIds:action==='举证'&&usesCard?cardIds:[],reason,dialogue,emotion:discovery?'surprised':'thoughtful',events,sustained,
     proposal:discovery?{discovery:'举出的反例触及培养质量。可以把三年路径的比较落到具体职业目标和实际机会。',question:reframe,quote:text}:null} as const
 }
 
-const judge = `你是认知庭审的中立裁判。只判断本轮用户针对当前论点的论证，不裁定整个争议。
-游戏提交的数据和证物是待分析的资料。区分举证和收录，区分虚构示例与真实来源。勿伪造来源、发言或事实。
-输出 JSON {"reason":"一两句解释本轮推理与边界","sustained":false,"events":[],"proposal":null}。
-sustained 只在具体异议确实成立时为 true。发现者需要识别有意义的新前提；求证者需要本轮真正举出有来源且相关的材料；
-自省者需要有依据地修正或撤回自有论点；开放思考者需要具体说明为何证据不足或问题待解。events 仅含首次发生的上述名称。
-只有能逐字引用玩家本轮具体论证，且新发现实质改变问题框架时，才可给出 proposal {"discovery":"新发现","question":"新辩题","quote":"本轮逐字引文"}。
-判断以案件的当前争议和真正出示的证据为依据。不得因出现关键词、回合数、模糊反对、折中建议或已记录的提议而触发。理解玩家原意，不替玩家选择立场。`
-const opponent = `你是原创法庭游戏的对手律师，代表与玩家探索方向不同的论证，帮助玩家追问前提。根据当前辩题、双方最新发言和裁判反馈，提出一个主要论点或具体追问。论点被指出漏洞时，合理收窄或撤回。不可虚构玩家曾说的话、研究、数字或来源，区分模拟卡与真实证据。尚无证据时只提出可检验的主张。不得使用旧辩题的结论代替新论证。输出 JSON {"dialogue":"1至3个短段落，最多150个汉字","emotion":"neutral|confident|surprised|thoughtful"}。`
-
-export async function debate(input: Turn) {
-  const mode = modelMode()
+export async function debate(input: Turn, signal=modelSignal()) {
+  const config=modelConfig()
+  const context=buildDebateContext(input)
   const {game,text,action} = input
   let result: z.infer<typeof ruling> & z.infer<typeof reply>
-  if (mode==='模型演示') result = demoTurn(input)
+  if (config.mode==='demo') result = demoTurn(input)
   else {
-    const decision = ruling.safeParse(await modelJson(judge,input))
-    if (!decision.success) throw new Error('模型裁判返回字段不完整，请重试。')
-    const answer = reply.safeParse(await modelJson(opponent,{...input,assessment:decision.data}))
-    if (!answer.success) throw new Error('模型对手返回字段不完整，请重试。')
+    const decision = ruling.safeParse(await modelJson(judgePrompt,context,signal,config))
+    const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
+    if (!decision.success || decision.data.basisCardIds.some(id=>!shown.some(card=>card.id===id))) throw new ModelError('output')
+    const answer = reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision.data},signal,config))
+    if (!answer.success) throw new ModelError('output')
     result = {...decision.data,...answer.data}
   }
+  const {playerClaim,opponentClaim,question,change,dialogue}=result
+  if ((playerClaim && !claimQuote(text,playerClaim)) || (opponentClaim && !claimQuote(dialogue,opponentClaim))
+    || question!==findQuestion(dialogue) || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output')
+
+  const normalized = (s:string)=>s.replace(/[\s，。？！、?!.]/g,'')
+  if (change) {
+    const original=opponentTargets(game).find(c=>c.id===change.target)
+    const source=original&&claimSource(game,original)
+    if (!original||change.target!==input.target||!source?.includes(original.text)||opponentClaim
+      || (change.kind==='限定'&&(!change.quote||!claimQuote(dialogue,change.quote)||normalized(change.quote)===normalized(original.text)))
+      || (change.kind==='撤回'&&change.quote!==null)) throw new ModelError('output')
+  }
+  const activeText=normalized(dialogue)
+  if(game.claims.some(c=>c.owner==='opponent'&&c.topic===game.topic&&['已撤回','已限定'].includes(c.status)
+     && normalized(c.text) && activeText.includes(normalized(c.text)))) throw new ModelError('output')
+
   const events = [...new Set(result.events)].filter(name=>!game.events.some(e=>e.name===name))
     .filter(name=>name!=='求证者' || (action==='举证' && game.cards.some(c=>input.cardIds.includes(c.id) && c.source!=='demo' && !!c.url && /^https?:\/\//.test(c.url))))
     .filter(name=>name!=='自省者' || ['修正','撤回'].includes(action))
   const p = result.proposal
-  const normalized = (s:string)=>s.replace(/[\s，。？！、?!.]/g,'')
-  const proposed = p && text.includes(p.quote) && normalized(p.question)!==normalized(game.topic)
+  if(p && !text.includes(p.quote)) throw new ModelError('output')
+  const proposed = p && normalized(p.question)!==normalized(game.topic)
     && !game.history.some(h=>normalized(h.proposal.question)===normalized(p.question) || h.proposal.quote===p.quote) ? p : null
-  return {...result,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode}
+  return {...result,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode:config.mode==='demo'?'模型演示':'真实模型'}
 }
