@@ -59,6 +59,7 @@ function demoTurn(input:Turn) {
     reason = related && applicable && enoughReason
       ? '你把《'+related.title+'》与具体条件联系起来。材料可用于检验论点的适用边界，尚不足以推广到所有学生。'
       : '举证已入卷。请指出材料里的具体细节，并说明它与对方论点之间的推理关系。'
+    if (related?.source === 'zhihu' && related.url && applicable && enoughReason) events.push('求证者')
     dialogue = related && enoughReason ? '这份材料能帮我们提出反例。这个案例与其他学生在哪些方面相似，才足以把结论推广出去？' : '我想听的是中间那一步：从这份材料的哪一句，可以推出你主张的结论？'
     emotion = 'thoughtful'
   } else if (['修正','撤回','搁置'].includes(action)) {

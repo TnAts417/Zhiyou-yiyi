@@ -59,7 +59,7 @@ export default function Court({mode}:{mode:string}){
   function changeAction(a:string){act(a);aim(current.at(-1)?.id||'');error('')}
   const verdict=game.verdict
   return <main className="game-shell">
-    <header className="topbar"><strong className="brand">知有异议</strong><span className="tag">最粗糙的 Demo · {mode} · 证据演示</span><nav className="toolbar"><button disabled={busy} onClick={()=>setHome(true)}>案件大厅</button>{game.phase==='court'&&<><button disabled={busy} onClick={()=>setPanel('档案')}>探索档案</button><button disabled={busy} onClick={()=>{error('');setPanel('结案')}}>结束探索</button></>}</nav></header>
+    <header className="topbar"><strong className="brand">知有异议</strong><span className="tag">最粗糙的 Demo · {mode} · 证据调查</span><nav className="toolbar"><button disabled={busy} onClick={()=>setHome(true)}>案件大厅</button>{game.phase==='court'&&<><button disabled={busy} onClick={()=>setPanel('档案')}>探索档案</button><button disabled={busy} onClick={()=>{error('');setPanel('结案')}}>结束探索</button></>}</nav></header>
     {game.phase==='investigation'?<Investigation game={game} onBack={()=>save({...game,phase:'court'})} onCollect={c=>{if(!game.cards.some(e=>e.id===c.id))save({...game,cards:[...game.cards,c]})}}/>:
     game.phase==='verdict'&&verdict?<section className="report"><small>知有异议　·　结案文书</small><h1>认知判决书</h1><p>{verdict.summary}</p><small>{verdict.mode}</small>
       <h2>议题与立场</h2><p>开庭　{question}（{game.firstSide}）</p><p>结案　{game.topic}（{game.side}）</p><p>初始看法　{game.initial||'未填写'}</p><p>最终看法　{game.finalView||'未填写'}</p>
