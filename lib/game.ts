@@ -10,7 +10,7 @@ function version(game:Game, owner:'opponent'|'user', text:string, sourceLine:num
 }
 
 function sentences(text:string) {
-  return (text.match(/[^。！？!?；;\n]+[。！？!?；;]?/g)??[]).map(sentence=>sentence.trim()).filter(Boolean)
+  return (text.match(/[^。！？!?\n]+[。！？!?]?/g)??[]).map(sentence=>sentence.trim()).filter(Boolean)
 }
 
 export function claimQuote(source:string, quote:string) {

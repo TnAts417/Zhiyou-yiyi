@@ -118,3 +118,28 @@ test('Phase A saves keep original line-index references and reconstruct the curr
   assert.equal(opponentTargets(reframed)[0].text,'就这个新问题，我们先选一个具体的升学和就业机会。')
   assert.equal(reframed.question,'哪些信息会改变你的判断？')
 })
+
+test('real-model style output keeps a sourced semicolon claim and ignores a grounded hesitation', async t => {
+  const old=process.env.LLM_API_KEY
+  const oldModel=process.env.LLM_MODEL
+  process.env.LLM_API_KEY='mock'
+  process.env.LLM_MODEL='mock'
+  t.after(()=>{
+    if(old===undefined) delete process.env.LLM_API_KEY;else process.env.LLM_API_KEY=old
+    if(oldModel===undefined) delete process.env.LLM_MODEL;else process.env.LLM_MODEL=oldModel
+  })
+  const statement='先按三年比较机会成本；再比较可验证的长期收益。'
+  const fullQuestion='那么，你想先核对哪项收益？'
+  const outputs=[
+    {reason:'无需裁定。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]},
+    {dialogue:statement+fullQuestion,emotion:'thoughtful',playerClaim:'我还没想好',opponentClaim:statement,
+      question:'你想先核对哪项收益？',change:null}
+  ]
+  t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify(outputs.shift())}}]}))
+  const response=await POST(request({...turn,action:'回应',text:'我还没想好，具体怎么比较？',target:undefined}))
+  assert.equal(response.status,200)
+  const result=await response.json()
+  assert.equal(result.playerClaim,null)
+  assert.equal(result.opponentClaim,statement)
+  assert.equal(result.question,fullQuestion)
+})

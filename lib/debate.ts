@@ -85,9 +85,16 @@ export async function debate(input: Turn, signal=modelSignal()) {
     if (!answer.success) throw new ModelError('output')
     result = {...decision.data,...answer.data}
   }
-  const {playerClaim,opponentClaim,question,change,dialogue}=result
+  const {opponentClaim,question,change,dialogue}=result
+  const extracted=result.playerClaim
+  const hesitation=extracted && /^(?:我还没想好|我不知道|我不确定|我还没有结论)[。！!]*$/.test(extracted)
+  const playerClaim=hesitation&&text.includes(extracted)?null:extracted
+  const dialogueQuestion=findQuestion(dialogue)
+  const questionOffset=question&&dialogueQuestion?.endsWith(question)?dialogueQuestion.length-question.length:-1
+  const validQuestion=question===dialogueQuestion
+    || (questionOffset>0 && /[，,：:\s]/.test(dialogueQuestion!.charAt(questionOffset-1)))
   if ((playerClaim && !claimQuote(text,playerClaim)) || (opponentClaim && !claimQuote(dialogue,opponentClaim))
-    || question!==findQuestion(dialogue) || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output')
+    || !validQuestion || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output')
 
   const normalized = (s:string)=>s.replace(/[\s，。？！、?!.]/g,'')
   if (change) {
@@ -108,5 +115,5 @@ export async function debate(input: Turn, signal=modelSignal()) {
   if(p && !text.includes(p.quote)) throw new ModelError('output')
   const proposed = p && normalized(p.question)!==normalized(game.topic)
     && !game.history.some(h=>normalized(h.proposal.question)===normalized(p.question) || h.proposal.quote===p.quote) ? p : null
-  return {...result,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode:config.mode==='demo'?'模型演示':'真实模型'}
+  return {...result,playerClaim,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode:config.mode==='demo'?'模型演示':'真实模型'}
 }
