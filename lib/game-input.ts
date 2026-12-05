@@ -14,7 +14,12 @@ export const gameInput = z.object({
   round:z.number().int().positive(), emotion:text, pending:proposal.nullable(),
   lines:z.array(z.object({round:z.number(),speaker:text,text,topic:text,cardIds:z.array(text).optional(),target:text.optional()})),
   claims:z.array(z.object({id:text,text,status:text,topic:text,reason:text.optional(),previousId:text.optional()})),
-  cards:z.array(z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional()})),
+  cards:z.array(z.object({
+    id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional(),
+    sourceType:text.optional(),materialType:text.optional(),
+    argumentRole:z.enum(['待判断','可能支持','可能质疑','可能限定']).optional(),
+    readScope:text.optional(),updatedAt:text.optional(),
+  })),
   events:z.array(z.object({name:text,reason:text,round:z.number()})),
   history:z.array(z.object({proposal,decision:text,from:text})),
   finalView:text.optional(),

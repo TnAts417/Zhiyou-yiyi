@@ -16,10 +16,29 @@ export interface SearchProvider {
 }
 
 export class ZhihuSearchError extends Error {
-  constructor(message: string, public status = 502) { super(message); }
+  status: number;
+  constructor(message: string, status = 502) { super(message); this.status = status; }
 }
 
 const searchEndpoint = "https://developer.zhihu.com/api/v1/content/zhihu_search";
+
+function materialType(summary: string) {
+  if (/反例|相反的例子|反面案例/.test(summary)) return "反例线索";
+  if (/我认为|我觉得|在我看来|建议|应该|值得/.test(summary)) return "观点";
+  if (/(我|本人|亲身).{0,18}(读研|上班|工作|入职|毕业|导师|课题)/.test(summary)) return "个人经验";
+  if (/(研究|调查|统计).{0,24}(样本|数据|方法|结果)|(?:样本|数据).{0,24}(研究|调查|统计)/.test(summary)) return "研究线索";
+  if (/\d+(?:\.\d+)?\s*(?:%|％|人|万元|元)/.test(summary)) return "事实主张";
+  return "待核对";
+}
+
+function relationHint(card: Card, argument: string) {
+  const topics = ["读研", "研究生", "导师", "指导", "工作", "就业", "成本", "收入", "项目", "学历", "科研", "培养", "机会", "职业", "反馈"];
+  const content = card.title + " " + card.summary;
+  const shared = topics.filter(topic => argument.includes(topic) && content.includes(topic)).slice(0, 2);
+  return shared.length
+    ? `摘要与目标论点都涉及「${shared.join("、")}」；具体支持、质疑或限定哪部分，仍需核对原文。`
+    : "摘要与目标论点的关系尚不明确；请阅读原文后判断是否适用。";
+}
 
 const zhihuProvider: SearchProvider = {
   async search(query) {
@@ -71,10 +90,16 @@ const zhihuProvider: SearchProvider = {
       const id = `zhihu-${item.ContentType}-${item.ContentID}`;
       if (seen.has(id)) continue;
       seen.add(id);
+      const summary = String(item.ContentText).replace(/\s+/g, " ").trim().slice(0, 280);
+      const sourceType = ({Article:"文章", Answer:"回答", Question:"问题"} as Record<string,string>)[String(item.ContentType)] || String(item.ContentType);
+      const editTime = Number(item.EditTime);
+      const updatedAt = Number.isFinite(editTime) && editTime > 0 && editTime < 253402300800
+        ? new Date(editTime * 1000).toISOString().slice(0,10) : undefined;
       cards.push({
-        id, title: String(item.Title).trim(), summary: String(item.ContentText).replace(/\s+/g, " ").trim().slice(0, 280),
-        type: ({Article:"文章", Answer:"回答", Question:"问题"} as Record<string,string>)[String(item.ContentType)] || String(item.ContentType),
-        source: "zhihu", relevance: "搜索摘要只能提供线索；请阅读原文，核对事实与论证边界。",
+        id, title: String(item.Title).trim(), summary,
+        type: sourceType, sourceType, materialType: materialType(summary), argumentRole:"待判断",
+        readScope:"仅搜索摘要", updatedAt,
+        source: "zhihu", relevance: "请结合当前争议判断这条材料的用途。",
         url: link, author: typeof item.AuthorName === "string" ? item.AuthorName : undefined,
       });
       if (cards.length === 4) break;
@@ -138,5 +163,7 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
   }
   const activeProvider = provider === demoProvider && process.env.ZHIHU_ACCESS_SECRET?.trim() ? zhihuProvider : provider;
   const mode = activeProvider === demoProvider ? "demo" : "zhihu";
-  return {mode, place:chosen, query, cards:await activeProvider.search(query, chosen, input.depth === "deep")};
+  const found = await activeProvider.search(query, chosen, input.depth === "deep");
+  const cards = found.map(card => card.source === "zhihu" ? {...card, relevance:relationHint(card, input.argument)} : card);
+  return {mode, place:chosen, query, cards};
 }

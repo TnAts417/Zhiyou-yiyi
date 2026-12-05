@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import type { Card, Game } from "../types";
+import type { ArgumentRole, Card, Game } from "../types";
 import { locations, type Depth, type Place } from "../lib/locations";
 import "./investigation.css";
 
@@ -18,12 +18,14 @@ function Landmark({place}:{place:Place}) {
 
 type Result = {mode:"demo"|"zhihu";place:Place;query:string;cards:Card[]};
 const depths = [{id:"quick",label:"快速调查"},{id:"guided",label:"自主调查"},{id:"deep",label:"深度调查"}] as const;
+const argumentRoles: ArgumentRole[] = ["待判断", "可能支持", "可能质疑", "可能限定"];
 
 export default function Investigation({game,target,question,onCollect,onBack}:{game:Game;target:string;question:string;onCollect:(card:Card)=>void;onBack:()=>void}) {
   const [depth,setDepth] = useState<Depth>("quick");
   const [place,setPlace] = useState<Place>("archive");
   const [keywords,setKeywords] = useState("");
   const [result,setResult] = useState<Result|null>(null);
+  const [roles,setRoles] = useState<Record<string,ArgumentRole>>({});
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const currentArgument = target;
@@ -62,8 +64,27 @@ export default function Investigation({game,target,question,onCollect,onBack}:{g
     {result && <section className="iv-results" aria-live="polite"><h2>{locations.find(p=>p.id===result.place)?.name} · 调查结果</h2><p className="iv-query">检索词　{result.query}</p>
       {result.cards.length===0 && <p>{result.mode === "zhihu" ? "知乎搜索没有找到可用材料，请调整关键词。" : "演示资料库中没有匹配材料。可调整关键词，或选择其他调查地点。"}</p>}
       <div className="iv-grid">{result.cards.map(card=>{
-        const saved = game.cards.some(c=>c.id===card.id);
-        return <article className="iv-card" key={card.id}><small>{card.type} · {card.source==="demo"?"模拟材料":"知乎摘要"}</small><h3>{card.title}</h3><p>{card.summary}</p><p className="iv-rel"><b>论证边界</b>　{card.relevance}</p>{card.url && <a href={card.url} target="_blank" rel="noreferrer">阅读原文{card.author && " · "+card.author}</a>}<button type="button" disabled={saved} onClick={()=>onCollect(card)}>{saved?"已收录":"收录证物"}</button></article>
+        const savedCard = game.cards.find(c=>c.id===card.id);
+        const role = roles[card.id] ?? savedCard?.argumentRole ?? "待判断";
+        const isZhihu = card.source === "zhihu";
+        return <article className="iv-card" key={card.id}>
+          <small>{isZhihu ? "知乎搜索结果" : "模拟材料"}</small><h3>{card.title}</h3>
+          <dl className="iv-card-meta">
+            <div><dt>来源形式</dt><dd>{card.sourceType ?? (isZhihu ? card.type : "演示材料")}</dd></div>
+            <div><dt>材料内容</dt><dd>{card.materialType ?? (isZhihu ? "待核对" : card.type)}{isZhihu && "（摘要初判）"}</dd></div>
+            <div><dt>读取范围</dt><dd>{card.readScope ?? (isZhihu ? "仅搜索摘要" : "演示材料摘要")}</dd></div>
+            {card.author && <div><dt>作者</dt><dd>{card.author}</dd></div>}
+            {card.updatedAt && <div><dt>更新时间</dt><dd>{card.updatedAt}</dd></div>}
+          </dl>
+          <p>{card.summary}</p><p className="iv-rel"><b>与当前论点的关系</b>　{card.relevance}</p>
+          <label className="iv-role">我认为这条材料可能用于
+            <select value={role} disabled={!!savedCard} onChange={e=>setRoles({...roles,[card.id]:e.target.value as ArgumentRole})}>
+              {argumentRoles.map(value=><option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          {card.url && <a href={card.url} target="_blank" rel="noreferrer">阅读原文</a>}
+          <button type="button" disabled={!!savedCard} onClick={()=>onCollect({...card,argumentRole:role})}>{savedCard?"已收录":"收录证物"}</button>
+        </article>
       })}</div></section>}
   </section>;
 }

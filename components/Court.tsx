@@ -28,7 +28,14 @@ function Speech({value}:{value:string}){
   return <div className="dialogue"><small>对席律师 · 闻砚</small><p aria-label={value}>{value.slice(0,n)}</p>{n<value.length&&<button onClick={()=>set(value.length)}>显示全文</button>}</div>
 }
 function Evidence({c}:{c:Card}){
-  return <article className="panel"><small>{c.type} · {c.source==='demo'?'演示材料':'知乎摘要'}</small><h3>{c.title}</h3><p>{c.summary}</p><small>{c.relevance}</small>{c.url&&<p><a href={c.url} target="_blank" rel="noreferrer">阅读原文 · {c.author||'知乎'}</a></p>}</article>
+  const isZhihu=c.source==='zhihu'
+  return <article className="panel">
+    <small>{isZhihu?'知乎搜索结果':'演示材料'}</small><h3>{c.title}</h3>
+    <p>来源形式：{c.sourceType??(isZhihu?c.type:'演示材料')} · 材料内容：{c.materialType??(isZhihu?'待核对':c.type)}{isZhihu&&'（摘要初判）'}</p>
+    <p>读取范围：{c.readScope??(isZhihu?'仅搜索摘要':'演示材料摘要')}{c.author&&' · 作者：'+c.author}{c.updatedAt&&' · 更新：'+c.updatedAt}</p>
+    <p>{c.summary}</p><p>我的初步用途：{c.argumentRole??'待判断'}</p><small>{c.relevance}</small>
+    {c.url&&<p><a href={c.url} target="_blank" rel="noreferrer">阅读原文</a></p>}
+  </article>
 }
 export default function Court({mode}:{mode:string}){
   const [g,save]=useState<Game|null>(null)
