@@ -6,7 +6,7 @@ import type {Game} from '../../../types'
 const input = z.object({game:gameInput,finalView:z.string().trim().max(6000).default('')})
 const list = z.array(z.string().min(1)).max(10)
 const result = z.object({庭审摘要:z.string().min(1),双方共识:list,仍有分歧:list,条件化结论:list,待调查的问题:list})
-const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。不要给输赢，不要把探索立场当作玩家真实信念。没有发言、举证、共识或逆转就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。知乎证物只有搜索摘要，材料内容是摘要初判，论点用途是玩家的初步标记，不得视为事实核验或已阅读原文。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的逆转属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
+const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。不要给输赢，不要把探索立场当作玩家真实信念。没有发言、举证、共识或逆转就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。知乎证物只有搜索摘要，材料内容是摘要初判；证据卡的庭审用途和玩家的初步标记都不等于事实核验或已阅读原文。遵守证据卡的具体使用限制。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的逆转属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
 
 function verdictRecord(game:Game, finalView:string) {
   const titles = new Map(game.cards.map(card=>[card.id,card.title]))
@@ -20,7 +20,8 @@ function verdictRecord(game:Game, finalView:string) {
     实际举证:game.cards.filter(c=>game.lines.some(l=>l.cardIds?.includes(c.id))).map(c=>({
       标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',来源形式:c.sourceType??(c.source==='demo'?'演示材料':c.type),
       材料内容:c.materialType??(c.source==='demo'?c.type:'待核对'),读取范围:c.readScope??(c.source==='demo'?'演示材料摘要':'仅搜索摘要'),
-      作者:c.author,更新时间:c.updatedAt,原文链接:c.url,摘要:c.summary,玩家初步用途:c.argumentRole??'待判断',与论点关系提示:c.relevance,
+      作者:c.author,更新时间:c.updatedAt,原文链接:c.url,材料要点:c.summary,庭审用途:c.courtUse??c.relevance,
+      使用限制:c.limitation??undefined,玩家初步用途:c.argumentRole??'待判断',
     })),
     玩家观点:game.claims.map(c=>({观点:c.text,辩题:c.topic,状态:c.status,变更理由:c.reason})),
     探索印记:game.events.map(e=>({名称:e.name,轮次:e.round,理由:readable(e.reason)})),

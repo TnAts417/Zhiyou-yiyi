@@ -40,7 +40,7 @@ export default function Investigation({game,target,question,onCollect,onBack}:{g
     setResult(null);
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/investigate",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.any([active.signal,AbortSignal.timeout(30000)]),body:JSON.stringify({depth,place,keywords,topic:game.topic,argument:currentArgument,context:question+" "+game.lines.filter(l => l.topic === game.topic).slice(-2).map(l=>l.text).join(" ")})});
+      const response = await fetch("/api/investigate",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.any([active.signal,AbortSignal.timeout(100000)]),body:JSON.stringify({depth,place,keywords,topic:game.topic,argument:currentArgument,context:question+" "+game.lines.filter(l => l.topic === game.topic).slice(-2).map(l=>l.text).join(" ")})});
       if (!response.ok) {
         const failure = await response.json().catch(() => null);
         throw new Error(failure?.error || "调查未完成，请重试。");
@@ -73,10 +73,13 @@ export default function Investigation({game,target,question,onCollect,onBack}:{g
             <div><dt>来源形式</dt><dd>{card.sourceType ?? (isZhihu ? card.type : "演示材料")}</dd></div>
             <div><dt>材料内容</dt><dd>{card.materialType ?? (isZhihu ? "待核对" : card.type)}{isZhihu && "（摘要初判）"}</dd></div>
             <div><dt>读取范围</dt><dd>{card.readScope ?? (isZhihu ? "仅搜索摘要" : "演示材料摘要")}</dd></div>
-            {card.author && <div><dt>作者</dt><dd>{card.author}</dd></div>}
+            {isZhihu && <div><dt>作者</dt><dd>{card.author || "未提供"}</dd></div>}
             {card.updatedAt && <div><dt>更新时间</dt><dd>{card.updatedAt}</dd></div>}
           </dl>
-          <p>{card.summary}</p><p className="iv-rel"><b>与当前论点的关系</b>　{card.relevance}</p>
+          <p><b>材料要点</b>　{card.summary}</p>
+          <p className="iv-rel"><b>庭审用途</b>　{card.courtUse ?? card.relevance}</p>
+          {card.limitation && <p className="iv-limit"><b>使用限制</b>　{card.limitation}</p>}
+          {card.excerpt && card.excerpt.length > 120 && <details className="iv-excerpt"><summary>查看搜索摘录</summary><p>{card.excerpt}</p></details>}
           <label className="iv-role">我认为这条材料可能用于
             <select value={role} disabled={!!savedCard} onChange={e=>setRoles({...roles,[card.id]:e.target.value as ArgumentRole})}>
               {argumentRoles.map(value=><option key={value} value={value}>{value}</option>)}

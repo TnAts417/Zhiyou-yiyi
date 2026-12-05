@@ -1,6 +1,7 @@
 import type { Card } from "../types";
 import { locations, type Depth, type Place } from "./locations";
 import { modelJson, modelMode } from "./ai";
+import { z } from "zod";
 
 export interface InvestigationRequest {
   topic: string;
@@ -31,13 +32,71 @@ function materialType(summary: string) {
   return "待核对";
 }
 
-function relationHint(card: Card, argument: string) {
-  const topics = ["读研", "研究生", "导师", "指导", "工作", "就业", "成本", "收入", "项目", "学历", "科研", "培养", "机会", "职业", "反馈"];
-  const content = card.title + " " + card.summary;
-  const shared = topics.filter(topic => argument.includes(topic) && content.includes(topic)).slice(0, 2);
-  return shared.length
-    ? `摘要与目标论点都涉及「${shared.join("、")}」；具体支持、质疑或限定哪部分，仍需核对原文。`
-    : "摘要与目标论点的关系尚不明确；请阅读原文后判断是否适用。";
+function shortSummary(excerpt: string) {
+  const sentences = excerpt.match(/[^。！？!?]+[。！？!?]?/g)?.map(s => s.trim()).filter(Boolean) ?? [];
+  let summary = "";
+  for (const sentence of sentences.slice(0, 2)) {
+    if ((summary + sentence).length > 80) break;
+    summary += sentence;
+  }
+  const conditionAt = excerpt.search(/如果|只有|仅当|前提是|取决于/);
+  if (summary && (conditionAt < 0 || conditionAt < summary.length))
+    return /[。！？!?]$/.test(summary) ? summary : summary.slice(0, 79) + "。";
+  const prefix = (conditionAt >= 0 ? excerpt.slice(conditionAt) : sentences[0] ?? excerpt).slice(0, 77);
+  const breakAt = Math.max(prefix.lastIndexOf("，"), prefix.lastIndexOf("；"), prefix.lastIndexOf("："));
+  return (breakAt >= 20 ? prefix.slice(0, breakAt) : prefix).trim().replace(/[，；：]$/, "") + "。";
+}
+
+function backgroundUse(card: Card, argument: string) {
+  const content = card.title + " " + (card.excerpt ?? card.summary);
+  if (/直接工作/.test(argument) && /分析能力/.test(argument)
+      && /(?:岗位|工作|入职|项目)[^。！？]{0,45}(?:可以|能够|能在|学会|练习|培养)[^。！？]{0,25}(?:分析|数据|复盘)/.test(card.excerpt ?? card.summary))
+    return "可限定当前论点中“直接工作难培养系统分析能力”的判断：文中岗位提供了分析练习。";
+  if (/工作|就业|岗位/.test(argument) && /(工作|岗位|项目|入职)/.test(content) && /分析|复盘|研究|数据/.test(content))
+    return "补充了工作场景中分析任务与训练条件的背景。";
+  if (/机会成本|学费|收入|费用/.test(content)) return "补充了读研与就业的费用或收入比较背景。";
+  if (/导师|指导|反馈/.test(content)) return "补充了导师指导与反馈安排的背景。";
+  if (/工作|岗位|入职|项目/.test(content)) return "补充了工作岗位或项目中的学习经历背景。";
+  if (/读研|研究生|科研/.test(content)) return "补充了研究生阶段学习与训练的背景。";
+  return "摘要未显示与当前论点有关的具体依据，暂不能用于举证。";
+}
+
+function fallbackLimitation(card: Card) {
+  if (card.materialType === "个人经验") return "这是作者的个人经历，不能直接推及所有人或岗位。";
+  if (card.materialType === "观点") return "这是作者的判断，不能当作对照数据。";
+  return null;
+}
+
+const evidenceDraft = z.object({cards:z.array(z.object({
+  id:z.string(),summary:z.string().trim().min(1).max(80),
+  courtUse:z.string().trim().min(1).max(140),limitation:z.string().trim().min(1).max(100).nullable(),
+}))});
+
+const evidencePrompt = `你是庭审证据卡整理员。输入只有知乎搜索摘录，不代表已阅读原文。逐条只依据对应摘录和标题整理，不补充外部事实，不改变作者原意。\n材料要点 summary：用一到两句概括作者实际说了什么，不超过80字；保留影响结论的条件、范围和前提。\n庭审用途 courtUse：用一句话指出材料可支持、挑战或限定当前论点的哪一部分；如果只能提供背景，具体写出补充了什么背景。不能仅凭共同关键词判断关系，避免“两者都涉及……”等套话。\n使用限制 limitation：只有可能产生关键误读时才写一句，例如把个人经历推为普遍规律，或把观点当作对照数据；否则必须返回 null。不要把“请阅读原文”当作通用限制。\n只输出 JSON：{"cards":[{"id":"原样返回输入 id","summary":"...","courtUse":"...","limitation":null}]}。不要生成作者、链接或读取范围。`;
+
+function sentenceCount(value: string) { return value.match(/[。！？!?]/g)?.length ?? 0; }
+
+async function prepareEvidenceCards(cards: Card[], argument: string) {
+  const zhihuCards = cards.filter(card => card.source === "zhihu");
+  let drafts = new Map<string, z.infer<typeof evidenceDraft>["cards"][number]>();
+  if (zhihuCards.length && modelMode() === "真实模型") {
+    try {
+      const result = evidenceDraft.safeParse(await modelJson(evidencePrompt, {
+        argument, cards:zhihuCards.map(card => ({id:card.id,title:card.title,excerpt:card.excerpt ?? card.summary})),
+      }));
+      if (result.success) drafts = new Map(result.data.cards.map(item => [item.id, item]));
+    } catch { /* 搜索结果仍可用保守的摘录整理。 */ }
+  }
+  return cards.map(card => {
+    if (card.source !== "zhihu") return card;
+    const draft = drafts.get(card.id);
+    const summary = draft && sentenceCount(draft.summary) <= 2 ? draft.summary : card.summary;
+    const courtUse = draft && sentenceCount(draft.courtUse) <= 1 && !/都涉及|与当前论点相关|可供参考/.test(draft.courtUse)
+      ? draft.courtUse : backgroundUse(card, argument);
+    const limitation = draft && sentenceCount(draft.limitation ?? "") <= 1 && !/阅读原文|核对原文|仅供参考/.test(draft.limitation ?? "")
+      ? draft.limitation : fallbackLimitation(card);
+    return {...card,summary,courtUse,limitation,relevance:courtUse};
+  });
 }
 
 const zhihuProvider: SearchProvider = {
@@ -90,16 +149,18 @@ const zhihuProvider: SearchProvider = {
       const id = `zhihu-${item.ContentType}-${item.ContentID}`;
       if (seen.has(id)) continue;
       seen.add(id);
-      const summary = String(item.ContentText).replace(/\s+/g, " ").trim().slice(0, 280);
+      const excerpt = String(item.ContentText).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1600);
+      if (!excerpt) continue;
+      const summary = shortSummary(excerpt);
       const sourceType = ({Article:"文章", Answer:"回答", Question:"问题"} as Record<string,string>)[String(item.ContentType)] || String(item.ContentType);
       const editTime = Number(item.EditTime);
       const updatedAt = Number.isFinite(editTime) && editTime > 0 && editTime < 253402300800
         ? new Date(editTime * 1000).toISOString().slice(0,10) : undefined;
       cards.push({
         id, title: String(item.Title).trim(), summary,
-        type: sourceType, sourceType, materialType: materialType(summary), argumentRole:"待判断",
+        type: sourceType, sourceType, materialType: materialType(excerpt), argumentRole:"待判断",
         readScope:"仅搜索摘要", updatedAt,
-        source: "zhihu", relevance: "请结合当前争议判断这条材料的用途。",
+        source: "zhihu", relevance: "", excerpt,
         url: link, author: typeof item.AuthorName === "string" ? item.AuthorName : undefined,
       });
       if (cards.length === 4) break;
@@ -185,6 +246,6 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
   const activeProvider = provider === demoProvider && process.env.ZHIHU_ACCESS_SECRET?.trim() ? zhihuProvider : provider;
   const mode = activeProvider === demoProvider ? "demo" : "zhihu";
   const found = await activeProvider.search(query, chosen, input.depth === "deep");
-  const cards = found.map(card => card.source === "zhihu" ? {...card, relevance:relationHint(card, input.argument)} : card);
+  const cards = await prepareEvidenceCards(found, input.argument);
   return {mode, place:chosen, query, cards};
 }

@@ -32,8 +32,11 @@ function Evidence({c}:{c:Card}){
   return <article className="panel">
     <small>{isZhihu?'知乎搜索结果':'演示材料'}</small><h3>{c.title}</h3>
     <p>来源形式：{c.sourceType??(isZhihu?c.type:'演示材料')} · 材料内容：{c.materialType??(isZhihu?'待核对':c.type)}{isZhihu&&'（摘要初判）'}</p>
-    <p>读取范围：{c.readScope??(isZhihu?'仅搜索摘要':'演示材料摘要')}{c.author&&' · 作者：'+c.author}{c.updatedAt&&' · 更新：'+c.updatedAt}</p>
-    <p>{c.summary}</p><p>我的初步用途：{c.argumentRole??'待判断'}</p><small>{c.relevance}</small>
+    <p>读取范围：{c.readScope??(isZhihu?'仅搜索摘要':'演示材料摘要')}{isZhihu&&' · 作者：'+(c.author||'未提供')}{c.updatedAt&&' · 更新：'+c.updatedAt}</p>
+    <p><b>材料要点</b>　{c.summary}</p><p><b>庭审用途</b>　{c.courtUse??c.relevance}</p>
+    {c.limitation&&<p><b>使用限制</b>　{c.limitation}</p>}
+    {c.excerpt&&c.excerpt.length>120&&<details><summary>查看搜索摘录</summary><p>{c.excerpt}</p></details>}
+    <p>我的初步用途：{c.argumentRole??'待判断'}</p>
     {c.url&&<p><a href={c.url} target="_blank" rel="noreferrer">阅读原文</a></p>}
   </article>
 }

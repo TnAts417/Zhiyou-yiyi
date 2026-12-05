@@ -5,6 +5,7 @@ export type ArgumentRole = '待判断' | '可能支持' | '可能质疑' | '可�
 export interface Card {
   id:string; title:string; summary:string; type:string; source:string; relevance:string; url?:string; author?:string
   sourceType?:string; materialType?:string; argumentRole?:ArgumentRole; readScope?:string; updatedAt?:string
+  courtUse?:string; limitation?:string|null; excerpt?:string
 }
 export interface Line {round:number; speaker:string; text:string; topic:string; cardIds?:string[]; target?:string}
 export interface Claim {id:string; text:string; status:string; topic:string; reason?:string; previousId?:string}

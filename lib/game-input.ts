@@ -19,6 +19,7 @@ export const gameInput = z.object({
     sourceType:text.optional(),materialType:text.optional(),
     argumentRole:z.enum(['待判断','可能支持','可能质疑','可能限定']).optional(),
     readScope:text.optional(),updatedAt:text.optional(),
+    courtUse:text.optional(),limitation:text.nullable().optional(),excerpt:text.optional(),
   })),
   events:z.array(z.object({name:text,reason:text,round:z.number()})),
   history:z.array(z.object({proposal,decision:text,from:text})),
