@@ -13,7 +13,10 @@ const proposal = z.object({discovery:text, question:text, quote:text, cardId:tex
 const claim=z.object({id:text,text,status:text,topic:text,reason:text.optional(),previousId:text.optional(),
   owner:z.enum(['user','opponent']).optional(),round:z.number().int().positive().optional(),issue:text.optional(),
   sourceLine:z.number().int().min(-1).optional()})
-const card=z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional()})
+const card=z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional(),
+  sourceType:text.optional(),materialType:text.optional(),argumentRole:z.enum(['待判断','可能支持','可能质疑','可能限定']).optional(),
+  readScope:text.optional(),updatedAt:text.optional(),courtUse:text.optional(),limitation:text.nullable().optional(),
+  excerpt:text.optional(),fetchedAt:text.optional(),receipt:text.optional()})
 const assessment=z.object({support:z.enum(supportLevels),sustained:z.boolean(),basisCardIds:z.array(text)})
 const evidence=z.object({target:claim,cards:z.array(card),explanation:text})
 const reversal=z.object({target:claim,reason:text,quote:text,concession:text,basisCardIds:z.array(text)})
@@ -27,5 +30,5 @@ export const gameInput = z.object({
   events:z.array(z.object({name:text,reason:text,round:z.number()})),
   history:z.array(z.object({proposal,decision:text,from:text})),
   opening:z.boolean().optional(), finalView:text.optional(), conceded:z.boolean().optional(),
-  verdict:z.object({summary:text,mode:text,commonGround:z.array(text),disagreements:z.array(text),conditionalConclusions:z.array(text),openQuestions:z.array(text)}).optional()
+  verdict:z.object({summary:text,mode:text,commonGround:z.array(text),disagreements:z.array(text),conditionalConclusions:z.array(text),openQuestions:z.array(text),unverifiedEvidence:z.array(z.number().int().nonnegative()).optional()}).optional()
 }).transform(restoreGame)

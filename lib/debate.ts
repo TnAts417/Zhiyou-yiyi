@@ -145,7 +145,7 @@ export async function debate(input: Turn, signal=modelSignal()) {
       }))
       if(!parsed.success) throw new ModelError('output','judge_fields')
       const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
-      if(parsed.data.basisCardIds.some(id=>!shown.some(card=>card.id===id))) throw new ModelError('output','unknown_evidence')
+      if(parsed.data.basisCardIds.some(id=>!shown.some(card=>card.id===id&&card.source!=='unverified'))) throw new ModelError('output','unknown_evidence')
       return parsed.data
     })
     const answer=await timed('对手调用',async()=>{

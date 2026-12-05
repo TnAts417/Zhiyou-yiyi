@@ -3,6 +3,7 @@ import {serviceError,modelSignal} from '../../../lib/ai'
 import {actions,debate,reframeOpening} from '../../../lib/debate'
 import {activeTargets,opponentTargets} from '../../../lib/game'
 import {ContextTooLong} from '../../../lib/debate-context'
+import {evidenceRecord,sourceRetryMessage,verifySource} from '../../../lib/source-receipt'
 import {gameInput} from '../../../lib/game-input'
 
 const input = z.object({
@@ -33,7 +34,9 @@ export async function POST(request:Request) {
     return invalid('请选择当前争议中的目标论点。')
   }
   try {
-    return Response.json(await debate(turn,signal))
+    const attachment=turn.game.cards.find(card=>turn.cardIds.includes(card.id))
+    if(attachment&&(attachment.source!=='demo'||attachment.receipt||attachment.id.startsWith('zhihu-'))&&!verifySource(attachment)) return invalid(sourceRetryMessage)
+    return Response.json(await debate({...turn,game:evidenceRecord(turn.game)},signal))
   } catch(error) {
     if (error instanceof ContextTooLong) return invalid(error.message)
     return serviceError(error,null)

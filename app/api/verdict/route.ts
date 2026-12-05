@@ -1,6 +1,7 @@
 import {z} from 'zod'
 import {modelJson,modelConfig,modelSignal,ModelError,serviceError} from '../../../lib/ai'
 import {gameInput} from '../../../lib/game-input'
+import {evidenceRecord} from '../../../lib/source-receipt'
 import type {Game} from '../../../types'
 import {acceptedReframe,reframeLabel,targetText} from '../../../lib/game'
 
@@ -19,7 +20,7 @@ function verdictRecord(game:Game, finalView:string) {
     开庭看法:game.initial, 结案看法:finalView,
     笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),目标论点:l.target ? l.evidence?.target.text??targetText(game,l.target) : undefined,裁定:l.assessment,出示证物:l.evidence?.cards.map(c=>c.title)??l.cardIds?.map(id=>titles.get(id)??id)})),
     实际举证:game.lines.filter(l=>l.cardIds?.length).map(l=>({说明:l.evidence?.explanation??l.text,目标:l.target?(l.evidence?.target.text??targetText(game,l.target)):undefined,
-      证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',类型:c.type,摘要:c.summary,论证边界:c.relevance}))})),
+      证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':c.source==='zhihu'?'知乎':'历史来源未核验',类型:c.type,读取范围:c.readScope,作者:c.author,更新日期:c.updatedAt,原文链接:c.url,材料:c.summary}))})),
     双方观点:game.claims.map(c=>({归属:roles[c.owner??'user'],观点:c.text,辩题:c.topic,争议:c.issue,状态:c.status,变更理由:c.reason})),
     探索印记:game.events.map(e=>({名称:e.name,轮次:e.round,理由:readable(e.reason)})),
     逆转突破:game.lines.flatMap(l=>l.reversal?[{行动:l.action,目标:l.reversal.target.text,理由:l.reversal.reason,依据:l.reversal.quote,让步:l.reversal.concession,证物:l.reversal.basisCardIds.map(id=>titles.get(id)??id)}]:[]),
@@ -54,18 +55,23 @@ function demoVerdict(game:Game, finalView:string) {
 export async function POST(request:Request) {
   const parsed = input.safeParse(await request.json().catch(()=>null))
   if (!parsed.success) return Response.json({error:'庭审记录不完整，请返回法庭后重试。'},{status:400})
-  const {game,finalView} = parsed.data
+  const {finalView} = parsed.data
+  const game=evidenceRecord(parsed.data.game)
+  const unverifiedEvidence=game.lines.flatMap((line,index)=>{
+    const cards=line.evidence?.cards??game.cards.filter(card=>line.cardIds?.includes(card.id))
+    return cards.some(card=>card.source==='unverified')?[index]:[]
+  })
   const config=modelConfig()
-  const ending=game.conceded?'玩家主动认输，本案结案。':''
+  const ending=(game.conceded?'玩家主动认输，本案结案。':'')+(unverifiedEvidence.length?'部分历史证物来源未核验。':'')
   try {
     if (config.mode==='demo') {
       const draft=demoVerdict(game,finalView)
-      return Response.json({...draft,summary:ending+draft.summary,mode:'模型演示'})
+      return Response.json({...draft,summary:ending+draft.summary,mode:'模型演示',unverifiedEvidence})
     }
     const verdict = result.safeParse(await modelJson(instructions,verdictRecord(game,finalView),modelSignal(request.signal),config))
     if (!verdict.success) throw new ModelError('output')
     const v = verdict.data
-    return Response.json({summary:ending+v.庭审摘要,commonGround:v.双方共识,disagreements:v.仍有分歧,conditionalConclusions:v.条件化结论,openQuestions:v.待调查的问题,mode:'真实模型'})
+    return Response.json({summary:ending+v.庭审摘要,commonGround:v.双方共识,disagreements:v.仍有分歧,conditionalConclusions:v.条件化结论,openQuestions:v.待调查的问题,mode:'真实模型',unverifiedEvidence})
   } catch(error) {
     return serviceError(error)
   }

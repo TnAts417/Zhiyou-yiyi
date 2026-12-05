@@ -46,8 +46,9 @@ function Speech({value,timing}:{value:string;timing?:ReplyTiming}){
   },[timing,showing,complete,value.length])
   return <div className="dialogue"><small>对席律师 · 闻砚</small><p aria-label={value}>{value.slice(0,n)}</p>{n<value.length&&<button onClick={()=>set(value.length)}>显示全文</button>}</div>
 }
-function Evidence({c}:{c:Card}){
-  return <article className="panel"><small>{c.type} · {c.source==='demo'?'演示材料':'知乎摘要'}</small><h3>{c.title}</h3><p>{c.summary}</p><small>{c.relevance}</small>{c.url&&<p><a href={c.url} target="_blank" rel="noreferrer">阅读原文 · {c.author||'知乎'}</a></p>}</article>
+function Evidence({c,unverified=false}:{c:Card;unverified?:boolean}){
+  if(unverified) return <article className="panel"><h3>{c.title}</h3><p>历史证物 · 来源未核验</p></article>
+  return <article className="panel"><small>{c.type} · {c.source==='demo'?'演示材料':'知乎摘要'}</small><h3>{c.title}</h3><p>{c.summary}</p><small>{c.courtUse??c.relevance}</small>{c.limitation&&<p>{c.limitation}</p>}{c.readScope&&<p>读取范围 · {c.readScope}</p>}{c.argumentRole&&<p>我的初步用途 · {c.argumentRole}</p>}{c.excerpt&&<details><summary>查看搜索摘录</summary><p>{c.excerpt}</p></details>}{c.url&&<p><a href={c.url} target="_blank" rel="noreferrer">阅读原文 · {c.author||'知乎'}</a></p>}</article>
 }
 export default function Court({mode}:{mode:string}){
   const [g,save]=useState<Game|null>(null)
@@ -197,14 +198,14 @@ export default function Court({mode}:{mode:string}){
       target={target?targetText(game,target):opponents[0]?.text||rival}
       question={text||game.question||''}
       onBack={()=>save({...game,phase:'court'})}
-      onCollect={card=>save(latest=>latest?.phase==='investigation'&&!latest.cards.some(c=>c.id===card.id)
-        ? {...latest,cards:[...latest.cards,card]} : latest)}
+      onCollect={card=>save(latest=>latest?.phase==='investigation'&&!latest.cards.some(c=>c.id===card.id&&(!card.receipt||c.receipt===card.receipt))
+        ? {...latest,cards:[...latest.cards.filter(c=>c.id!==card.id),card]} : latest)}
     /> :
     game.phase==='closing'?null:
     game.phase==='verdict'&&verdict?<section className="report"><small>知有异议　·　结案文书</small><h1>认知判决书</h1><p>{verdict.summary}</p><small>{verdict.mode}</small>
       <h2>议题与立场</h2><p>开庭　{game.case.question}（{game.firstSide}）</p><p>结案　{game.topic}（{game.side}）</p><p>初始看法　{game.initial||'未填写'}</p><p>最终看法　{game.finalView||'未填写'}</p>
       {Object.entries({'双方共识':verdict.commonGround,'仍有分歧':verdict.disagreements,'条件化结论':verdict.conditionalConclusions,'待调查的问题':[...verdict.openQuestions,...game.history.filter(h=>h.decision==='暂时搁置').map(h=>h.proposal.question)]}).map(([k,v])=><section key={k}><h2>{k}</h2>{v.length?v.map((s,i)=><p key={i}>{s}</p>):<p>本场未记录。</p>}</section>)}
-      <h2>庭上出示的证物</h2>{game.lines.some(l=>l.cardIds?.length)?game.lines.filter(l=>l.cardIds?.length).map((l,i)=><div key={i}>{l.target&&<p>目标论点 · {l.evidence?.target.text??targetText(game,l.target)}</p>}<p>举证说明 · {l.evidence?.explanation??l.text}</p>{(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=><Evidence key={c.id} c={c}/>)}</div>):<p>本场未举证。</p>}
+      <h2>庭上出示的证物</h2>{game.lines.some(l=>l.cardIds?.length)?game.lines.map((l,i)=>l.cardIds?.length?<div key={i}>{l.target&&<p>目标论点 · {l.evidence?.target.text??targetText(game,l.target)}</p>}<p>举证说明 · {l.evidence?.explanation??l.text}</p>{(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=><Evidence key={c.id} c={c} unverified={verdict.unverifiedEvidence?.includes(i)&&(c.source!=='demo'||!!c.receipt||c.id.startsWith('zhihu-'))}/>)}</div>:null):<p>本场未举证。</p>}
       <h2>观点变更</h2>{game.claims.some(c=>c.status!=='有效')?game.claims.filter(c=>c.status!=='有效').map(c=><p key={c.id}>{c.owner==='opponent'?'对方':'我方'} · {c.status} · {c.text}{c.reason&&' · '+c.reason}</p>):<p>本场没有观点变更。</p>}
       <h2>逆转突破</h2>{reversals.length?reversals.map((line,i)=><div key={i}><p>{line.action} · {line.reversal!.target.text}</p><p>{line.reversal!.reason}</p><blockquote>{line.reversal!.quote}</blockquote><p>对手让步 · {line.reversal!.concession}</p>{!!line.reversal!.basisCardIds.length&&<p>证物 · {line.reversal!.basisCardIds.map(id=>line.evidence?.cards.find(card=>card.id===id)?.title??id).join('、')}</p>}</div>):<p>本场没有逆转突破。</p>}
       <h2>深化问题</h2>{game.history.length?game.history.map((h,i)=><p key={i}>{reframeLabel(h.decision)} · {h.proposal.question}<br/>{h.proposal.discovery}<br/>原辩题 · {h.from}<br/>讨论依据 · {h.proposal.quote}{h.proposal.cardId&&' · '+(game.cards.find(card=>card.id===h.proposal.cardId)?.title??h.proposal.cardId)}</p>):<p>本场没有已处理的深化建议。</p>}
