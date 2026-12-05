@@ -67,12 +67,11 @@ export default function Investigation({game,target,question,onCollect,onBack}:{g
         const savedCard = game.cards.find(c=>c.id===card.id);
         const role = roles[card.id] ?? savedCard?.argumentRole ?? "待判断";
         const isZhihu = card.source === "zhihu";
+        const displayTitle = card.title.replace(/\s*-\s*知乎\s*$/u, "").trimEnd();
         return <article className="iv-card" key={card.id}>
-          <small>{isZhihu ? "知乎搜索结果" : "模拟材料"}</small><h3>{card.title}</h3>
+          <small>{isZhihu ? "知乎搜索结果" : "模拟材料"}</small><h3>{displayTitle}</h3>
           <dl className="iv-card-meta">
             <div><dt>来源形式</dt><dd>{card.sourceType ?? (isZhihu ? card.type : "演示材料")}</dd></div>
-            <div><dt>材料内容</dt><dd>{card.materialType ?? (isZhihu ? "待核对" : card.type)}{isZhihu && "（摘要初判）"}</dd></div>
-            <div><dt>读取范围</dt><dd>{card.readScope ?? (isZhihu ? "仅搜索摘要" : "演示材料摘要")}</dd></div>
             {isZhihu && <div><dt>作者</dt><dd>{card.author || "未提供"}</dd></div>}
             {card.updatedAt && <div><dt>更新时间</dt><dd>{card.updatedAt}</dd></div>}
           </dl>
