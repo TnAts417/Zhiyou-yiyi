@@ -8,7 +8,7 @@ import {acceptedReframe,reframeLabel,targetText} from '../../../lib/game'
 const input = z.object({game:gameInput,finalView:z.string().trim().max(6000).default('')})
 const list = z.array(z.string().min(1)).max(10)
 const result = z.object({庭审摘要:z.string().min(1),双方共识:list,仍有分歧:list,条件化结论:list,待调查的问题:list})
-const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。只总结庭审内容。玩家主动认输是本人选择的结案方式，不能由此推断观点改变或共识。不要把探索立场当作玩家真实信念。没有发言、举证、共识、逆转或深化问题就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的深化建议属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
+const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。只总结庭审内容。玩家主动认输是本人选择的结案方式，不能由此推断观点改变或共识。不要把探索立场当作玩家真实信念。没有发言、举证、共识、逆转或深化问题就按实际记录表达。共识必须有双方明确表述。有已确认的个人情况时，指出哪些结论受其条件限制，区分玩家自述和AI推断，不替玩家作决定。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的深化建议属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
 
 function verdictRecord(game:Game, finalView:string) {
   const titles = new Map(game.cards.map(card=>[card.id,card.title]))
@@ -17,7 +17,7 @@ function verdictRecord(game:Game, finalView:string) {
   const readable = (text:string)=>text.replace(/\bdemo-\d+\b/g,id=>titles.has(id)?'《'+titles.get(id)+'》':'演示证物')
   return {
     开庭辩题:game.lines[0]?.topic, 当前辩题:game.topic, 开庭立场:game.firstSide, 当前立场:game.side,
-    开庭看法:game.initial, 结案看法:finalView,
+    开庭看法:game.initial, 结案看法:finalView, 本场情况:game.discussion,
     笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),目标论点:l.target ? l.evidence?.target.text??targetText(game,l.target) : undefined,裁定:l.assessment,出示证物:l.evidence?.cards.map(c=>c.title)??l.cardIds?.map(id=>titles.get(id)??id)})),
     实际举证:game.lines.filter(l=>l.cardIds?.length).map(l=>({说明:l.evidence?.explanation??l.text,目标:l.target?(l.evidence?.target.text??targetText(game,l.target)):undefined,
       证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':c.source==='zhihu'?'知乎':'历史来源未核验',类型:c.type,读取范围:c.readScope,作者:c.author,更新日期:c.updatedAt,原文链接:c.url,材料:c.summary}))})),

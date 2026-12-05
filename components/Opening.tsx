@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { featuredCase, question, type Side } from "../lib/case";
+import Intake,{type PreparedCase} from './Intake';
 
 type IconName = "scale" | "book" | "folder" | "clock" | "talk" | "search" | "flip" | "play" | "close";
 export function Emblem({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -24,8 +25,10 @@ const playbook: {icon: IconName; title:string; text:string}[] = [
   { icon:"search", title:"调查举证", text:"走访四处调查地点，把收录的证物带回法庭。" },
   { icon:"flip", title:"逆转与深化问题", text:"有力理由能让对手让步。发现原问题需要细化时，可以另选新题。" }
 ];
-export function Opening({ onStart, resume, notice }: { onStart: (side:Side, initial:string)=>void; resume?:()=>void; notice?:string }) {
+export function Opening({ onStart, resume, notice }: { onStart: (side:Side, initial:string,prepared?:PreparedCase)=>void; resume?:()=>void; notice?:string }) {
   const [stance, setStance] = useState(false);
+  const [prepared,setPrepared]=useState<PreparedCase>();
+  const definition=prepared?.result.definition??featuredCase;
   const [selected, setSelected] = useState<Side | "">("");
   const [initial, setInitial] = useState("");
   const guide = useRef<HTMLDialogElement>(null);
@@ -38,25 +41,26 @@ export function Opening({ onStart, resume, notice }: { onStart: (side:Side, init
     </div></header>
     <main className="archive-home">{notice&&<p role="status">{notice}</p>}
       <div className="archive-heading"><div><div className="catalog-label"><span/>{stance?"开庭准备":"思辨探索游戏"} · 阶段 A · 演示体验</div><h1 ref={caseHeading} tabIndex={-1}>{stance?"选择探索立场":"案件档案室"}</h1></div>
-        {stance?<button className="quiet-button" onClick={()=>setStance(false)}>返回档案室</button>:<div className="index-label"><Emblem name="folder" size={16}/> 已开放案件 <b>01</b></div>}
+        {stance?<button className="quiet-button" onClick={()=>{setStance(false);setSelected('');setPrepared(undefined)}}>返回档案室</button>:resume&&<button className="quiet-button" onClick={resume}>继续上次探索</button>}
       </div>
+      <div hidden={stance}><Intake onConfirm={value=>{setPrepared(value);setStance(true)}}/></div>
       {!stance?<><section className="spotlight" aria-label="精选案件">
         <div aria-hidden="true" className="poster-art"/>
         <div className="feature-copy">
           <div className="case-meta"><span className="feature-flag">精选案件</span><span>案卷 02</span></div>
           <h2><em>{featuredCase.title}</em></h2>
           <p>{question}</p><p>{featuredCase.background}</p>
-          <div className="launch-row"><button className="launch" onClick={()=>setStance(true)}><Emblem name="play" size={15}/>开始探索</button>{resume&&<button className="resume" onClick={resume}>继续上次探索</button>}</div>
+          <div className="launch-row"><button className="launch" onClick={()=>setStance(true)}><Emblem name="play" size={15}/>开始探索</button></div>
           <div className="feature-meta"><span>建议 3–5 轮</span></div>
         </div>
       </section>
       <section className="playbook"><div className="section-title"><Emblem name="book" size={20}/><h2>庭审手册</h2><span/></div>
         <div className="book-grid">{playbook.map(x=><article key={x.title}><span className="book-icon"><Emblem name={x.icon} size={24}/></span><div><h3>{x.title}</h3><p>{x.text}</p></div></article>)}</div>
       </section></>:<section className="stance-panel">
-        <div className="stance-summary"><div className="case-meta"><span className="feature-flag">案卷 02</span></div><h2>{question}</h2><p>{featuredCase.background}</p></div>
-        <fieldset><legend>你想为哪一方展开论证？</legend><div className="side-options">{featuredCase.positions.map<{side:Side;title:string;text:string}>(position=>({side:position.id==="pro"?"正方":"反方",title:position.label,text:position.summary})).map(x=><label key={x.side} className={selected===x.side?"chosen":""}><input name="side" type="radio" checked={selected===x.side} onChange={()=>setSelected(x.side)}/><small>{x.side}</small><strong>{x.title}</strong><span>{x.text}</span></label>)}</div></fieldset>
+        <div className="stance-summary"><div className="case-meta"><span className="feature-flag">{definition.title}</span></div><h2>{definition.question}</h2><p>{definition.background}</p></div>
+        <fieldset><legend>你想为哪一方展开论证？</legend><div className="side-options">{definition.positions.map<{side:Side;title:string;text:string}>(position=>({side:position.id==="pro"?"正方":"反方",title:position.label,text:position.summary})).map(x=><label key={x.side} className={selected===x.side?"chosen":""}><input name="side" type="radio" checked={selected===x.side} onChange={()=>setSelected(x.side)}/><small>{x.side}</small><strong>{x.title}</strong><span>{x.text}</span></label>)}</div></fieldset>
         <label className="initial-label">开庭前，你怎么想？ <small>选填</small><textarea value={initial} maxLength={1200} onChange={e=>setInitial(e.target.value)} placeholder="写下一句话，结案时可以回看。"/></label>
-        <button className="primary" disabled={!selected} onClick={()=>selected&&onStart(selected,initial.trim())}><Emblem name="play" size={14}/>进入法庭</button>
+        <button className="primary" disabled={!selected} onClick={()=>selected&&onStart(selected,initial.trim(),prepared)}><Emblem name="play" size={14}/>进入法庭</button>
       </section>}
     </main>
     <dialog className="help-dialog" ref={guide} onClick={e=>{if(e.target===guide.current)guide.current?.close()}}><div className="dialog-title"><h2>玩法手册</h2><button aria-label="关闭手册" onClick={()=>guide.current?.close()}><Emblem name="close"/></button></div>{playbook.map(x=><article key={x.title}><h3>{x.title}</h3><p>{x.text}</p></article>)}<p>你也可以修正、撤回或搁置自己的观点。随时结束探索，领取记录本场发言与未决问题的认知判决书。</p><button className="primary" onClick={()=>guide.current?.close()}>返回案件</button></dialog>

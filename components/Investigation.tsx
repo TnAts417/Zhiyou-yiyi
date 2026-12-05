@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { ArgumentRole, Card, Game } from "../types";
 import { locations, type Depth, type Place } from "../lib/locations";
+import type {SearchHistory, SearchWorkspace} from "../lib/search-history";
 import "./investigation.css";
 
 function Landmark({place}:{place:Place}) {
@@ -16,20 +17,26 @@ function Landmark({place}:{place:Place}) {
   return <svg className="landmark" viewBox="0 0 152 108" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">{drawing[place]}</svg>;
 }
 
-type Result = {mode:"demo"|"zhihu";place:Place;query:string;cards:Card[];organizationIncomplete?:boolean};
+type Result = NonNullable<SearchWorkspace['result']>;
 const depths = [{id:"quick",label:"快速调查"},{id:"guided",label:"自主调查"},{id:"deep",label:"深度调查"}] as const;
 const argumentRoles: ArgumentRole[] = ["待判断", "可能支持", "可能质疑", "可能限定"];
 
-export default function Investigation({game,action,target,question,onCollect,onBack}:{game:Game;action:string;target:string;question:string;onCollect:(card:Card)=>void;onBack:()=>void}) {
+export default function Investigation({game,action,target,question,onCollect,onBack,workspace,onWorkspace,onSearch,onRoom}:{
+  game:Game;action:string;target:string;question:string;onCollect:(card:Card)=>void;onBack:()=>void;
+  workspace?:SearchWorkspace;onWorkspace:(workspace:SearchWorkspace)=>void;
+  onSearch:(query:Omit<SearchHistory['records'][number],'id'|'time'|'status'|'cardKeys'|'error'>,cards:Card[],error?:string)=>void;
+  onRoom:()=>void
+}) {
   const recommended:Place=action==='异议'?'counterexample':action==='追问'?'witness':'archive';
-  const directions=[game.issue+' 行业样本',locations.find(item=>item.id===recommended)!.strategy];
-  const [depth,setDepth] = useState<Depth>('guided');
-  const [place,setPlace] = useState<Place>(recommended);
-  const [keywords,setKeywords] = useState(directions[0]);
-  const [result,setResult] = useState<Result|null>(null);
+  const directions=game.discussion?.directions??[game.issue+' 行业样本',locations.find(item=>item.id===recommended)!.strategy];
+  const [depth,setDepth] = useState<Depth>(workspace?.depth??'guided');
+  const [place,setPlace] = useState<Place>(workspace?.place??recommended);
+  const [keywords,setKeywords] = useState(workspace?.keywords??directions[0]);
+  const [result,setResult] = useState<Result|null>(workspace?.result??null);
   const [roles,setRoles] = useState<Record<string,ArgumentRole>>({});
   const [busy,setBusy] = useState(false);
-  const [error,setError] = useState("");
+  const [error,setError] = useState(workspace?.error??"");
+  useEffect(()=>onWorkspace({depth,place,keywords,result,error}),[depth,place,keywords,result,error,onWorkspace]);
   const currentArgument = target;
   const request = useRef<AbortController|null>(null);
   useEffect(()=>()=>request.current?.abort(),[]);
@@ -40,20 +47,35 @@ export default function Investigation({game,action,target,question,onCollect,onB
     const active = new AbortController();
     request.current = active;
     setResult(null);
+    const entry={origin:'investigation' as const,topic:game.topic,issue:game.issue,goal:question||currentArgument,place,depth,query:keywords};
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/investigate",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.any([active.signal,AbortSignal.timeout(45000)]),body:JSON.stringify({depth,place,keywords,topic:game.topic,argument:currentArgument,context:question+" "+game.lines.filter(l => l.topic === game.topic).slice(-2).map(l=>l.text).join(" ")})});
+      const response = await fetch("/api/investigate",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.any([active.signal,AbortSignal.timeout(45000)]),body:JSON.stringify({depth,place,keywords,topic:game.topic,argument:currentArgument,context:[question,game.discussion?.summary,game.discussion?.inference,...game.lines.filter(l=>l.topic===game.topic).slice(-2).map(l=>l.text)].filter(Boolean).join(" ").slice(0,6000)})});
       if (!response.ok) {
         const failure = await response.json().catch(() => null);
-        throw new Error(failure?.error || "调查未完成，请重试。");
+        if(!active.signal.aborted){
+          const message=failure?.error||"调查未完成，请重试。";
+          setError(message);
+          onSearch({...entry,query:failure?.query??entry.query,place:failure?.place??entry.place},[],message);
+        }
+        return;
       }
       const data:Result = await response.json();
-      if (!active.signal.aborted) setResult(data);
-    } catch (reason) { if(!active.signal.aborted)setError(reason instanceof Error && reason.name!=="TimeoutError" ? reason.message : "调查未完成，请重试。"); } finally { if(!active.signal.aborted){request.current=null;setBusy(false);} }
+      if (!active.signal.aborted) {
+        setResult(data);
+        onSearch({...entry,place:data.place,query:data.query},data.cards);
+      }
+    } catch (reason) {
+      if (!active.signal.aborted) {
+        const message=reason instanceof Error && reason.name!=="TimeoutError"?reason.message:"调查未完成，请重试。";
+        setError(message);
+        onSearch(entry,[],message);
+      }
+    } finally { if(!active.signal.aborted){request.current=null;setBusy(false);} }
   }
 
   return <section className="investigate-view">
-    <header className="iv-heading"><div><span className="iv-kicker">庭审已暂停 · 第 {game.round} 轮</span><h1>调查地图</h1></div><button className="iv-back" onClick={onBack}>返回法庭 · 已收录 {game.cards.length} 件</button></header>
+    <header className="iv-heading"><div><span className="iv-kicker">庭审已暂停 · 第 {game.round} 轮</span><h1>调查地图</h1></div><button type="button" onClick={onRoom}>证物管理室</button><button className="iv-back" onClick={onBack}>返回法庭 · 已收录 {game.cards.length} 件</button></header>
     <div className="iv-claim"><b>{game.issue}</b><span>{currentArgument}</span>{question&&<span>庭审草稿 · {question}</span>}</div>
     <form onSubmit={search}>
       <p>待证问题 · 哪些材料能支持或限制「{currentArgument||game.issue}」？</p>

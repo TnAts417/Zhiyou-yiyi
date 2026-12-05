@@ -8,11 +8,13 @@ import {gameInput} from '../lib/game-input'
 import Opening from './Opening'
 import Scene from './Scene'
 import Investigation from './Investigation'
+import EvidenceRoom,{Evidence} from './EvidenceRoom'
+import {recordSearch,searchStamp,searchHistorySchema,searchWorkspaceSchema,type SearchHistory,type SearchWorkspace} from '../lib/search-history'
 
 const key='zhiyou-court-v2'
 const localSave=z.object({game:gameInput,draft:z.object({
   action:z.string(),text:z.string(),target:z.string(),replacement:z.string(),cardIds:z.array(z.string()),
-}),final:z.string()})
+}),final:z.string(),searchHistory:searchHistorySchema.optional(),workspace:searchWorkspaceSchema.optional(),room:z.boolean().optional()})
 const badges=['发现者','求证者','自省者','开放思考者']
 const labels:Record<string,string>={user:'我方',opponent:'闻砚',judge:'庭审记录官'}
 async function post<T>(path:string,body:unknown,signal:AbortSignal):Promise<T>{
@@ -46,13 +48,12 @@ function Speech({value,timing}:{value:string;timing?:ReplyTiming}){
   },[timing,showing,complete,value.length])
   return <div className="dialogue"><small>对席律师 · 闻砚</small><p aria-label={value}>{value.slice(0,n)}</p>{n<value.length&&<button onClick={()=>set(value.length)}>显示全文</button>}</div>
 }
-function Evidence({c,unverified=false}:{c:Card;unverified?:boolean}){
-  if(unverified) return <article className="panel"><h3>{c.title}</h3><p>历史证物 · 来源未核验</p></article>
-  return <article className="panel"><small>{c.type} · {c.source==='demo'?'演示材料':'知乎摘要'}</small><h3>{c.title}</h3><p>{c.summary}</p><small>{c.courtUse??c.relevance}</small>{c.limitation&&<p>{c.limitation}</p>}{c.readScope&&<p>读取范围 · {c.readScope}</p>}{c.argumentRole&&<p>我的初步用途 · {c.argumentRole}</p>}{c.excerpt&&<details><summary>查看搜索摘录</summary><p>{c.excerpt}</p></details>}{c.url&&<p><a href={c.url} target="_blank" rel="noreferrer">阅读原文 · {c.author||'知乎'}</a></p>}</article>
-}
 export default function Court({mode}:{mode:string}){
   const [g,save]=useState<Game|null>(null)
   const [home,setHome]=useState(true),[panel,setPanel]=useState('')
+  const [room,setRoom]=useState(false)
+  const [searchHistory,setSearchHistory]=useState<SearchHistory>()
+  const [workspace,setWorkspace]=useState<SearchWorkspace>()
   const [nextSide,setNextSide]=useState<Side>('正方')
   const [draft,setDraft]=useState<Move>(emptyMove)
   const {action,text,target,replacement,cardIds:ids}=draft
@@ -77,12 +78,15 @@ export default function Court({mode}:{mode:string}){
       const opening=legacy && parsed.data.game.claims.find(c=>c.id==='opening-'+legacy[1])
       setDraft(opening?{...move,target:opening.id}:move)
       reflect(parsed.data.final)
+      setSearchHistory(parsed.data.searchHistory)
+      setWorkspace(parsed.data.workspace)
+      setRoom(!!parsed.data.room)
     } catch {setNotice('无法读取本机存档，可以开始新案。')}
   },[])
   useEffect(()=>{
-    if(g)try{localStorage.setItem(key,JSON.stringify({game:g,draft,final}))}
+    if(g)try{localStorage.setItem(key,JSON.stringify({game:g,draft,final,searchHistory,workspace,room}))}
     catch{setNotice('本机无法保存，刷新后可能丢失进度。')}
-  },[g,draft,final])
+  },[g,draft,final,searchHistory,workspace,room])
   useEffect(()=>()=>request.current?.abort(),[])
   useEffect(()=>{if(flash){const id=setTimeout(()=>signal(''),2600);return ()=>clearTimeout(id)}},[flash])
 
@@ -95,8 +99,9 @@ export default function Court({mode}:{mode:string}){
     error('')
   }
   function resetInput(){setDraft(emptyMove);error('')}
-  if(home||!g)return <Opening notice={notice} resume={g?()=>setHome(false):undefined} onStart={(side,initial)=>{
-    cancel();resetInput();setPanel('');signal('');reflect('');save(begin(side,initial));setHome(false)
+  if(home||!g)return <Opening notice={notice} resume={g?()=>setHome(false):undefined} onStart={(side,initial,prepared)=>{
+    cancel();resetInput();setPanel('');setRoom(false);setSearchHistory(prepared?.history);setWorkspace(undefined);signal('');reflect('');
+    save({...begin(side,initial,prepared?.result.definition),discussion:prepared?.result.discussion});setHome(false)
   }}/>
 
   const game=g
@@ -147,6 +152,7 @@ export default function Court({mode}:{mode:string}){
   function pause(){
     cancel()
     setDraft({...draft,target:edit||showTarget?selectedTarget:target})
+    setWorkspace(undefined)
     save({...game,phase:'investigation'})
   }
   async function openNewTopic(next:Game) {
@@ -189,21 +195,39 @@ export default function Court({mode}:{mode:string}){
   }
   function leaveCourt(){cancel();setPanel('');setHome(true)}
   function startClosing(next:'结案'|'认输'){cancel();setPanel(next)}
+  function openRoom(){
+    if(game.phase==='court'){
+      cancel()
+      if(showTarget)setDraft({...draft,target:selectedTarget})
+    }
+    setRoom(true)
+  }
+  function collect(card:Card){
+    save(latest=>latest&&({...latest,cards:[...latest.cards.filter(item=>item.id!==card.id),card]}))
+  }
   const verdict=game.verdict
   return <main className="game-shell">
-    <header className="topbar"><strong className="brand">知有异议</strong><span className="tag">{mode} · 证据演示</span><nav className="toolbar"><button onClick={leaveCourt}>案件大厅</button>{game.phase==='court'&&<><button disabled={busy} onClick={()=>setPanel('档案')}>探索档案</button><button onClick={()=>startClosing('认输')}>我认输</button></>}{(game.phase==="court"||game.phase==="investigation")&&<button onClick={()=>startClosing('结案')}>结束探索</button>}</nav></header>{notice&&<p role="status">{notice}</p>}
-    {game.phase==='investigation' ? <Investigation
+    <header className="topbar"><strong className="brand">知有异议</strong><span className="tag">{mode} · 证据演示</span><nav className="toolbar"><button onClick={leaveCourt}>案件大厅</button>{game.phase==='court'&&<><button disabled={room} onClick={openRoom}>证物管理室</button><button disabled={busy||room} onClick={()=>setPanel('档案')}>探索档案</button><button disabled={room} onClick={()=>startClosing('认输')}>我认输</button></>}{(game.phase==="court"||game.phase==="investigation")&&<button disabled={room} onClick={()=>startClosing('结案')}>结束探索</button>}</nav></header>{notice&&<p role="status">{notice}</p>}
+    {room&&<EvidenceRoom game={game} history={searchHistory} selected={ids[0]} target={selectedTarget?targetText(game,selectedTarget):''}
+      action={!edit&&!game.opening&&(text.trim()||ids.length)?action:undefined} from={game.phase}
+      onBack={()=>setRoom(false)} onCollect={collect} onSelect={id=>setDraft({...draft,target:target||(id?selectedTarget:''),cardIds:id?[id]:[]})}
+      onRemove={id=>{save({...game,cards:game.cards.filter(card=>card.id!==id)});if(ids.includes(id))setDraft({...draft,cardIds:[]})}}/>}
+    {game.phase==='investigation' ? <div hidden={room}><Investigation
       game={game}
       action={action}
       target={target?targetText(game,target):opponents[0]?.text||rival}
       question={text||game.question||''}
       onBack={()=>save({...game,phase:'court'})}
-      onCollect={card=>save(latest=>latest?.phase==='investigation'&&!latest.cards.some(c=>c.id===card.id&&(!card.receipt||c.receipt===card.receipt))
-        ? {...latest,cards:[...latest.cards.filter(c=>c.id!==card.id),card]} : latest)}
-    /> :
+      onCollect={collect}
+      workspace={workspace} onWorkspace={setWorkspace} onRoom={openRoom}
+      onSearch={(query,cards,error)=>{
+        const stamp=searchStamp()
+        setSearchHistory(history=>recordSearch(history,query,cards,stamp,error))
+      }}
+    /></div> : room?null:
     game.phase==='closing'?null:
     game.phase==='verdict'&&verdict?<section className="report"><small>知有异议　·　结案文书</small><h1>认知判决书</h1><p>{verdict.summary}</p><small>{verdict.mode}</small>
-      <h2>议题与立场</h2><p>开庭　{game.case.question}（{game.firstSide}）</p><p>结案　{game.topic}（{game.side}）</p><p>初始看法　{game.initial||'未填写'}</p><p>最终看法　{game.finalView||'未填写'}</p>
+      <h2>议题与立场</h2>{game.discussion?.summary&&<p>已确认的个人情况 · {game.discussion.summary}</p>}<p>开庭　{game.case.question}（{game.firstSide}）</p><p>结案　{game.topic}（{game.side}）</p><p>初始看法　{game.initial||'未填写'}</p><p>最终看法　{game.finalView||'未填写'}</p>
       {Object.entries({'双方共识':verdict.commonGround,'仍有分歧':verdict.disagreements,'条件化结论':verdict.conditionalConclusions,'待调查的问题':[...verdict.openQuestions,...game.history.filter(h=>h.decision==='暂时搁置').map(h=>h.proposal.question)]}).map(([k,v])=><section key={k}><h2>{k}</h2>{v.length?v.map((s,i)=><p key={i}>{s}</p>):<p>本场未记录。</p>}</section>)}
       <h2>庭上出示的证物</h2>{game.lines.some(l=>l.cardIds?.length)?game.lines.map((l,i)=>l.cardIds?.length?<div key={i}>{l.target&&<p>目标论点 · {l.evidence?.target.text??targetText(game,l.target)}</p>}<p>举证说明 · {l.evidence?.explanation??l.text}</p>{(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=><Evidence key={c.id} c={c} unverified={verdict.unverifiedEvidence?.includes(i)&&(c.source!=='demo'||!!c.receipt||c.id.startsWith('zhihu-'))}/>)}</div>:null):<p>本场未举证。</p>}
       <h2>观点变更</h2>{game.claims.some(c=>c.status!=='有效')?game.claims.filter(c=>c.status!=='有效').map(c=><p key={c.id}>{c.owner==='opponent'?'对方':'我方'} · {c.status} · {c.text}{c.reason&&' · '+c.reason}</p>):<p>本场没有观点变更。</p>}
@@ -224,12 +248,11 @@ export default function Court({mode}:{mode:string}){
       <label>{edit?action+'理由（可选）':ids.length?'发言及证物与论点的关系':action==='异议'?'指出对方推理的问题':action==='追问'?'你想厘清什么？':'陈述你的观点'}<textarea rows={3} value={text} maxLength={6000} onChange={e=>setDraft({...draft,text:e.target.value})} placeholder="写下你的想法……" disabled={busy}/></label>
       <div className="form-row"><button className="primary" disabled={busy||disabled} onClick={send}>{busy?'记录官正在审阅…':'提交'+action}</button>{game.topic===game.case.question&&game.case.issues[game.issueIndex+1]&&<button disabled={busy} onClick={()=>{save(advance(game));resetInput()}}>进入下一争议</button>}</div>{err&&<p role="alert">{err}</p>}</div></section>
       <aside className="panel stack"><small>法庭侧记</small><h2>我的论点</h2><span className="tag">{game.side}</span>{current.length?current.map(c=><p key={c.id}>{c.text}</p>):<p>提交一次普通回应，即可留下自己的论点。</p>}<div className="actions">{edits.map(a=><button disabled={!current.length||busy} key={a} onClick={()=>changeAction(a)}>{a}</button>)}</div>
-      <h2>证物档案</h2><button disabled={busy} onClick={()=>setPanel('证物')}>查看已收录证物 · {game.cards.length}</button><h2>庭审笔录</h2>{[...game.lines].reverse().slice(1,4).map((l,i)=><p key={i}><small>{labels[l.speaker]} · 第 {l.round} 轮</small><br/>{l.text}</p>)}<button onClick={()=>setPanel('档案')}>翻阅完整笔录</button></aside></div></>}
+      <h2>证物档案</h2><button onClick={openRoom}>查看已收录证物 · {game.cards.length}</button><h2>庭审笔录</h2>{[...game.lines].reverse().slice(1,4).map((l,i)=><p key={i}><small>{labels[l.speaker]} · 第 {l.round} 轮</small><br/>{l.text}</p>)}<button onClick={()=>setPanel('档案')}>翻阅完整笔录</button></aside></div></>}
     {(panel||game.phase==='closing')&&<div className="overlay"><section className="modal stack" role="dialog" aria-modal="true" aria-label={panel|| (game.phase==='closing'?(conceding?'认输':'结案'):'庭审')}>
       {panel==='逆转突破'&&reversals.length?<><h2>逆转突破</h2><p>被击破的论点 · {reversals.at(-1)!.reversal!.target.text}</p><p>{reversals.at(-1)!.reversal!.reason}</p><p>对手让步 · {reversals.at(-1)!.reversal!.concession}</p><button onClick={()=>{setNextSide(game.side);setPanel(game.pending?'深化问题':'')}}>继续庭审</button></>:
       panel==='深化问题'&&game.pending?<><small>认知事件</small><h2>深化问题</h2><p>原辩题 · {game.topic}</p><blockquote>{game.pending.quote}</blockquote>{game.pending.cardId&&<p>证物 · {game.cards.find(card=>card.id===game.pending?.cardId)?.title}</p>}<p>{game.pending.discovery}</p><h3>{game.pending.question}</h3><label>新题立场<select value={nextSide} onChange={e=>setNextSide(e.target.value==='反方'?'反方':'正方')}><option>正方</option><option>反方</option></select></label>{['接受深化问题','保留原辩题','暂时搁置'].map(d=><button key={d} onClick={()=>{const next=decide(game,game.pending!,d,nextSide);save(next);setPanel('');if(next.opening){resetInput();void openNewTopic(next)}}}>{d}</button>)}</>:
       panel==='结案'||panel==='认输'||game.phase==='closing'?<><h2>{conceding?'确认认输并结案':'为这场庭审落款'}</h2><label>你现在怎么看？（可跳过）<textarea value={final} maxLength={6000} disabled={busy} onChange={e=>reflect(e.target.value)}/></label><button className="primary" disabled={busy} onClick={finish}>{busy?'正在整理笔录…':conceding&&game.phase==='court'?'认输并生成认知判决书':'生成认知判决书'}</button>{err&&<p role="alert">{err}</p>}</>:
-      panel==='证物'?<><h2>证物档案</h2>{game.cards.length?game.cards.map(c=><Evidence key={c.id} c={c}/>):<p>还没有收录证物。进入调查地图寻找线索。</p>}</>:
       <><h2>探索档案</h2>{badges.map(b=><div key={b}><strong>{b}</strong>　{game.events.find(e=>e.name===b)?.reason||'尚未解锁'}</div>)}<h3>辩题记录</h3>{game.history.map((h,i)=><p key={i}>{reframeLabel(h.decision)} · {h.proposal.question}</p>)}<h3>观点历史</h3>{game.claims.map(c=><p key={c.id}>{c.owner==='opponent'?'对方':'我方'} · {c.status} · {c.text} · {c.topic}{c.issue&&' · '+c.issue}{c.previousId&&' · 前版：'+targetText(game,c.previousId)}{c.reason&&" · "+c.reason}</p>)}<h3>庭审笔录</h3>{game.lines.map((l,i)=><div key={i}><small>第 {l.round} 轮 · {labels[l.speaker]} · {l.topic}</small><p>{l.text}</p>{l.target&&<p>目标论点 · {targetText(game,l.target)}</p>}{!!l.cardIds?.length&&<p>已出示 · {(l.evidence?.cards.map(c=>c.title)??l.cardIds.map(id=>game.cards.find(c=>c.id===id)?.title??id)).join('、')}</p>}</div>)}</>}
       {panel&&game.phase!=='closing'&&<button disabled={busy} onClick={()=>{setPanel('');error('')}}>{game.phase==='investigation'?'返回调查':'返回庭审'}</button>}{game.phase==='closing'&&<button onClick={leaveCourt}>返回案件大厅</button>}</section></div>}
     {flash&&<div className="stamp" role="status">{flash}</div>}

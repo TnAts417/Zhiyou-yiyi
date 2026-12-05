@@ -1,4 +1,5 @@
 import type {CaseDefinition, Side} from './lib/case'
+import type {DiscussionContext} from './lib/intake-types'
 
 export type ArgumentRole = '待判断' | '可能支持' | '可能质疑' | '可能限定'
 
@@ -27,6 +28,7 @@ export interface Verdict {summary:string; commonGround:string[]; disagreements:s
 export interface Game {
   phase:string; case:CaseDefinition; issue:string; issueIndex:number; topic:string; side:Side; initial:string; round:number; lines:Line[]; claims:Claim[];
   cards:Card[]; events:EventRecord[]; history:Decision[]; pending:Proposal|null; emotion:string;
+  discussion?:DiscussionContext
   opening?:boolean; question?:string|null; finalView?:string; conceded?:boolean; verdict?:Verdict; firstSide:Side
 }
 export interface Reply extends Assessment {

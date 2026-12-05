@@ -13,6 +13,39 @@ registerHooks({resolve(specifier, context, next) {
 process.env.SOURCE_RECEIPT_SECRET='test-receipt-secret'
 const {investigate} = await import('../lib/zhihu.ts')
 
+test('search history retains uncollected results and distinguishes empty and failed searches', async () => {
+  const {recordSearch,searchStamp}=await import('../lib/search-history.ts')
+  const card={id:'old',title:'旧结果',type:'观点',summary:'摘录',source:'demo',relevance:'背景'}
+  const query={origin:'investigation',topic:'原题',issue:'争点',goal:'待证问题',place:'archive',depth:'guided',query:'关键词'}
+  let history=recordSearch(undefined,query,[card],searchStamp())
+  history=recordSearch(history,query,[],searchStamp())
+  history=recordSearch(history,query,[],searchStamp(),'服务失败')
+  assert.deepEqual(history.records.map(record=>record.status),['success','empty','error'])
+  assert.equal(history.cards[history.records[0].cardKeys[0]].title,'旧结果')
+})
+
+test('topic intake uses Zhihu before the model and keeps personal details in the analysis', async t=>{
+  const {POST}=await import('../app/api/intake/route.ts')
+  const settings={ZHIHU_ACCESS_SECRET:'mock',LLM_API_KEY:'mock',LLM_MODEL:'mock',LLM_BASE_URL:'https://model.invalid/v1'}
+  for(const [key,value] of Object.entries(settings)){
+    const previous=process.env[key]
+    process.env[key]=value
+    t.after(()=>{if(previous===undefined) delete process.env[key];else process.env[key]=previous})
+  }
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    calls.push(String(url))
+    if(calls.length===1) return Response.json({Code:0,Data:{Items:[]}})
+    assert.match(options.body,/九十分钟/)
+    return Response.json({choices:[{message:{content:JSON.stringify({status:'needs_clarification',reason:'比较范围太宽。',next:'每周计划到岗几天？'})}}]})
+  })
+  const response=await POST(new Request('http://localhost/api/intake',{method:'POST',body:JSON.stringify({topic:'混合办公是否更合适？',personal:'单程九十分钟'})}))
+  assert.equal(response.status,200)
+  assert.equal((await response.json()).status,'needs_clarification')
+  assert.match(calls[0],/developer\.zhihu\.com/)
+  assert.doesNotMatch(decodeURI(calls[0]),/九十分钟/)
+})
+
 test('知乎搜索摘要保留来源、初判、读取范围和更新时间', async () => {
   const previousSecret = process.env.ZHIHU_ACCESS_SECRET
   const previousModelKey = process.env.LLM_API_KEY

@@ -13,12 +13,12 @@ const proposal = z.object({discovery:text, question:text, quote:text, cardId:tex
 const claim=z.object({id:text,text,status:text,topic:text,reason:text.optional(),previousId:text.optional(),
   owner:z.enum(['user','opponent']).optional(),round:z.number().int().positive().optional(),issue:text.optional(),
   sourceLine:z.number().int().min(-1).optional()})
-const card=z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional(),
+export const cardSchema=z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional(),
   sourceType:text.optional(),materialType:text.optional(),argumentRole:z.enum(['待判断','可能支持','可能质疑','可能限定']).optional(),
   readScope:text.optional(),updatedAt:text.optional(),courtUse:text.optional(),limitation:text.nullable().optional(),
   excerpt:text.optional(),fetchedAt:text.optional(),receipt:text.optional()})
 const assessment=z.object({support:z.enum(supportLevels),sustained:z.boolean(),basisCardIds:z.array(text)})
-const evidence=z.object({target:claim,cards:z.array(card),explanation:text})
+const evidence=z.object({target:claim,cards:z.array(cardSchema),explanation:text})
 const reversal=z.object({target:claim,reason:text,quote:text,concession:text,basisCardIds:z.array(text)})
 export const gameInput = z.object({
   phase:z.enum(['court','investigation','closing','verdict']), case:definition, issue:text, issueIndex:z.number().int().nonnegative(),
@@ -26,9 +26,13 @@ export const gameInput = z.object({
   round:z.number().int().positive(), emotion:text, pending:proposal.nullable(), question:text.nullable().optional(),
   lines:z.array(z.object({round:z.number(),speaker:text,text,topic:text,cardIds:z.array(text).optional(),target:text.optional(),assessment:assessment.optional(),evidence:evidence.optional(),action:text.optional(),reversal:reversal.optional()})),
   claims:z.array(claim),
-  cards:z.array(card),
+  cards:z.array(cardSchema),
   events:z.array(z.object({name:text,reason:text,round:z.number()})),
   history:z.array(z.object({proposal,decision:text,from:text})),
+  discussion:z.object({
+    topic:text.max(300),personal:text.max(1200),clarification:text.max(1000),summary:text.max(400),inference:text.max(400),
+    directions:z.array(text.max(100)).max(3)
+  }).optional(),
   opening:z.boolean().optional(), finalView:text.optional(), conceded:z.boolean().optional(),
   verdict:z.object({summary:text,mode:text,commonGround:z.array(text),disagreements:z.array(text),conditionalConclusions:z.array(text),openQuestions:z.array(text),unverifiedEvidence:z.array(z.number().int().nonnegative()).optional()}).optional()
 }).transform(restoreGame)

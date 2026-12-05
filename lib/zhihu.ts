@@ -19,6 +19,8 @@ export interface SearchProvider {
 
 export class ZhihuSearchError extends Error {
   status: number;
+  query?:string;
+  place?:Place;
   constructor(message: string, status = 502) { super(message); this.status = status; }
 }
 
@@ -180,6 +182,14 @@ const zhihuProvider: SearchProvider = {
   },
 };
 
+export async function searchTopic(query:string,topic:string,signal:AbortSignal) {
+  const cards=await zhihuProvider.search(query,'forum',true,signal);
+  return cards.map(card=>{
+    const courtUse=backgroundUse(card,topic);
+    return {...card,courtUse,relevance:courtUse,limitation:fallbackLimitation(card)};
+  });
+}
+
 type Entry = [Place, string, string, string, string, string];
 const entries: Entry[] = [
   ["archive","三年机会成本账本","研究线索","模拟比较表记录税后收入、学费与奖助、生活支出，以及可核对的培养项目。","用于梳理成本，未估计长期收入。","读研 工作 学费 收入 机会成本"],
@@ -261,7 +271,10 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
   const query = input.depth === "deep" ? input.keywords.trim().slice(0,160) : searchQuery(input.argument, goal, location.strategy);
   const activeProvider = provider === demoProvider && process.env.ZHIHU_ACCESS_SECRET?.trim() ? zhihuProvider : provider;
   const mode = activeProvider === demoProvider ? "demo" : "zhihu";
-  const found = await activeProvider.search(query, chosen, input.depth === "deep",signal);
+  const found = await activeProvider.search(query, chosen, input.depth === "deep",signal).catch(error=>{
+    if(error instanceof ZhihuSearchError){error.query=query;error.place=chosen;}
+    throw error;
+  });
   const prepared = await prepareEvidenceCards(found, input.argument,signal);
   if(signal.aborted&&signal.reason?.name!=='TimeoutError') throw new ZhihuSearchError('调查已取消。',499);
   return {mode, place:chosen, query,...prepared};

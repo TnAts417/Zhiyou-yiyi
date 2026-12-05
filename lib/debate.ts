@@ -167,7 +167,7 @@ export async function reframeOpening(game:Game,signal:AbortSignal) {
   return timed('新题开场',async()=>{
     const opening=z.object({text:z.string().trim().min(1).max(350)}).safeParse(await modelJson(
       '你是对手律师。只围绕新辩题，站在指定立场提出一句独立主张，再问一个问题。用中文句号分隔，不沿用旧题结论。返回 JSON {"text":"陈述。问题？"}。',
-      {topic:game.topic,side:game.side==='正方'?'反方':'正方'},signal,config))
+      {topic:game.topic,discussion:game.discussion,side:game.side==='正方'?'反方':'正方'},signal,config))
     if(!opening.success || !openingClaim(opening.data.text)) throw new ModelError('output','opening_fields')
     return opening.data.text
   })
