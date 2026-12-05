@@ -16,8 +16,8 @@ function verdictRecord(game:Game, finalView:string) {
   return {
     开庭辩题:game.lines[0]?.topic, 当前辩题:game.topic, 开庭立场:game.firstSide, 当前立场:game.side,
     开庭看法:game.initial, 结案看法:finalView,
-    笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),出示证物:l.cardIds?.map(id=>titles.get(id)).filter(Boolean)})),
-    已收录证物:game.cards.map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',类型:c.type,摘要:c.summary,论证边界:c.relevance})),
+    笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),目标论点:l.target ? game.lines[Number(l.target.slice('opponent-'.length))]?.text : undefined,出示证物:l.cardIds?.map(id=>titles.get(id)).filter(Boolean)})),
+    实际举证:game.cards.filter(c=>game.lines.some(l=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',类型:c.type,摘要:c.summary,论证边界:c.relevance})),
     玩家观点:game.claims.map(c=>({观点:c.text,辩题:c.topic,状态:c.status,变更理由:c.reason})),
     探索印记:game.events.map(e=>({名称:e.name,轮次:e.round,理由:readable(e.reason)})),
     逆转记录:game.history.map(h=>({原辩题:h.from,建议辩题:h.proposal.question,发现:h.proposal.discovery,依据:h.proposal.quote,玩家决定:h.decision}))

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Card, Game } from "../types";
 import { locations, type Depth, type Place } from "../lib/locations";
@@ -19,37 +19,42 @@ function Landmark({place}:{place:Place}) {
 type Result = {mode:"demo";place:Place;query:string;cards:Card[]};
 const depths = [{id:"quick",label:"快速调查"},{id:"guided",label:"自主调查"},{id:"deep",label:"深度调查"}] as const;
 
-export default function Investigation({game,onCollect,onBack}:{game:Game;onCollect:(card:Card)=>void;onBack:()=>void}) {
+export default function Investigation({game,target,question,onCollect,onBack}:{game:Game;target:string;question:string;onCollect:(card:Card)=>void;onBack:()=>void}) {
   const [depth,setDepth] = useState<Depth>("quick");
   const [place,setPlace] = useState<Place>("archive");
   const [keywords,setKeywords] = useState("");
   const [result,setResult] = useState<Result|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
-  const currentArgument = [...game.lines].reverse().find(line => line.topic === game.topic && line.speaker === "opponent")?.text || game.topic;
+  const currentArgument = target;
+  const request = useRef<AbortController|null>(null);
+  useEffect(()=>()=>request.current?.abort(),[]);
 
   async function search(event:FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (request.current) return;
+    const active = new AbortController();
+    request.current = active;
+    setResult(null);
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/investigate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({depth,place,keywords,topic:game.topic,argument:currentArgument,context:game.lines.filter(l => l.topic === game.topic).slice(-2).map(l=>l.text).join(" ")})});
+      const response = await fetch("/api/investigate",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.any([active.signal,AbortSignal.timeout(30000)]),body:JSON.stringify({depth,place,keywords,topic:game.topic,argument:currentArgument,context:question+" "+game.lines.filter(l => l.topic === game.topic).slice(-2).map(l=>l.text).join(" ")})});
       if (!response.ok) {
         const failure = await response.json().catch(() => null);
         throw new Error(failure?.error || "调查未完成，请重试。");
       }
       const data:Result = await response.json();
-      setResult(data);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "调查未完成，请重试。"); } finally { setBusy(false); }
+      if (!active.signal.aborted) setResult(data);
+    } catch (reason) { if(!active.signal.aborted)setError(reason instanceof Error && reason.name!=="TimeoutError" ? reason.message : "调查未完成，请重试。"); } finally { if(!active.signal.aborted){request.current=null;setBusy(false);} }
   }
 
   return <section className="investigate-view">
-    <header className="iv-heading"><div><span className="iv-kicker">审理中 · 第 {game.round} 轮</span><h1>调查地图</h1></div><button className="iv-back" onClick={onBack}>返回法庭 · 已收录 {game.cards.length} 件</button></header>
-    <div className="iv-claim"><b>当前论点</b><span>{currentArgument}</span></div>
+    <header className="iv-heading"><div><span className="iv-kicker">庭审已暂停 · 第 {game.round} 轮</span><h1>调查地图</h1></div><button className="iv-back" onClick={onBack}>返回法庭 · 已收录 {game.cards.length} 件</button></header>
+    <div className="iv-claim"><b>{game.issue}</b><span>{currentArgument}</span>{question&&<span>庭审草稿 · {question}</span>}</div>
     <form onSubmit={search}>
       <nav className="iv-tabs" aria-label="调查方式">{depths.map(d=><button type="button" key={d.id} aria-pressed={depth===d.id} disabled={busy} onClick={()=>setDepth(d.id)}>{d.label}</button>)}</nav>
       <div className="iv-map">{locations.map((loc)=><button type="button" key={loc.id} className={`iv-place iv-${loc.id}`} aria-pressed={depth!=="quick" && place===loc.id} disabled={busy} onClick={()=>{setPlace(loc.id);if(depth==="quick")setDepth("guided");}}><Landmark place={loc.id}/><span className="iv-place-type">{loc.focus}</span><strong>{loc.name}</strong><span>{loc.hint}</span></button>)}</div>
-      {depth==="deep" && <label className="iv-deep">检索关键词<input required value={keywords} onChange={e=>setKeywords(e.target.value)} placeholder="例如：复杂工程与轻量脚本的区别" maxLength={160}/></label>}
+      {depth!=="quick" && <label className="iv-deep">{depth==="deep"?"检索关键词":"调查目标（选填）"}<input required={depth==="deep"} disabled={busy} value={keywords} onChange={e=>setKeywords(e.target.value)} placeholder="例如：导师反馈与工作项目" maxLength={160}/></label>}
       <div className="iv-controls"><span>{depth==="quick"?"根据当前论点自动选择地点":`调查地点 · ${locations.find(p=>p.id===place)?.name}`}</span><button className="iv-search" disabled={busy || (depth==="deep" && !keywords.trim())}>{busy?"正在调查…":depth==="quick"?"一键调查":"开始检索"}</button></div>
     </form>
     <p className="iv-disclosure"><b>证据演示</b> 以下材料为案件模拟素材，供练习论证。真实知乎检索尚未接入。</p>

@@ -1,6 +1,7 @@
 import {z} from 'zod'
 import {serviceError} from '../../../lib/ai'
 import {actions,debate} from '../../../lib/debate'
+import {opponentTargets} from '../../../lib/game'
 import {gameInput} from '../../../lib/game-input'
 
 const input = z.object({
@@ -17,12 +18,15 @@ export async function POST(request:Request) {
   if (turn.action==='举证' && (!turn.cardIds.length || turn.cardIds.some(id=>!turn.game.cards.some(card=>card.id===id)))) {
     return invalid('请先在调查中收录证物，再选择要出示的证物。')
   }
-  if (['修正','撤回','搁置'].includes(turn.action) && !turn.game.claims.some(c=>c.id===turn.target && c.status==='有效')) {
-    return invalid('请选择一条仍有效的已有观点。')
+  const target = opponentTargets(turn.game).find(claim=>claim.id===turn.target)
+  if (turn.game.phase!=='court' || (turn.action!=='回应' && !target)) {
+    return invalid('请选择当前争议中的目标论点。')
   }
-  if (turn.action==='修正' && !turn.replacement) return invalid('请写下修正后的观点。')
+  turn.game.cards = turn.game.cards.filter(card =>
+    (turn.action==='举证' && turn.cardIds.includes(card.id))
+    || turn.game.lines.some(line=>line.cardIds?.includes(card.id)))
   try {
-    return Response.json(await debate(turn))
+    return Response.json(await debate({...turn,target:target?.text}))
   } catch(error) {
     return serviceError(error)
   }
