@@ -1,0 +1,20 @@
+.page{min-height:100dvh;background:#292b30;color:#e6ded0;padding:28px max(20px,calc((100vw - 1360px)/2));font-family:var(--sans)}
+.header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:20px}
+.header a{color:#c9b48a;font-family:var(--serif);text-decoration:none;font-size:19px}
+.header h1{font-size:clamp(26px,3vw,38px);margin:8px 0}.header p,.caption{color:#bcb6ab;font-size:14px;margin:0}
+.readout{display:grid;text-align:right;font-size:13px;color:#c3b9ac;gap:4px;overflow-wrap:anywhere}.readout strong{font-size:16px;color:#e6ded0}
+.stageSection{margin-bottom:24px}.stage{position:relative;isolation:isolate;width:100%;aspect-ratio:16/9;overflow:hidden;background:#353b3b;border:1px solid #68645d}
+.stage[data-background=light]{background:#d5ccba;color:#292b30}.stage[data-background=dark]{background:#303237}
+.scene{position:absolute;inset:0}.scene>div{height:100%!important;width:100%}.scene :global(.scene-figure){background-size:auto 110%;background-position:55% 20%}
+.scene :global(.lawyer-name){bottom:29%}.emptyScene{position:absolute;top:14px;left:20px;font-size:13px;opacity:.8}
+.dialogue{position:absolute;bottom:0;left:0;right:0;background:#272e2deb;border-top:1px solid #8f8069;padding:clamp(10px,2vw,25px) clamp(16px,3vw,40px);color:#e6ded0;pointer-events:none}
+.dialogue small{color:#c9b48a;font-size:clamp(10px,1vw,14px)}.dialogue p{font:clamp(13px,1.6vw,22px)/1.5 var(--serif);margin:6px 0 0}
+.caption{margin-top:8px;font-size:12px}.controls{border-top:1px solid #68645d;padding:20px 0}.controls h2{font-size:21px;margin-bottom:14px}.controls h2 small,.controls h3 small{font:400 12px var(--sans);color:#bcb6ab;margin-left:8px}
+.controls h3{font-size:17px;margin-bottom:10px}.controls button,.controls select{color:#e6ded0;background:#3c3e40;border:1px solid #7d7c73;border-radius:3px;font-size:14px}
+.controls button:hover:not(:disabled){background:#4a4c4c;border-color:#c9b48a}.controls button:focus-visible,.controls select:focus-visible,.controls input:focus-visible{outline:3px solid #c9b48a;outline-offset:3px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap}.buttons button:nth-child(-n+4){border-color:#b3a48d}.settings{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:20px}
+.settings label{display:grid;gap:6px;font-size:13px;min-width:120px}.settings select{padding:5px 8px}.settings .checkbox{display:flex;align-items:center;min-width:0}.settings input{accent-color:#c9b48a}.settings input[type=range]{width:140px;padding:0;background:transparent;border:0}
+.message{margin:16px 0 0;padding:10px 14px;border-left:2px solid #b3a48d;background:#33363b;font-size:14px;overflow-wrap:anywhere}
+.details{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:30px;margin-top:24px}.details h3 button{font-size:12px;padding:2px 7px;margin-left:8px}
+.assetList,.log{margin:0;padding:0;list-style:none;font-size:13px}.assetList li{display:grid;grid-template-columns:90px 1fr auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid #55575a}.assetList code{grid-column:span 2;font-size:12px;overflow-wrap:anywhere}.assetList small{color:#bcb6ab}.log li{padding:8px 0;border-bottom:1px solid #55575a;overflow-wrap:anywhere}.log code{font-size:12px}
+@media(max-width:650px){.page{padding:20px 12px}.header{align-items:start;flex-direction:column;gap:10px}.readout{text-align:left;display:flex;flex-wrap:wrap;gap:8px 14px}.details{grid-template-columns:1fr;gap:20px}.controls h2 small{display:block;margin:6px 0 0}.caption{line-height:1.5}.settings{gap:14px}.buttons button{padding:7px 10px}.dialogue{padding-bottom:12px}.dialogue p{padding-right:70px}.assetList li{grid-template-columns:80px 1fr auto}}
