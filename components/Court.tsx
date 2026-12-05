@@ -7,6 +7,9 @@ import {gameInput} from '../lib/game-input'
 import Opening from './Opening'
 import Scene from './Scene'
 import Investigation from './Investigation'
+import GameEffectOverlay from './effects/GameEffectOverlay'
+import {useGameEffects} from './effects/useGameEffects'
+import {effectForMove, effectForDecision} from './effects/effect-adapter'
 
 const key='zhiyou-court-v2'
 const localSave=z.object({game:gameInput,draft:z.object({
@@ -38,6 +41,8 @@ export default function Court({mode}:{mode:string}){
   const [busy,wait]=useState(false),[err,error]=useState(''),[flash,signal]=useState('')
   const [final,reflect]=useState(''),[notice,setNotice]=useState('')
   const request=useRef<AbortController|null>(null)
+  const effects=useGameEffects()
+  const effectSession=useRef(0)
 
   useEffect(()=>{
     try {
@@ -61,6 +66,7 @@ export default function Court({mode}:{mode:string}){
   useEffect(()=>{if(flash){const id=setTimeout(()=>signal(''),2600);return ()=>clearTimeout(id)}},[flash])
 
   function cancel(){
+    effects.cancel()
     const active=request.current
     request.current=null
     active?.abort()
@@ -69,7 +75,7 @@ export default function Court({mode}:{mode:string}){
   }
   function resetInput(){setDraft(emptyMove);error('')}
   if(home||!g)return <Opening notice={notice} resume={g?()=>setHome(false):undefined} onStart={(side,initial)=>{
-    cancel();resetInput();setPanel('');signal('');reflect('');save(begin(side,initial));setHome(false)
+    cancel();effectSession.current++;resetInput();setPanel('');signal('');reflect('');save(begin(side,initial));setHome(false)
   }}/>
 
   const game=g
@@ -95,9 +101,11 @@ export default function Court({mode}:{mode:string}){
       if(request.current!==active)return
       const next=applyMove(game,move,reply)
       save(next)
+      const effect=effectForMove(`action:${effectSession.current}:${game.lines.length}:${game.round}`,game,move,reply)
+      if(effect)effects.play(effect)
       resetInput()
       const award=next.events.slice(game.events.length).map(e=>e.name).join(' · ')
-      signal([reply.sustained&&action==='异议'?'异议成立':'',award&&'探索印记 · '+award].filter(Boolean).join('  /  '))
+      signal(award?'探索印记 · '+award:'')
     } catch(e){
       if(request.current===active)error(e instanceof Error&&e.name!=='TimeoutError'?e.message:'庭审请求超时，请重试。')
     } finally {
@@ -152,7 +160,7 @@ export default function Court({mode}:{mode:string}){
       <h2>逆转记录</h2>{game.history.length?game.history.map((h,i)=><p key={i}>{h.decision} · {h.proposal.question}<br/>{h.proposal.discovery}</p>):<p>沿原辩题完成探索。</p>}
       <h2>探索印记</h2>{game.events.map(e=><p key={e.name}>{e.name} · 第 {e.round} 轮　{e.reason}</p>)}{!game.events.length&&<p>本场未解锁印记。</p>}<button className="primary" onClick={leaveCourt}>返回案件大厅</button></section>:
     <><section className="court-heading"><small>交叉质询　 /　 第 {game.round} 轮</small><h1>{game.topic}</h1><p>当前争议 · {game.issue}</p></section>
-      <div className="layout"><section className="scene-col"><div className="scene-wrap"><Scene emotion={game.emotion}/></div>
+      <div className="layout"><section className="scene-col"><div className="scene-wrap"><Scene emotion={game.emotion}/><GameEffectOverlay event={effects.event} onFinish={effects.finish}/></div>
       <Speech key={rival} value={rival}/>{ruling&&<p className="panel" role="status">{ruling.text}</p>}
       {game.pending&&<button onClick={()=>setPanel("认知逆转")}>查看新的辩题建议</button>}
       <div className="panel stack"><div className="actions">{['追问','异议','举证'].map(a=><button disabled={busy} aria-pressed={action===a} key={a} onClick={()=>changeAction(a)}>{a==='异议'?'异议！':a}</button>)}<button onClick={pause}>暂停调查</button></div>
@@ -165,7 +173,7 @@ export default function Court({mode}:{mode:string}){
       <aside className="panel stack"><small>法庭侧记</small><h2>我的论点</h2><span className="tag">{game.side}</span>{current.length?current.map(c=><p key={c.id}>{c.text}</p>):<p>提交一次普通回应，即可留下自己的论点。</p>}<div className="actions">{edits.map(a=><button disabled={!current.length||busy} key={a} onClick={()=>changeAction(a)}>{a}</button>)}</div>
       <h2>证物档案</h2><button disabled={busy} onClick={()=>setPanel('证物')}>查看已收录证物 · {game.cards.length}</button><h2>庭审笔录</h2>{[...game.lines].reverse().slice(1,4).map((l,i)=><p key={i}><small>{labels[l.speaker]} · 第 {l.round} 轮</small><br/>{l.text}</p>)}<button onClick={()=>setPanel('档案')}>翻阅完整笔录</button></aside></div></>}
     {(panel||game.phase==='closing')&&<div className="overlay"><section className="modal stack" role="dialog" aria-modal="true" aria-label={panel|| (game.phase==='closing'?'结案':'认知逆转')}>
-      {panel==='认知逆转'&&game.pending?<><small>认知事件</small><h2>认知逆转</h2><p>原辩题 · {game.topic}</p><blockquote>{game.pending.quote}</blockquote><p>{game.pending.discovery}</p><h3>{game.pending.question}</h3>{['接受逆转','保留原辩题','暂时搁置'].map(d=><button key={d} onClick={()=>{save(decide(game,game.pending!,d));setPanel('')}}>{d}</button>)}</>:
+      {panel==='认知逆转'&&game.pending?<><small>认知事件</small><h2>认知逆转</h2><p>原辩题 · {game.topic}</p><blockquote>{game.pending.quote}</blockquote><p>{game.pending.discovery}</p><h3>{game.pending.question}</h3>{['接受逆转','保留原辩题','暂时搁置'].map(d=><button key={d} onClick={()=>{const next=decide(game,game.pending!,d);save(next);setPanel('');const effect=effectForDecision(`decision:${effectSession.current}:${game.history.length}`,game,next,d);if(effect)effects.play(effect)}}>{d}</button>)}</>:
       panel==='结案'||game.phase==='closing'?<><h2>为这场庭审落款</h2><label>你现在怎么看？（可跳过）<textarea value={final} maxLength={6000} disabled={busy} onChange={e=>reflect(e.target.value)}/></label><button className="primary" disabled={busy} onClick={finish}>{busy?'正在整理笔录…':'生成认知判决书'}</button>{err&&<p role="alert">{err}</p>}</>:
       panel==='证物'?<><h2>证物档案</h2>{game.cards.length?game.cards.map(c=><Evidence key={c.id} c={c}/>):<p>还没有收录证物。进入调查地图寻找线索。</p>}</>:
       <><h2>探索档案</h2>{badges.map(b=><div key={b}><strong>{b}</strong>　{game.events.find(e=>e.name===b)?.reason||'尚未解锁'}</div>)}<h3>辩题记录</h3>{game.history.map((h,i)=><p key={i}>{h.decision} · {h.proposal.question}</p>)}<h3>观点历史</h3>{game.claims.map(c=><p key={c.id}>{c.status} · {c.text} · {c.topic}{c.reason&&" · "+c.reason}</p>)}<h3>庭审笔录</h3>{game.lines.map((l,i)=><div key={i}><small>第 {l.round} 轮 · {labels[l.speaker]} · {l.topic}</small><p>{l.text}</p>{l.target&&<p>目标论点 · {game.lines[Number(l.target.slice('opponent-'.length))]?.text}</p>}{!!l.cardIds?.length&&<p>已出示 · {l.cardIds.map(id=>game.cards.find(c=>c.id===id)?.title).join('、')}</p>}</div>)}</>}

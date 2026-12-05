@@ -1,0 +1,391 @@
+[
+  {
+    "id": "case-hall",
+    "label": "案件大厅",
+    "src": "/assets/backgrounds/case-hall.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "courtroom",
+    "label": "主法庭",
+    "src": "/assets/backgrounds/courtroom.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "investigation-hall",
+    "label": "调查大厅",
+    "src": "/assets/backgrounds/investigation-hall.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "archive",
+    "label": "研究档案馆",
+    "src": "/assets/backgrounds/archive.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "witness-room",
+    "label": "证人访谈室",
+    "src": "/assets/backgrounds/witness-room.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "counterexample",
+    "label": "反例陈列馆",
+    "src": "/assets/backgrounds/counterexample.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "forum",
+    "label": "观点交流所",
+    "src": "/assets/backgrounds/forum.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "verdict-document",
+    "label": "认知判决书纸面",
+    "src": "/assets/backgrounds/verdict-document.png",
+    "type": "background",
+    "width": 1672,
+    "height": 941,
+    "alpha": false
+  },
+  {
+    "id": "evidence-paper",
+    "label": "证据卡纸面",
+    "src": "/assets/ui/evidence-paper.png",
+    "type": "ui",
+    "width": 1448,
+    "height": 1086,
+    "alpha": true
+  },
+  {
+    "id": "objection",
+    "label": "异议",
+    "src": "/assets/effects/objection.png",
+    "type": "effect",
+    "width": 1536,
+    "height": 1024,
+    "alpha": true
+  },
+  {
+    "id": "present",
+    "label": "举证",
+    "src": "/assets/effects/present.png",
+    "type": "effect",
+    "width": 1536,
+    "height": 1024,
+    "alpha": true
+  },
+  {
+    "id": "press",
+    "label": "追问",
+    "src": "/assets/effects/press.png",
+    "type": "effect",
+    "width": 1536,
+    "height": 1024,
+    "alpha": true
+  },
+  {
+    "id": "reversal",
+    "label": "认知逆转",
+    "src": "/assets/effects/reversal.png",
+    "type": "effect",
+    "width": 1672,
+    "height": 941,
+    "alpha": true
+  },
+  {
+    "id": "prosecution-neutral",
+    "label": "刘看山检察官 · 默认",
+    "src": "/assets/characters/prosecution/neutral.png",
+    "type": "character",
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "identity": "prosecution",
+    "variant": "neutral",
+    "bounds": [
+      150,
+      111,
+      1006,
+      1506
+    ]
+  },
+  {
+    "id": "defense-neutral",
+    "label": "刘看山律师 · 默认",
+    "src": "/assets/characters/defense/neutral.png",
+    "type": "character",
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "identity": "defense",
+    "variant": "neutral",
+    "bounds": [
+      0,
+      118,
+      1006,
+      1506
+    ]
+  },
+  {
+    "id": "judge-neutral",
+    "label": "刘看山法官 · 默认",
+    "src": "/assets/characters/judge/neutral.png",
+    "type": "character",
+    "width": 1024,
+    "height": 1536,
+    "alpha": true,
+    "identity": "judge",
+    "variant": "neutral",
+    "bounds": [
+      0,
+      19,
+      990,
+      1506
+    ]
+  },
+  {
+    "id": "judge-listening",
+    "label": "刘看山法官 · 平静聆听",
+    "src": "/assets/characters/judge/listening.png",
+    "type": "character",
+    "width": 512,
+    "height": 1024,
+    "alpha": true,
+    "identity": "judge",
+    "variant": "listening",
+    "bounds": [
+      141,
+      277,
+      381,
+      756
+    ]
+  },
+  {
+    "id": "judge-gavel",
+    "label": "刘看山法官 · 愉快敲槌",
+    "src": "/assets/characters/judge/gavel.png",
+    "type": "character",
+    "width": 512,
+    "height": 1024,
+    "alpha": true,
+    "identity": "judge",
+    "variant": "gavel",
+    "bounds": [
+      117,
+      278,
+      395,
+      754
+    ]
+  },
+  {
+    "id": "judge-surprised",
+    "label": "刘看山法官 · 惊讶捂嘴",
+    "src": "/assets/characters/judge/surprised.png",
+    "type": "character",
+    "width": 512,
+    "height": 1024,
+    "alpha": true,
+    "identity": "judge",
+    "variant": "surprised",
+    "bounds": [
+      128,
+      267,
+      387,
+      754
+    ]
+  },
+  {
+    "id": "prosecution-counterattack",
+    "label": "刘看山检察官 · 反击",
+    "src": "/assets/characters/prosecution/counterattack.png",
+    "type": "character",
+    "width": 1122,
+    "height": 1402,
+    "alpha": true,
+    "identity": "prosecution",
+    "variant": "counterattack",
+    "bounds": [
+      73,
+      17,
+      1084,
+      1382
+    ]
+  },
+  {
+    "id": "prosecution-thoughtful",
+    "label": "刘看山检察官 · 沉思",
+    "src": "/assets/characters/prosecution/thoughtful.png",
+    "type": "character",
+    "width": 1122,
+    "height": 1402,
+    "alpha": true,
+    "identity": "prosecution",
+    "variant": "thoughtful",
+    "bounds": [
+      129,
+      21,
+      1094,
+      1386
+    ]
+  },
+  {
+    "id": "prosecution-acknowledging",
+    "label": "刘看山检察官 · 羞愧认可",
+    "src": "/assets/characters/prosecution/acknowledging.png",
+    "type": "character",
+    "width": 1122,
+    "height": 1402,
+    "alpha": true,
+    "identity": "prosecution",
+    "variant": "acknowledging",
+    "bounds": [
+      33,
+      30,
+      1066,
+      1372
+    ]
+  },
+  {
+    "id": "prosecution-confident",
+    "label": "刘看山检察官 · 自信陈述",
+    "src": "/assets/characters/prosecution/confident.png",
+    "type": "character",
+    "width": 1122,
+    "height": 1402,
+    "alpha": true,
+    "identity": "prosecution",
+    "variant": "confident",
+    "bounds": [
+      73,
+      17,
+      1092,
+      1378
+    ]
+  },
+  {
+    "id": "prosecution-surprised",
+    "label": "刘看山检察官 · 震惊",
+    "src": "/assets/characters/prosecution/surprised.png",
+    "type": "character",
+    "width": 1122,
+    "height": 1402,
+    "alpha": true,
+    "identity": "prosecution",
+    "variant": "surprised",
+    "bounds": [
+      55,
+      15,
+      1092,
+      1384
+    ]
+  },
+  {
+    "id": "defense-downcast",
+    "label": "刘看山律师 · 失落",
+    "src": "/assets/characters/defense/downcast.png",
+    "type": "character",
+    "width": 1086,
+    "height": 1448,
+    "alpha": true,
+    "identity": "defense",
+    "variant": "downcast",
+    "bounds": [
+      66,
+      71,
+      1027,
+      1418
+    ]
+  },
+  {
+    "id": "defense-objection",
+    "label": "刘看山律师 · 异议",
+    "src": "/assets/characters/defense/objection.png",
+    "type": "character",
+    "width": 1086,
+    "height": 1448,
+    "alpha": true,
+    "identity": "defense",
+    "variant": "objection",
+    "bounds": [
+      25,
+      71,
+      1054,
+      1416
+    ]
+  },
+  {
+    "id": "defense-thoughtful",
+    "label": "刘看山律师 · 思考",
+    "src": "/assets/characters/defense/thoughtful.png",
+    "type": "character",
+    "width": 1086,
+    "height": 1448,
+    "alpha": true,
+    "identity": "defense",
+    "variant": "thoughtful",
+    "bounds": [
+      98,
+      49,
+      1068,
+      1418
+    ]
+  },
+  {
+    "id": "defense-confident",
+    "label": "刘看山律师 · 自信",
+    "src": "/assets/characters/defense/confident.png",
+    "type": "character",
+    "width": 1086,
+    "height": 1448,
+    "alpha": true,
+    "identity": "defense",
+    "variant": "confident",
+    "bounds": [
+      0,
+      47,
+      1035,
+      1416
+    ]
+  },
+  {
+    "id": "defense-surprised",
+    "label": "刘看山律师 · 震惊",
+    "src": "/assets/characters/defense/surprised.png",
+    "type": "character",
+    "width": 1086,
+    "height": 1448,
+    "alpha": true,
+    "identity": "defense",
+    "variant": "surprised",
+    "bounds": [
+      107,
+      80,
+      1021,
+      1415
+    ]
+  }
+]
