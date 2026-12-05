@@ -28,7 +28,7 @@ export default function Investigation({game,action,target,question,onCollect,onB
   onRoom:()=>void
 }) {
   const recommended:Place=action==='异议'?'counterexample':action==='追问'?'witness':'archive';
-  const directions=game.discussion?.directions??[game.issue+' 行业样本',locations.find(item=>item.id===recommended)!.strategy];
+  const directions=game.discussion?.directions.length?game.discussion.directions:[game.issue+' 行业样本',locations.find(item=>item.id===recommended)!.strategy];
   const [depth,setDepth] = useState<Depth>(workspace?.depth??'guided');
   const [place,setPlace] = useState<Place>(workspace?.place??recommended);
   const [keywords,setKeywords] = useState(workspace?.keywords??directions[0]);

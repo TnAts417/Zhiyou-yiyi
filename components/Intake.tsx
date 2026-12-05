@@ -79,7 +79,7 @@ export default function Intake({onConfirm}:{onConfirm:(prepared:PreparedCase)=>v
         {result.positions[index].cardIds.length?<ul>{result.search.cards.filter(card=>result.positions[index].cardIds.includes(card.id)).map(card=><li key={card.id}><a href={card.url} target="_blank" rel="noreferrer">{card.title}</a> · 知乎搜索摘要</li>)}</ul>:<p>这方暂未找到直接材料，开庭后可继续查证。</p>}
       </article>)}
       <p>建议争点 · {result.definition.issues.map(issue=>issue.title).join('、')}</p>
-      <p>调查方向 · {result.discussion.directions.join('、')}</p>
+      {result.discussion.directions.length>0&&<p>调查方向 · {result.discussion.directions.join('、')}</p>}
       <button className="primary" onClick={()=>onConfirm({result,history})}>确认案件并选择立场</button>
     </div>:result&&<div role="status"><h3>{result.status==='needs_clarification'?'开庭前请补充一点':'暂不能开庭'}</h3><p>{result.reason}</p><p>{result.next}</p></div>}
   </section>

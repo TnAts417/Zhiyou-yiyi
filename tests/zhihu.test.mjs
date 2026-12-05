@@ -34,17 +34,22 @@ test('topic intake uses Zhihu before the model and keeps personal details in the
   }
   const calls=[]
   const names=['迟到的筹码','留下的门票','第七个月','另一张工牌','沉默的合同']
+  const directionExamples=[
+    {input:undefined,expected:[]},
+    {input:'岗位职责',expected:[]},
+    {input:[' 岗位职责 ',null,'   ','太'.repeat(101),'试用期','加薪幅度','岗位职责','团队反馈'],expected:['岗位职责','试用期','加薪幅度']}
+  ]
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     calls.push(String(url))
     if(calls.length===1) return Response.json({Code:0,Data:{Items:[]}})
-    if(calls.length===3) return Response.json({Code:0,Data:{Items:[{
+    if(calls.length>2&&calls.length%2===1) return Response.json({Code:0,Data:{Items:[{
       Title:'跳槽经验',ContentType:'Answer',ContentID:'intake-1',ContentText:'换工作前应该核对岗位职责。',
       Url:'https://www.zhihu.com/question/1/answer/intake-1'
     }]}})
-    if(calls.length===4) return Response.json({choices:[{message:{content:JSON.stringify({
+    if(calls.length>=4) return Response.json({choices:[{message:{content:JSON.stringify({
       status:'ready',question:'接受加薪留任，还是换一份工作？',background:'比较两种机会。',summary:'',inference:'',
       naming:{candidates:names.map(title=>({title,imagery:'对应职业选择的代价。',style:'命运困境型'})),recommended:3,reason:'贴合选择的时间代价。'},
-      directions:['岗位职责'],positions:[
+      directions:directionExamples[(calls.length-4)/2].input,positions:[
         {label:'留下',summary:'继续积累。',conditions:'职责有提升。',sources:[1]},
         {label:'离开',summary:'寻找新机会。',conditions:'确认岗位职责。',sources:[]}
       ],issues:[{title:'机会成本',pro:'留下有连续性。职责会变吗？',con:'离开可能打开机会。新职责是什么？'}]
@@ -58,13 +63,16 @@ test('topic intake uses Zhihu before the model and keeps personal details in the
   assert.match(calls[0],/developer\.zhihu\.com/)
   assert.doesNotMatch(decodeURI(calls[0]),/九十分钟/)
   const original='公司加薪挽留，我还要跳槽吗？'
-  const ready=await POST(new Request('http://localhost/api/intake',{method:'POST',body:JSON.stringify({topic:original})}))
-  assert.equal(ready.status,200)
-  const named=await ready.json()
-  assert.equal(named.definition.title,names[2])
-  assert.equal(named.naming.reason,'贴合选择的时间代价。')
-  assert.deepEqual(named.naming.candidates.map(candidate=>candidate.title),names)
-  assert.ok(named.naming.candidates.every(candidate=>candidate.subtitle===original))
+  for(const {expected} of directionExamples){
+    const ready=await POST(new Request('http://localhost/api/intake',{method:'POST',body:JSON.stringify({topic:original})}))
+    assert.equal(ready.status,200)
+    const named=await ready.json()
+    assert.equal(named.definition.title,names[2])
+    assert.equal(named.naming.reason,'贴合选择的时间代价。')
+    assert.deepEqual(named.naming.candidates.map(candidate=>candidate.title),names)
+    assert.ok(named.naming.candidates.every(candidate=>candidate.subtitle===original))
+    assert.deepEqual(named.discussion.directions,expected)
+  }
 })
 
 test('知乎搜索摘要保留来源、初判、读取范围和更新时间', async () => {
