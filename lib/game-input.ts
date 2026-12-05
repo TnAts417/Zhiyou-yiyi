@@ -1,13 +1,22 @@
 import {z} from 'zod'
 
 const text = z.string()
+const side=z.enum(['正方','反方'])
+const definition=z.object({
+  id:text,title:text,question:text,background:text,
+  positions:z.array(z.object({id:z.enum(['pro','con']),label:text,summary:text})),
+  issues:z.array(z.object({title:text,openings:z.object({正方:text,反方:text})})).min(1),
+})
 const proposal = z.object({discovery:text, question:text, quote:text})
 export const gameInput = z.object({
-  phase:text, topic:text.min(1), side:text.min(1), firstSide:text, initial:text,
+  phase:z.enum(['court','investigation','closing','verdict']), case:definition, issue:text, issueIndex:z.number().int().nonnegative(),
+  topic:text.min(1), side, firstSide:side, initial:text,
   round:z.number().int().positive(), emotion:text, pending:proposal.nullable(),
-  lines:z.array(z.object({round:z.number(),speaker:text,text,topic:text,cardIds:z.array(text).optional()})),
-  claims:z.array(z.object({id:text,text,status:text,topic:text,reason:text.optional()})),
+  lines:z.array(z.object({round:z.number(),speaker:text,text,topic:text,cardIds:z.array(text).optional(),target:text.optional()})),
+  claims:z.array(z.object({id:text,text,status:text,topic:text,reason:text.optional(),previousId:text.optional()})),
   cards:z.array(z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional()})),
   events:z.array(z.object({name:text,reason:text,round:z.number()})),
-  history:z.array(z.object({proposal,decision:text,from:text}))
+  history:z.array(z.object({proposal,decision:text,from:text})),
+  finalView:text.optional(),
+  verdict:z.object({summary:text,mode:text,commonGround:z.array(text),disagreements:z.array(text),conditionalConclusions:z.array(text),openQuestions:z.array(text)}).optional()
 })
