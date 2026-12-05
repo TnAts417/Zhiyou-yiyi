@@ -12,9 +12,11 @@ type ErrorKind = keyof typeof messages
 
 export class ModelError extends Error {
   readonly kind:ErrorKind
-  constructor(kind:ErrorKind) {
+  readonly reason?:string
+  constructor(kind:ErrorKind,reason?:string) {
     super(messages[kind])
     this.kind=kind
+    this.reason=reason
   }
 }
 
@@ -69,16 +71,16 @@ export async function modelJson(instructions:string,input:unknown,signal=modelSi
       const result=JSON.parse(JSON.parse(body).choices[0].message.content)
       if (!result || typeof result!=='object' || Array.isArray(result)) throw new ModelError('output')
       return result
-    } catch {throw new ModelError('output')}
+    } catch {throw new ModelError('output','invalid_json')}
   } catch(error) {
     if (signal.aborted) throw new ModelError(signal.reason?.name==='TimeoutError'?'timeout':'cancelled')
     throw error instanceof ModelError ? error : new ModelError('network')
   }
 }
 
-export function serviceError(error:unknown,stage='模型请求',started?:number) {
+export function serviceError(error:unknown,stage:string|null='模型请求',started?:number) {
   const kind=error instanceof ModelError ? error.kind : 'network'
   const status={config:503,auth:502,rate_limit:429,timeout:504,network:502,output:502,cancelled:499}[kind]
-  console.warn({stage,kind,elapsedMs:started===undefined?undefined:Date.now()-started})
+  if(stage) console.warn({stage,kind,elapsedMs:started===undefined?undefined:Date.now()-started})
   return Response.json({error:messages[kind],kind},{status})
 }

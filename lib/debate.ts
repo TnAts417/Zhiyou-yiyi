@@ -90,29 +90,45 @@ function opponentQuote(dialogue:string,quote:string) {
   return null
 }
 
+async function timed<T>(stage:string,run:()=>T|Promise<T>):Promise<T> {
+  const started=performance.now()
+  try {
+    const result=await run()
+    console.info({stage,kind:'ok',elapsedMs:Math.round(performance.now()-started)})
+    return result
+  } catch(error) {
+    console.warn({stage,kind:error instanceof ModelError?error.kind:'unexpected',
+      reason:error instanceof ModelError?error.reason:undefined,elapsedMs:Math.round(performance.now()-started)})
+    throw error
+  }
+}
+
 export async function debate(input: Turn, signal=modelSignal()) {
   const config=modelConfig()
   const context=buildDebateContext(input)
-  const {game,text,action} = input
   let result: z.infer<typeof ruling> & z.infer<typeof reply>
   if (config.mode==='demo') result = demoTurn(input)
   else {
-    const decision = ruling.safeParse(await modelJson(judgePrompt,context,signal,config))
-    const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
-    if (!decision.success || decision.data.basisCardIds.some(id=>!shown.some(card=>card.id===id))) throw new ModelError('output')
-    const opponentInput={...context,assessment:decision.data}
-    let answer=reply.safeParse(await modelJson(opponentPrompt,opponentInput,signal,config))
-    if (!answer.success) throw new ModelError('output')
-    const draftChange=answer.data.change
-    if(draftChange?.kind==='限定' && draftChange.quote && draftChange.target===input.target
-      && opponentTargets(game).some(claim=>claim.id===draftChange.target)
-      && !opponentQuote(answer.data.dialogue,draftChange.quote)) {
-      const correction='上一稿的限定引文未出现在发言里。请重写本次完整 JSON。若发言没有明确限定原主张，change 返回 null。'
-      answer=reply.safeParse(await modelJson(opponentPrompt+'\n'+correction,opponentInput,signal,config))
-      if(!answer.success) throw new ModelError('output')
-    }
-    result={...decision.data,...answer.data}
+    const decision=await timed('裁判调用',async()=>{
+      const parsed=ruling.safeParse(await modelJson(judgePrompt,context,signal,config))
+      if(!parsed.success) throw new ModelError('output','judge_fields')
+      const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
+      if(parsed.data.basisCardIds.some(id=>!shown.some(card=>card.id===id))) throw new ModelError('output','unknown_evidence')
+      return parsed.data
+    })
+    const answer=await timed('对手调用',async()=>{
+      const parsed=reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision},signal,config))
+      if(!parsed.success) throw new ModelError('output','opponent_fields')
+      return parsed.data
+    })
+    result={...decision,...answer}
   }
+  const validated=await timed('结果校验',()=>validateResult(input,result))
+  return {...validated,mode:config.mode==='demo'?'模型演示':'真实模型'}
+}
+
+function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof reply>) {
+  const {game,text,action}=input
   const {question,change,dialogue}=result
   const sourcedOpponentClaim=result.opponentClaim?opponentQuote(dialogue,result.opponentClaim):null
   const extracted=result.playerClaim
@@ -125,8 +141,9 @@ export async function debate(input: Turn, signal=modelSignal()) {
   // A grounded fragment can remain in the transcript without becoming a standalone claim.
   const opponentWords=result.opponentClaim?.replace(/[。；;.]$/,'')
   const unknownOpponentQuote=result.opponentClaim && !sourcedOpponentClaim && (!opponentWords || !dialogue.includes(opponentWords))
-  if ((playerClaim && !claimQuote(text,playerClaim)) || unknownOpponentQuote
-    || !validQuestion || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output')
+  if (playerClaim && !claimQuote(text,playerClaim)) throw new ModelError('output','player_claim_quote')
+  if (unknownOpponentQuote) throw new ModelError('output','opponent_claim_quote')
+  if (!validQuestion || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output','question_quote')
 
   const normalized = (s:string)=>s.replace(/[\s，。？！、?!.]/g,'')
   const opponents=opponentTargets(game)
@@ -138,18 +155,18 @@ export async function debate(input: Turn, signal=modelSignal()) {
     const source=original&&claimSource(game,original)
     if (!original||change.target!==input.target||!source?.includes(original.text)||opponentClaim
       || (change.kind==='限定'&&(!changeQuote||normalized(changeQuote)===normalized(original.text)))
-      || (change.kind==='撤回'&&change.quote!==null)) throw new ModelError('output')
+      || (change.kind==='撤回'&&change.quote!==null)) throw new ModelError('output','claim_change')
   }
   const activeText=normalized(dialogue)
   if(game.claims.some(c=>c.owner==='opponent'&&c.topic===game.topic&&['已撤回','已限定'].includes(c.status)
-     && normalized(c.text) && activeText.includes(normalized(c.text)))) throw new ModelError('output')
+     && normalized(c.text) && activeText.includes(normalized(c.text)))) throw new ModelError('output','retired_claim')
 
   const events = [...new Set(result.events)].filter(name=>!game.events.some(e=>e.name===name))
     .filter(name=>name!=='求证者' || (action==='举证' && game.cards.some(c=>input.cardIds.includes(c.id) && c.source!=='demo' && !!c.url && /^https?:\/\//.test(c.url))))
     .filter(name=>name!=='自省者' || ['修正','撤回'].includes(action))
   const p = result.proposal
-  if(p && !text.includes(p.quote)) throw new ModelError('output')
+  if(p && !text.includes(p.quote)) throw new ModelError('output','proposal_quote')
   const proposed = p && normalized(p.question)!==normalized(game.topic)
     && !game.history.some(h=>normalized(h.proposal.question)===normalized(p.question) || h.proposal.quote===p.quote) ? p : null
-  return {...result,playerClaim,opponentClaim,change:change?{...change,quote:changeQuote}:null,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode:config.mode==='demo'?'模型演示':'真实模型'}
+  return {...result,playerClaim,opponentClaim,change:change?{...change,quote:changeQuote}:null,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed}
 }

@@ -105,7 +105,10 @@ export default function Court({mode}:{mode:string}){
       const award=next.events.slice(game.events.length).map(e=>e.name).join(' · ')
       signal([reply.sustained&&action==='异议'?'异议成立':'',award&&'探索印记 · '+award].filter(Boolean).join('  /  '))
     } catch(e){
-      if(request.current===active)error(e instanceof Error&&e.name!=='TimeoutError'?e.message:'庭审请求超时，请重试。')
+      if(request.current===active) {
+        const message=e instanceof Error&&e.name!=='TimeoutError'?e.message:'庭审请求超时。'
+        error(message+' 草稿和选证已保留，可以重新提交。')
+      }
     } finally {
       if(request.current===active){request.current=null;wait(false)}
     }

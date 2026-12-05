@@ -31,10 +31,14 @@ test('second upstream failure returns an error and no partial turn', async t => 
   t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined) delete process.env[key];else process.env[key]=previous[i]}))
   const decision={reason:'只澄清范围',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]}
   const envelope=data=>Response.json({choices:[{message:{content:JSON.stringify(data)}}]})
+  const warn=t.mock.method(console,'warn',()=>{})
   const fetchMock=t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}))
   fetchMock.mock.mockImplementationOnce(async()=>envelope(decision))
   const response=await POST(request())
   assert.equal(response.status,429)
+  assert.equal(warn.mock.calls[0].arguments[0].stage,'对手调用')
+  assert.equal(warn.mock.calls[0].arguments[0].kind,'rate_limit')
+  assert.ok(Number.isFinite(warn.mock.calls[0].arguments[0].elapsedMs))
   assert.equal(fetchMock.mock.calls.length,2)
   assert.equal(fetchMock.mock.calls[0].arguments[1].signal,fetchMock.mock.calls[1].arguments[1].signal)
   assert.deepEqual(Object.keys(await response.json()).sort(),['error','kind'])
@@ -195,15 +199,16 @@ test('real-model style output keeps a sourced semicolon claim and ignores a grou
     change:{target:turn.target,kind:'限定',quote:'三年工作通常能带来试错机会。'}}
   const structuredEvent={type:'求证者',note:'请求说明依据'}
   const judge={reason:'缺少数据。',support:'无需裁定',events:[structuredEvent,'求证者：要求说明依据','追问对方主张依据'],proposal:null,sustained:false,basisCardIds:[]}
-  outputs.push(judge,noSourceChange,{...noSourceChange,change:null})
-  const repaired=await POST(request(objection))
-  assert.equal(repaired.status,200)
-  const record=await repaired.json()
-  assert.equal(record.change,null)
-  assert.deepEqual(record.events,[])
+  outputs.push(judge,{...noSourceChange,change:null})
+  const ordinary=await POST(request(objection))
+  assert.equal(ordinary.status,200)
+  assert.deepEqual((await ordinary.json()).events,[])
 
-  outputs.push(judge,noSourceChange,noSourceChange)
+  const warn=t.mock.method(console,'warn',()=>{})
+  outputs.push(judge,noSourceChange)
   assert.equal((await POST(request(objection))).status,502)
+  assert.equal(warn.mock.calls[0].arguments[0].stage,'结果校验')
+  assert.equal(warn.mock.calls[0].arguments[0].reason,'claim_change')
 
   for (const [open,close] of [['',''],['“','”']]) {
     const narrowed='三年工作通常可带来收入，但具体幅度需另行证明。'

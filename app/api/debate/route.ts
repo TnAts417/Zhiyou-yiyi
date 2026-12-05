@@ -13,7 +13,6 @@ const input = z.object({
 const invalid = (error:string)=>Response.json({error},{status:400})
 
 export async function POST(request:Request) {
-  const started=Date.now()
   const signal=modelSignal(request.signal)
   const parsed = input.safeParse(await request.json().catch(()=>null))
   if (!parsed.success) return invalid('请填写发言并重新提交。')
@@ -30,6 +29,6 @@ export async function POST(request:Request) {
     return Response.json(await debate(turn,signal))
   } catch(error) {
     if (error instanceof ContextTooLong) return invalid(error.message)
-    return serviceError(error,'庭审',started)
+    return serviceError(error,null)
   }
 }
