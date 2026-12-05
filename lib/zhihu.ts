@@ -53,6 +53,7 @@ const zhihuProvider: SearchProvider = {
     if (envelope.Code !== 0) {
       if (envelope.Code === 20001) throw new ZhihuSearchError("知乎搜索鉴权失败，请检查 Access Secret。");
       if (envelope.Code === 30001) throw new ZhihuSearchError("知乎搜索额度或频率已达上限，请稍后重试。", 429);
+      if (envelope.Code === 30002) throw new ZhihuSearchError("知乎搜索配额已用完（30002）。请到知乎开放平台查看用量及接口权限，额度恢复后再试。", 429);
       throw new ZhihuSearchError(`知乎搜索失败（错误码 ${String(envelope.Code)}）。`);
     }
     if (!Array.isArray(envelope.Data?.Items)) throw new ZhihuSearchError("知乎搜索结果缺少列表数据。");
