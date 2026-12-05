@@ -109,7 +109,14 @@ test('rejects nonexistent evidence, question extracted as a claim, and returning
   outputs.push({...decision,basisCardIds:['missing']})
   assert.equal((await POST(request())).status,502)
   outputs.push({...decision,proposal:{quote:'从未提交的引文',question:'另一个问题',discovery:'新的发现'}},answer)
-  assert.equal((await POST(request())).status,502)
+  const savedTurn=await POST(request())
+  assert.equal(savedTurn.status,200)
+  const savedReply=await savedTurn.json()
+  assert.equal(savedReply.proposal,null)
+  const recorded=applyMove(game,turn,savedReply)
+  assert.equal(recorded.lines.length,game.lines.length+3)
+  assert.equal(recorded.lines.filter(line=>line.speaker==='user'&&line.text===turn.text).length,1)
+  assert.equal(recorded.pending,null)
   outputs.push(decision,{...answer,playerClaim:turn.text})
   assert.equal((await POST(request())).status,502)
   outputs.push(decision,{...answer,change:{target:turn.target,kind:'撤回',quote:null}})
@@ -349,6 +356,30 @@ test('V2 actions attach evidence to one turn and keep reversal separate from ref
       assert.equal(next.topic,game.topic)
     }
   }
+  const objection={...turn,action:'异议',text,cardIds:[]}
+  const polite='你说得也有道理。'
+  outputs.push(baseJudge,{...baseReply,dialogue:polite,reversal:{...reversal,concession:polite}})
+  const acknowledged=await POST(request(objection))
+  assert.equal(acknowledged.status,200)
+  assert.equal((await acknowledged.json()).reversal,null)
+
+  outputs.push({...baseJudge,sustained:false},{...baseReply,reversal})
+  const insufficient=await POST(request(objection))
+  assert.equal(insufficient.status,200)
+  assert.equal((await insufficient.json()).reversal,null)
+
+  const narrowed='只有具备项目岗位和带教时，三年工作才更可能积累项目经验。'
+  for(const kind of ['限定','撤回']) {
+    const withdrawn='我撤回先工作的结论，因为还没有对照两边的机会。'
+    const dialogue=kind==='限定'?concession+narrowed:withdrawn
+    outputs.push(baseJudge,{...baseReply,dialogue,change:{target:turn.target,kind,quote:kind==='限定'?narrowed:null}})
+    const response=await POST(request(objection))
+    assert.equal(response.status,200)
+    const next=applyMove(game,objection,await response.json())
+    assert.equal(next.lines.at(-3).reversal.concession,kind==='限定'?narrowed:withdrawn)
+    assert.equal(next.claims.find(claim=>claim.id===turn.target).status,kind==='限定'?'已限定':'已撤回')
+  }
+
   outputs.push(baseJudge,{...baseReply,reversal:{...reversal,basisCardIds:[card.id]}})
   const unsupported=await POST(request({...turn,action:'异议',text,cardIds:[]}))
   assert.equal((await unsupported.json()).reversal,null)

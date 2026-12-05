@@ -20,7 +20,7 @@ test('知乎搜索摘要保留来源、初判、读取范围和更新时间', as
   process.env.ZHIHU_ACCESS_SECRET = 'mock-secret'
   delete process.env.LLM_API_KEY
   globalThis.fetch = async url => {
-    assert.equal(new URL(url).searchParams.get('Query'), '本科毕业 直接工作 系统分析能力 研究 数据对比 能力培养')
+    assert.equal(new URL(url).searchParams.get('Query'), '本科毕业 直接工作 系统分析能力 毕业后职业发展 跟踪调查 项目实践 样本')
     return Response.json({Code:0, Data:{Items:[{
     Title:'读研与就业经历', ContentType:'Answer', ContentID:'123',
     ContentText:'我毕业后入职，后来比较过读研和工作的机会成本。',
@@ -129,6 +129,22 @@ test('模型按证据卡提示词整理用途和限制，作者链接与读取�
   }
 })
 
+test('自动生成检索词失败后，仍用当前论点和地点查找材料', async t => {
+  for (const [key, value] of Object.entries({LLM_API_KEY:'mock',LLM_MODEL:'mock',LLM_BASE_URL:'https://model.invalid/v1'})) {
+    const previous=process.env[key]
+    process.env[key]=value
+    t.after(()=>{if(previous===undefined) delete process.env[key];else process.env[key]=previous})
+  }
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response(null,{status:429}))
+  const calls=[]
+  const provider={async search(query,place){calls.push({query,place});return []}}
+  const input={topic:'读研与就业',argument:'工作三年能积累项目经历',context:'',place:'witness',depth:'guided',keywords:''}
+  const result=await investigate(input,provider)
+  assert.equal(mock.mock.callCount(),1)
+  assert.deepEqual(calls,[{query:'工作三年能积累项目经历 初入职场 参与项目 亲身经历',place:'witness'}])
+  assert.equal(result.query,calls[0].query)
+})
+
 test('四个地点结合争点和调查目标生成不同检索词，深度调查保留手填词', async () => {
   const previousModelKey = process.env.LLM_API_KEY
   delete process.env.LLM_API_KEY
@@ -138,7 +154,7 @@ test('四个地点结合争点和调查目标生成不同检索词，深度调�
   const actual = []
   const provider = {async search(query) {actual.push(query); return []}}
   const places = ['archive','witness','counterexample','forum']
-  const strategies = ['研究 数据对比 能力培养','职场经历 项目训练 个人经验','工作实践 项目训练 反例','职业发展 教育选择 观点']
+  const strategies = ['毕业后职业发展 跟踪调查 项目实践 样本','初入职场 参与项目 亲身经历','重复性工作 成长受限 反例','职业发展 教育选择 观点']
   try {
     for (const [index, place] of places.entries()) {
       const defaultResult = await investigate({topic,argument,context:'',place,depth:'guided',keywords:''}, provider)
@@ -154,7 +170,7 @@ test('四个地点结合争点和调查目标生成不同检索词，深度调�
     }
     const quick = await investigate({topic,argument,context:'',place:'forum',depth:'quick',keywords:''}, provider)
     assert.equal(quick.place, 'archive')
-    assert.equal(quick.query, '本科毕业 直接工作 系统分析能力 研究 数据对比 能力培养')
+    assert.equal(quick.query, '本科毕业 直接工作 系统分析能力 毕业后职业发展 跟踪调查 项目实践 样本')
   } finally {
     if (previousModelKey === undefined) delete process.env.LLM_API_KEY
     else process.env.LLM_API_KEY = previousModelKey

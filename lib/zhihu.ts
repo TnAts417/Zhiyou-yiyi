@@ -73,7 +73,7 @@ const evidenceDraft = z.object({cards:z.array(z.object({
   courtUse:z.string().trim().min(1).max(140),limitation:z.string().trim().min(1).max(100).nullable(),
 }))});
 
-const evidencePrompt = `你是庭审证据卡整理员。输入只有知乎搜索摘录，不代表已阅读原文。逐条只依据对应摘录和标题整理，不补充外部事实，不改变作者原意。\n材料要点 summary：用一到两句概括作者实际说了什么，不超过80字；保留影响结论的条件、范围和前提。\n庭审用途 courtUse：用一句话指出材料可支持、挑战或限定当前论点的哪一部分；如果只能提供背景，具体写出补充了什么背景。不能仅凭共同关键词判断关系，避免“两者都涉及……”等套话。\n使用限制 limitation：只有可能产生关键误读时才写一句，例如把个人经历推为普遍规律，或把观点当作对照数据；否则必须返回 null。不要把“请阅读原文”当作通用限制。\n只输出 JSON：{"cards":[{"id":"原样返回输入 id","summary":"...","courtUse":"...","limitation":null}]}。不要生成作者、链接或读取范围。`;
+const evidencePrompt = `你是庭审证据卡整理员。输入只有知乎搜索摘录，不代表已阅读原文。逐条只依据对应摘录和标题整理，不补充外部事实，不改变作者原意。\n材料要点 summary：用一到两句概括作者实际说了什么，不超过80字；保留影响结论的条件、范围和前提。\n庭审用途 courtUse：用一句话指出材料可支持、挑战或限定当前论点的哪一部分；如果只能提供背景，具体写出补充了什么背景。不要把论点里的“能”改成“必然”。区分只谈简历写法的建议、作者实际承担的项目和有样本的数据。避免“两者都涉及……”等套话。\n使用限制 limitation：只有可能产生关键误读时才写一句，例如把个人经历推为普遍规律，或把观点当作对照数据；否则必须返回 null。不要把“请阅读原文”当作通用限制。\n只输出 JSON：{"cards":[{"id":"原样返回输入 id","summary":"...","courtUse":"...","limitation":null}]}。不要生成作者、链接或读取范围。`;
 
 function sentenceCount(value: string) { return value.match(/[。！？!?]/g)?.length ?? 0; }
 
@@ -244,14 +244,19 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
   const location = locations.find(item => item.id === chosen)!;
   let goal = input.keywords.trim();
   if (modelConfig().mode==='ready' && input.depth !== "deep" && !goal) {
-    const proposed = await modelJson(
-      "你是调查助手，根据当前论点、实际发言和地点策略，提出一组简明中文调查关键词。只输出 JSON：{\"query\":\"检索词\"}。",
-      { topic:input.topic, argument:input.argument, recent:input.context, strategy:location.strategy },signal
-    );
-    if (!proposed || typeof proposed !== "object" || !("query" in proposed) || typeof proposed.query !== "string" || !proposed.query.trim()) {
-      throw new Error("模型未返回可用检索词，请重试或使用深度调查。");
+    try {
+      const proposed = await modelJson(
+        "你是调查助手，根据当前论点、实际发言和地点策略，提出一组简明中文调查关键词。只输出 JSON：{\"query\":\"检索词\"}。",
+        { topic:input.topic, argument:input.argument, recent:input.context, strategy:location.strategy },
+        modelSignal(signal,5000)
+      );
+      if (proposed && typeof proposed === "object" && "query" in proposed && typeof proposed.query === "string") {
+        goal = proposed.query.trim();
+      }
+    } catch (error) {
+      if (signal.aborted) throw error;
+      // 检索词是可选补充，失败后仍可用当前论点和地点策略查找。
     }
-    goal = proposed.query.trim();
   }
   const query = input.depth === "deep" ? input.keywords.trim().slice(0,160) : searchQuery(input.argument, goal, location.strategy);
   const activeProvider = provider === demoProvider && process.env.ZHIHU_ACCESS_SECRET?.trim() ? zhihuProvider : provider;

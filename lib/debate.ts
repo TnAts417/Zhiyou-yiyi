@@ -14,7 +14,7 @@ const ruling = z.object({
   reason:z.string().min(1).max(300), events:z.array(z.unknown()).catch([]).transform(events=>events.flatMap(event=>{
     const parsed=modelEvent.safeParse(event)
     return parsed.success?[parsed.data]:[]
-  })), proposal:proposal.nullable(),
+  })), proposal:proposal.nullable().catch(null),
   support:z.enum(supportLevels),basisCardIds:z.array(z.string()),sustained:z.boolean()
 })
 const quote=z.string().trim().min(1).max(6000)
@@ -212,19 +212,27 @@ function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof 
     .filter(name=>name!=='求证者' || (game.cards.some(c=>input.cardIds.includes(c.id) && c.source!=='demo' && !!c.url && /^https?:\/\//.test(c.url))))
     .filter(name=>name!=='自省者' || ['修正','撤回'].includes(action))
   const p = result.proposal
-  if(p){
-    const card=p.cardId&&game.cards.find(item=>input.cardIds.includes(item.id)&&item.id===p.cardId)
-    const grounded=p.cardId?card&&[card.title,card.summary].some(value=>value.includes(p.quote))
-      :text.includes(p.quote)||dialogue.includes(p.quote)
-    if(!grounded) throw new ModelError('output','proposal_quote')
-  }
-  const proposed = p && normalized(p.question)!==normalized(game.topic)
+  const sourceCard=p?.cardId&&game.cards.find(item=>input.cardIds.includes(item.id)&&item.id===p.cardId)
+  const grounded=p&&(p.cardId?sourceCard&&[sourceCard.title,sourceCard.summary].some(value=>value.includes(p.quote))
+    :text.includes(p.quote)||dialogue.includes(p.quote))
+  const proposed = p && grounded && normalized(p.question)!==normalized(game.topic)
     && !game.history.some(h=>normalized(h.proposal.question)===normalized(p.question) || h.proposal.quote===p.quote) ? p : null
   const candidate=result.reversal
   const target=opponents.find(claim=>claim.id===input.target)
-  const reversal=candidate&&target&&(action!=='追问'||candidate.basisCardIds.length>0)
-    && ['得到支持','部分支持'].includes(result.support) && text.includes(candidate.quote)
-    && dialogue.includes(candidate.concession) && candidate.basisCardIds.every(id=>input.cardIds.includes(id)&&result.basisCardIds.includes(id))
-      ? {...candidate,target}:null
+  const supported=['得到支持','部分支持'].includes(result.support)&&(action!=='异议'||result.sustained)
+  const currentBasis=result.basisCardIds.filter(id=>input.cardIds.includes(id))
+  const courtesy=candidate&&/^(?:你说[的得]?(?:也|确实|很)?有道理|你(?:说得)?对|(?:这(?:一)?点)?我(?:也)?同意(?:这(?:一)?点)?|我理解你的意思|你的担忧可以理解|我承认这(?:一)?点)$/.test(normalized(candidate.concession))
+  const groundedReversal=candidate&&!courtesy&&(action!=='追问'||candidate.basisCardIds.length>0)
+    && text.includes(candidate.quote) && dialogue.includes(candidate.concession)
+    && candidate.basisCardIds.every(id=>currentBasis.includes(id)) ? candidate:null
+  const statedChange=changeQuote??(change?.kind==='撤回'
+    ? dialogue.match(/[^。！？!?]*(?:我撤回|我收回|不再主张)[^。！？!?]*[。！？!?]?/)?.[0].trim() : null)
+  // A decisive ruling and an explicit, validated change are enough to show the concession.
+  const decisive=action==='异议'?result.sustained:result.support==='得到支持'
+  const fromChange=decisive&&statedChange&&(action!=='追问'||currentBasis.length>0)
+    ? {reason:result.reason,quote:text,concession:statedChange,basisCardIds:currentBasis}:null
+  const breakthrough=groundedReversal??fromChange
+  const reversal=target&&supported&&breakthrough
+    ? {...breakthrough,target,concession:statedChange??breakthrough.concession}:null
   return {...result,playerClaim,opponentClaim,reversal,change:change?{...change,quote:changeQuote}:null,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed}
 }
