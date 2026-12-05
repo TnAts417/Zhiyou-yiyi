@@ -25,6 +25,12 @@ export function isStance(text:string) {
   return parts.length>0 && parts.every(part=>claimQuote(text,part))
 }
 
+export function explicitStance(text:string) {
+  const choice=/^我(?:才|就|仍|会|更)?(?:支持|反对|主张|选择|倾向于|倾向(?!于)|赞成)(?!\s*(?:是否|能否|要不要|(?:先|再|要先)?(?:核实|确认|调查|查证|弄清|了解|问清)))\s*[^。！!\s]/
+  const condition=/^[^，,「」“”]*?(?:只要|只有|如果|一旦|即使|若|除非)[^，,「」“”]+[，,]\s*/
+  return sentences(text).find(sentence=>claimQuote(text,sentence)&&choice.test(sentence.replace(condition,'')))??null
+}
+
 export function findQuestion(text:string) {
   return text.match(/[^。！？!?\n]+[？?]/g)?.at(-1)?.trim() || null
 }

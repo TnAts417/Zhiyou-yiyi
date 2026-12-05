@@ -314,6 +314,79 @@ test('conceding survives reload and retry and appears in the verdict', async t =
   assert.doesNotMatch((await report(closeCase(game,'',false))).summary,/认输/)
 })
 
+test('conditional stances survive a missed extraction and remain traceable after revision', async t=>{
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const saved=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['mock','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(saved[i]===undefined)delete process.env[key];else process.env[key]=saved[i]}))
+  const {editClaim}=await import('../lib/game.ts')
+  const judge={reason:'记录本次发言。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]}
+  const reply={dialogue:'我理解这个比较条件。',emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:null}
+  const queue=[]
+  const fetchMock=t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify(queue.shift())}}]}))
+  let current=game
+  async function submit(text,options={}){
+    const move={game:current,action:'回应',text,target:'',cardIds:[],...options}
+    queue.push(judge,reply)
+    const res=await POST(request(move))
+    assert.equal(res.status,200)
+    current=applyMove(current,move,await res.json())
+  }
+  for(const text of ['我想核实现场演示能否只靠一个完整流程。','我主张先核实现场演示能否只靠一个完整流程。','你说的核心流程具体是哪一步？','我先确认试用期目标，我再选择是否跳槽。','你说「我支持先上线关键功能」，我只是复述。']){
+    await submit(text)
+    assert.equal(current.lines.at(-3).text,text)
+    assert.equal(current.claims.filter(claim=>claim.owner==='user').length,0)
+  }
+  const stance='三周内只要能演示一个完整的核心流程，我支持首版只做关键功能。'
+  await submit(stance)
+  const claim=current.claims.find(item=>item.owner==='user')
+  assert.equal(claim?.text,stance)
+  assert.equal(current.lines.at(-3).text,stance)
+  await submit(stance)
+  assert.equal(current.claims.filter(item=>item.owner==='user').length,1)
+  await submit('这张材料说明核心功能的范围。',{target:claim.id,cardIds:[card.id]})
+  const replacement='我支持首版只做关键功能，但新用户必须能独立走完核心流程。'
+  current=editClaim(current,{action:'修正',target:claim.id,text:'增加使用条件。',replacement,cardIds:[]})
+  assert.ok(current.claims.some(item=>item.previousId===claim.id&&item.text===replacement))
+  assert.equal(current.lines.find(line=>line.evidence)?.evidence.target.text,stance)
+  const {POST:verdict}=await import('../app/api/verdict/route.ts')
+  queue.push({庭审摘要:'已修正观点。',双方共识:[],仍有分歧:[],条件化结论:[],待调查的问题:[]})
+  assert.equal((await verdict(request({game:current,finalView:''}))).status,200)
+  const payload=JSON.parse(fetchMock.mock.calls.at(-1).arguments[1].body)
+  const [used]=JSON.parse(payload.messages[1].content).实际举证
+  assert.equal(used.目标,stance)
+  assert.equal(used.证物[0].标题,card.title)
+})
+
+test('objection rulings cannot grant a reversal by quoting only the player’s inference', async t=>{
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const saved=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['mock','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(saved[i]===undefined)delete process.env[key];else process.env[key]=saved[i]}))
+  const assertion='每个人少上一天班，必然导致客户有一天无人响应。'
+  const conditional='连续服务岗位如果排班不够，四天制可能压缩工时。'
+  const clarification='我比较的是团队覆盖，不是个人出勤天数。'
+  const queue=[]
+  t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify(queue.shift())}}]}))
+  for(const original of [conditional,assertion]){
+    const start={...game,claims:[{...game.claims[0],text:original}],lines:[{...game.lines[0],text:original+clarification}]}
+    const text='轮休可以错开，个人少上一天不等于团队少覆盖一天。'
+    const valid=original===assertion
+    const reply={dialogue:valid?'我承认轮休错开时，不能从个人工时减少推出客户响应减少。':clarification,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:null}
+    queue.push({reason:'对手原话「'+assertion+'」忽略了错峰排班。',support:'得到支持',events:[],proposal:null,sustained:true,basisCardIds:[]},
+      {...reply,reversal:{reason:'忽略了错峰排班。',quote:text,concession:reply.dialogue,basisCardIds:[]}})
+    const move={...turn,game:start,action:'异议',text,cardIds:[]}
+    const res=await POST(request(move))
+    assert.equal(res.status,200)
+    const result=await res.json()
+    assert.equal(result.sustained,valid)
+    const next=applyMove(start,move,result)
+    assert.equal(next.lines.length,start.lines.length+3)
+    assert.equal(next.claims[0].text,original)
+    assert.equal(next.lines.at(-3).reversal?.target.text,valid?assertion:undefined)
+  }
+})
+
 test('V2 actions attach evidence to one turn and keep reversal separate from reframe', async t => {
   const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
   const saved=keys.map(key=>process.env[key])
@@ -326,7 +399,7 @@ test('V2 actions attach evidence to one turn and keep reversal separate from ref
   })
   const text='现金流不能证明总体价值。'
   const concession='我承认短期现金流不足以证明总体价值。'
-  const baseJudge={reason:'现金流只反映一部分。',support:'部分支持',events:[],proposal:null,sustained:true,basisCardIds:[]}
+  const baseJudge={reason:'对手原话「三年能换来收入」；现金流只反映一部分。',support:'部分支持',events:[],proposal:null,sustained:true,basisCardIds:[]}
   const baseReply={dialogue:concession,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:null}
   const proposal={discovery:'评价维度不同',question:'哪些工作条件影响比较？',quote:text}
   const reversal={reason:'击破了从现金流到整体价值的推论。',quote:text,concession,basisCardIds:[]}

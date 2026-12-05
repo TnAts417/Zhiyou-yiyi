@@ -3,7 +3,7 @@ import {buildDebateContext,type Turn} from './debate-context'
 import {clarificationPrompt,judgePrompt,opponentPrompt} from './debate-prompts'
 import type {Game} from '../types'
 import {supportLevels} from '../types'
-import {openingClaim,claimQuote,claimSource,findQuestion,isStance,opponentTargets} from './game'
+import {openingClaim,claimQuote,claimSource,explicitStance,findQuestion,isStance,opponentTargets} from './game'
 import { modelJson, modelConfig, modelSignal, ModelError } from './ai'
 
 export const actions = ['追问','异议','回应'] as const
@@ -146,7 +146,13 @@ export async function debate(input: Turn, signal=modelSignal()) {
       if(!parsed.success) throw new ModelError('output','judge_fields')
       const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
       if(parsed.data.basisCardIds.some(id=>!shown.some(card=>card.id===id&&card.source!=='unverified'))) throw new ModelError('output','unknown_evidence')
-      return parsed.data
+      const assessment=parsed.data
+      if(input.action==='异议'&&assessment.sustained){
+        const quoted=assessment.reason.match(/^对手原话[：:]?\s*「([^」]+)」/)?.[1]
+        if(!quoted||!context.current.target?.text.includes(quoted)) return {...assessment,sustained:false,support:'暂无法判断' as const,
+          reason:'这次异议尚未定位到对手当前论点中的具体推理。请按对方的原话和已说明的条件继续讨论。'}
+      }
+      return assessment
     })
     const answer=await timed('对手调用',async()=>{
       const parsed=reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision},signal,config,{onTiming:timing=>console.info({stage:'对手传输',...timing})}))
@@ -179,7 +185,10 @@ function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof 
   const sourcedOpponentClaim=result.opponentClaim?opponentQuote(dialogue,result.opponentClaim):null
   const extracted=result.playerClaim
   const hesitation=extracted && /^(?:我还没想好|我不知道|我不确定|我还没有结论)[。！!]*$/.test(extracted)
-  const playerClaim=hesitation&&text.includes(extracted)?null:extracted
+  const declared=explicitStance(text)
+  const proposedClaim=(hesitation&&text.includes(extracted)?null:extracted)??declared
+  const playerClaim=game.claims.some(claim=>claim.owner==='user'&&claim.topic===game.topic
+    &&claim.status==='有效'&&claim.text===proposedClaim)?null:proposedClaim
   const dialogueQuestion=findQuestion(dialogue)
   const questionOffset=question&&dialogueQuestion?.endsWith(question)?dialogueQuestion.length-question.length:-1
   const validQuestion=question===dialogueQuestion
