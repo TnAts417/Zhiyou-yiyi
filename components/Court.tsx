@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import type {Side} from '../lib/case'
-import type {Card,Game,Reply,Verdict} from '../types'
+import type {Card,Game,Line,Reply,Verdict} from '../types'
 import {begin,advance,applyMove,closeCase,decide,finishOpening,reframeLabel,editClaim,edits,emptyMove,activeTargets,opponentTargets,targetText,type Move} from '../lib/game'
 import {z} from 'zod'
 import {gameInput} from '../lib/game-input'
@@ -21,11 +21,29 @@ async function post<T>(path:string,body:unknown,signal:AbortSignal):Promise<T>{
   if(!res.ok)throw new Error(data.error||'请求失败，请重试。')
   return data
 }
-function Speech({value}:{value:string}){
+type ReplyTiming = {line:Line; started:number; received:number; first?:number; done?:boolean}
+
+function Speech({value,timing}:{value:string;timing?:ReplyTiming}){
   const [n,set]=useState(0)
   useEffect(()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches){set(value.length);return}
     const id=setInterval(()=>set(k=>{if(k+3>=value.length)clearInterval(id);return k+3}),28)
     return ()=>clearInterval(id)},[value])
+  const showing=n>0, complete=n>=value.length
+  useEffect(()=>{
+    if(!timing||timing.done||!showing)return
+    const frame=requestAnimationFrame(()=>{
+      const now=performance.now()
+      timing.first??=now
+      if(!complete)return
+      timing.done=true
+      console.info('庭审显示耗时',{
+        clickToReplyMs:Math.round(timing.received-timing.started),
+        replyToFirstTextMs:Math.round(timing.first-timing.received),
+        firstToFullTextMs:Math.round(now-timing.first),characters:value.length
+      })
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[timing,showing,complete,value.length])
   return <div className="dialogue"><small>对席律师 · 闻砚</small><p aria-label={value}>{value.slice(0,n)}</p>{n<value.length&&<button onClick={()=>set(value.length)}>显示全文</button>}</div>
 }
 function Evidence({c}:{c:Card}){
@@ -40,6 +58,7 @@ export default function Court({mode}:{mode:string}){
   const [busy,wait]=useState(false),[err,error]=useState(''),[flash,signal]=useState('')
   const [final,reflect]=useState(''),[notice,setNotice]=useState('')
   const request=useRef<AbortController|null>(null)
+  const replyTiming=useRef<ReplyTiming|undefined>(undefined)
 
   useEffect(()=>{
     try {
@@ -68,6 +87,7 @@ export default function Court({mode}:{mode:string}){
 
   function cancel(){
     const active=request.current
+    replyTiming.current=undefined
     request.current=null
     active?.abort()
     wait(false)
@@ -83,7 +103,8 @@ export default function Court({mode}:{mode:string}){
   const targets=action==='回应'?[...opponents,...activeTargets(game).filter(c=>c.owner==='user')]:opponents
   const showTarget=!edits.includes(action)&&(action!=='回应'||ids.length>0||!!target)
   const reversals=game.lines.filter(line=>line.reversal)
-  const rival=game.lines.findLast(l=>l.round===game.round&&l.topic===game.topic&&l.speaker==='opponent')?.text||''
+  const spokenLine=game.lines.findLast(l=>l.round===game.round&&l.topic===game.topic&&l.speaker==='opponent')
+  const rival=spokenLine?.text||''
   const ruling=game.lines.findLast(l=>l.round===game.round&&l.speaker==='judge')
   const current=game.claims.filter(c=>c.owner==='user'&&c.topic===game.topic&&c.status==='有效')
   const edit=edits.includes(action)
@@ -96,6 +117,7 @@ export default function Court({mode}:{mode:string}){
 
   async function send(){
     if(request.current||disabled||game.phase!=='court')return
+    const started=performance.now()
     const move={...draft,text:text.trim(),replacement:replacement.trim(),target:edit||showTarget?selectedTarget:'',cardIds:edit?[]:ids}
     if(edit){save(editClaim(game,move));resetInput();return}
     const active=new AbortController()
@@ -104,7 +126,9 @@ export default function Court({mode}:{mode:string}){
     try {
       const reply=await post<Reply>('debate',{game,...move},active.signal)
       if(request.current!==active)return
+      const received=performance.now()
       const next=applyMove(game,move,reply)
+      replyTiming.current={line:next.lines[next.lines.length-1],started,received}
       save(next)
       resetInput()
       if(reply.reversal) setPanel('逆转突破')
@@ -188,7 +212,7 @@ export default function Court({mode}:{mode:string}){
     game.opening?<section className="panel stack"><h1>{game.topic}</h1><p>新辩题待开场 · {game.side}</p><button disabled={busy} onClick={()=>openNewTopic(game)}>{busy?'正在准备开场…':'继续新题开场'}</button>{err&&<p role="alert">{err}</p>}</section>:
     <><section className="court-heading"><small>交叉质询　 /　 第 {game.round} 轮</small><h1>{game.topic}</h1><p>当前争议 · {game.issue}</p></section>
       <div className="layout"><section className="scene-col"><div className="scene-wrap"><Scene emotion={game.emotion}/></div>
-      <Speech key={rival} value={rival}/>{game.question&&<p>待答问题 · {game.question}</p>}{ruling&&<p className="panel" role="status">{ruling.assessment&&!ruling.text.startsWith(ruling.assessment.support)?ruling.assessment.support+' · ':''}{ruling.text}</p>}
+      <Speech key={rival} value={rival} timing={replyTiming.current?.line===spokenLine?replyTiming.current:undefined}/>{game.question&&<p>待答问题 · {game.question}</p>}{ruling&&<p className="panel" role="status">{ruling.assessment&&!ruling.text.startsWith(ruling.assessment.support)?ruling.assessment.support+' · ':''}{ruling.text}</p>}
       {game.pending&&<button disabled={busy} onClick={()=>{setNextSide(game.side);setPanel('深化问题')}}>查看新的辩题建议</button>}
       <div className="panel stack"><div className="actions">{['回应','追问','异议'].map(a=><button disabled={busy} aria-pressed={action===a} key={a} onClick={()=>changeAction(a)}>{a==='异议'?'异议！':a}</button>)}<button onClick={pause}>暂停调查</button></div>
       {showTarget&&<label>目标论点<select disabled={busy} value={selectedTarget} onChange={e=>setDraft({...draft,target:e.target.value})}>{!validTarget&&<option value={selectedTarget} disabled>{selectedTarget?'原目标 · '+targetText(game,selectedTarget):'请选择目标'}</option>}{targets.map(t=><option key={t.id} value={t.id}>{t.owner==='user'?'我方':'对方'} · {t.text}</option>)}</select></label>}
