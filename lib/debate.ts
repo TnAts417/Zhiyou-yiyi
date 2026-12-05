@@ -130,7 +130,7 @@ export async function debate(input: Turn, signal=modelSignal()) {
   else if(clarification){
     const dialogue=await timed('对手调用',async()=>{
       const parsed=z.object({dialogue:z.string().trim().min(1).max(350)}).safeParse(
-        await modelJson(clarificationPrompt,context,signal,config,timing=>console.info({stage:'对手传输',...timing})))
+        await modelJson(clarificationPrompt,context,signal,config,{onTiming:timing=>console.info({stage:'对手传输',...timing})}))
       if(!parsed.success) throw new ModelError('output','opponent_fields')
       return parsed.data.dialogue
     })
@@ -140,14 +140,16 @@ export async function debate(input: Turn, signal=modelSignal()) {
   }
   else {
     const decision=await timed('裁判调用',async()=>{
-      const parsed=ruling.safeParse(await modelJson(judgePrompt,context,signal,config,timing=>console.info({stage:'裁判传输',...timing})))
+      const parsed=ruling.safeParse(await modelJson(judgePrompt,context,signal,config,{
+        reasoningEffort:'low',onTiming:timing=>console.info({stage:'裁判传输',...timing})
+      }))
       if(!parsed.success) throw new ModelError('output','judge_fields')
       const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
       if(parsed.data.basisCardIds.some(id=>!shown.some(card=>card.id===id))) throw new ModelError('output','unknown_evidence')
       return parsed.data
     })
     const answer=await timed('对手调用',async()=>{
-      const parsed=reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision},signal,config,timing=>console.info({stage:'对手传输',...timing})))
+      const parsed=reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision},signal,config,{onTiming:timing=>console.info({stage:'对手传输',...timing})}))
       if(!parsed.success) throw new ModelError('output','opponent_fields')
       return parsed.data
     })

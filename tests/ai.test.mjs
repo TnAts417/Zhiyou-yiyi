@@ -15,7 +15,8 @@ test('serial calls share cancellation and classify upstream errors', async t => 
   const signal = modelSignal(active.signal, 1000)
   const ok = () => Response.json({choices:[{message:{content:'{"ok":true}'}}]})
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => ok())
-  assert.deepEqual(await modelJson('judge', {}, signal, config), {ok:true})
+  assert.deepEqual(await modelJson('judge', {}, signal, config,{reasoningEffort:'low'}), {ok:true})
+  assert.equal(JSON.parse(fetchMock.mock.calls[0].arguments[1].body).reasoning_effort,undefined)
   fetchMock.mock.mockImplementation(async (_url, options) => {
     assert.equal(options.signal, signal)
     active.abort()

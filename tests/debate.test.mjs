@@ -57,7 +57,7 @@ test('unattached scope clarification uses one reply without changing claims', as
 test('second upstream failure returns an error and no partial turn', async t => {
   const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
   const previous=keys.map(key=>process.env[key])
-  keys.forEach((key,i)=>process.env[key]=['test','mock','https://example.invalid/v1'][i])
+  keys.forEach((key,i)=>process.env[key]=['test','deepseek-flash','https://api.deepseek.com/v1'][i])
   t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined) delete process.env[key];else process.env[key]=previous[i]}))
   const decision={reason:'只澄清范围',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]}
   const envelope=data=>Response.json({choices:[{message:{content:JSON.stringify(data)}}]})
@@ -70,6 +70,9 @@ test('second upstream failure returns an error and no partial turn', async t => 
   assert.equal(warn.mock.calls[0].arguments[0].kind,'rate_limit')
   assert.ok(Number.isFinite(warn.mock.calls[0].arguments[0].elapsedMs))
   assert.equal(fetchMock.mock.calls.length,2)
+  const [judge,opponent]=fetchMock.mock.calls.map(call=>JSON.parse(call.arguments[1].body))
+  assert.equal(judge.reasoning_effort,'low')
+  assert.equal(opponent.reasoning_effort,undefined)
   assert.equal(fetchMock.mock.calls[0].arguments[1].signal,fetchMock.mock.calls[1].arguments[1].signal)
   assert.deepEqual(Object.keys(await response.json()).sort(),['error','kind'])
 })
