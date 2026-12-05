@@ -22,7 +22,7 @@ export function Emblem({ name, size = 20 }: { name: IconName; size?: number }) {
 const playbook: {icon: IconName; title:string; text:string}[] = [
   { icon:"talk", title:"交叉质询", text:"追问对手的假设，或对具体论点提出异议。" },
   { icon:"search", title:"调查举证", text:"走访四处调查地点，把收录的证物带回法庭。" },
-  { icon:"flip", title:"认知逆转", text:"发现被忽视的前提，决定是否换个问题再谈。" }
+  { icon:"flip", title:"逆转与深化问题", text:"有力理由能让对手让步。发现原问题需要细化时，可以另选新题。" }
 ];
 export function Opening({ onStart, resume, notice }: { onStart: (side:Side, initial:string)=>void; resume?:()=>void; notice?:string }) {
   const [stance, setStance] = useState(false);

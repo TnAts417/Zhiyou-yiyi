@@ -18,7 +18,8 @@ test('context preserves current input and only includes evidence actually submit
   const context = buildDebateContext(turn)
   assert.equal(context.current.text,turn.text)
   assert.equal(context.current.target.id,turn.target)
-  assert.deepEqual(context.current.evidence,[])
+  assert.deepEqual(context.current.evidence,[card])
+  assert.deepEqual(buildDebateContext({...turn,cardIds:[]}).current.evidence,[])
   const longGame={...game,lines:[...game.lines,...Array.from({length:300},()=>({...game.lines[0],speaker:'user',text:'长'.repeat(300)}))]}
   assert.ok(JSON.stringify(buildDebateContext({...turn,game:longGame})).length<=16000)
   assert.throws(()=>buildDebateContext({...turn,text:'字'.repeat(17000)}),/过长/)
@@ -86,7 +87,7 @@ test('rejects nonexistent evidence, question extracted as a claim, and returning
   assert.equal(opponentTargets(updated).length,0)
   assert.equal(updated.claims[0].status,'已撤回')
   outputs.push(decision,{...answer,dialogue:game.claims[0].text})
-  assert.equal((await POST(request({...turn,game:updated,action:'回应',target:undefined}))).status,502)
+  assert.equal((await POST(request({...turn,game:updated,action:'回应',target:undefined,cardIds:[]}))).status,502)
 })
 
 test('Phase A saves keep original line-index references and reconstruct the current question', async () => {
@@ -140,7 +141,7 @@ test('real-model style output keeps a sourced semicolon claim and ignores a grou
       question:'你想先核对哪项收益？',change:null}
   ]
   t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify(outputs.shift())}}]}))
-  const response=await POST(request({...turn,action:'回应',text:'我还没想好，具体怎么比较？',target:undefined}))
+  const response=await POST(request({...turn,action:'回应',text:'我还没想好，具体怎么比较？',target:undefined,cardIds:[]}))
   assert.equal(response.status,200)
   const result=await response.json()
   assert.equal(result.playerClaim,null)
@@ -249,4 +250,75 @@ test('conceding survives reload and retry and appears in the verdict', async t =
   assert.equal(closeCase(restored,restored.finalView,false).conceded,true)
   assert.match((await report(restored)).summary,/玩家主动认输/)
   assert.doesNotMatch((await report(closeCase(game,'',false))).summary,/认输/)
+})
+
+test('V2 actions attach evidence to one turn and keep reversal separate from reframe', async t => {
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const saved=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['mock','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(saved[i]===undefined) delete process.env[key];else process.env[key]=saved[i]}))
+  const outputs=[]
+  t.mock.method(globalThis,'fetch',async()=>{
+    const value=outputs.shift()
+    return value instanceof Response?value:Response.json({choices:[{message:{content:JSON.stringify(value)}}]})
+  })
+  const text='现金流不能证明总体价值。'
+  const concession='我承认短期现金流不足以证明总体价值。'
+  const baseJudge={reason:'现金流只反映一部分。',support:'部分支持',events:[],proposal:null,sustained:true,basisCardIds:[]}
+  const baseReply={dialogue:concession,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:null}
+  const proposal={discovery:'评价维度不同',question:'哪些工作条件影响比较？',quote:text}
+  const reversal={reason:'击破了从现金流到整体价值的推论。',quote:text,concession,basisCardIds:[]}
+
+  for(const action of ['回应','追问','异议']) {
+    for(const cardIds of [[],[card.id]]) {
+      outputs.push(baseJudge,baseReply)
+      const move={...turn,action,text,cardIds}
+      const response=await POST(request(move))
+      assert.equal(response.status,200)
+      const next=applyMove(game,move,await response.json())
+      assert.equal(next.lines.length,game.lines.length+3)
+      assert.equal(next.lines.at(-3).action,action)
+      assert.equal(next.lines.at(-3).evidence?.target.id,cardIds.length?turn.target:undefined)
+      assert.equal(next.round,game.round)
+    }
+  }
+  for(const breakout of [null,reversal]) {
+    for(const reframe of [null,proposal]) {
+      outputs.push({...baseJudge,proposal:reframe},{...baseReply,reversal:breakout})
+      const move={...turn,action:'异议',text,cardIds:[]}
+      const response=await POST(request(move))
+      assert.equal(response.status,200)
+      const next=applyMove(game,move,await response.json())
+      assert.equal(!!next.lines.at(-3).reversal,!!breakout)
+      assert.equal(!!next.pending,!!reframe)
+      assert.equal(next.topic,game.topic)
+    }
+  }
+  outputs.push(baseJudge,{...baseReply,reversal:{...reversal,basisCardIds:[card.id]}})
+  const unsupported=await POST(request({...turn,action:'异议',text,cardIds:[]}))
+  assert.equal((await unsupported.json()).reversal,null)
+  assert.equal((await POST(request({...turn,action:'举证'}))).status,400)
+
+  const {decide,finishOpening}=await import('../lib/game.ts')
+  const {gameInput}=await import('../lib/game-input.ts')
+  const pending={...game,pending:proposal}
+  for(const decision of ['保留原辩题','暂时搁置']){
+    const next=decide(pending,proposal,decision)
+    assert.equal(next.topic,game.topic)
+    assert.equal(next.pending,null)
+  }
+  const accepted=gameInput.parse(decide(pending,proposal,'接受深化问题','反方'))
+  assert.equal(accepted.round,game.round)
+  assert.equal(accepted.opening,true)
+  const openingRequest=()=>request({game:accepted,opening:true})
+  outputs.push(new Response(null,{status:429}))
+  assert.equal((await POST(openingRequest())).status,429)
+  assert.equal(accepted.history.at(-1).decision,'接受深化问题')
+  outputs.push({text:'需要比较具体的岗位经历。哪些因素更重要？'})
+  const opening=await POST(openingRequest())
+  assert.equal(opening.status,200)
+  const next=finishOpening(accepted,(await opening.json()).text)
+  assert.equal(next.round,game.round+1)
+  assert.equal(next.claims.at(-1).topic,proposal.question)
+  assert.equal(next.claims[0].topic,game.topic)
 })

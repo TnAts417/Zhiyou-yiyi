@@ -29,7 +29,7 @@ export function findQuestion(text:string) {
   return text.match(/[^。！？!?\n]+[？?]/g)?.at(-1)?.trim() || null
 }
 
-function openingClaim(text:string) {
+export function openingClaim(text:string) {
   return (text.match(/[^。！？!?\n]+[。！!]/g)??[]).join('').trim()
 }
 
@@ -109,6 +109,13 @@ export function restoreGame(game:Game):Game {
   return {...game,case:definition,claims:[...claims,...openings],question:findQuestion(latest?.text??'')}
 }
 
+export function finishOpening(game:Game,text:string):Game {
+  return game.opening?openIssue({...game,opening:false,round:game.round+1},text):game
+}
+
+export const acceptedReframe=(decision:string)=>['接受逆转','接受深化问题'].includes(decision)
+export const reframeLabel=(decision:string)=>acceptedReframe(decision)?'接受深化问题':decision
+
 export function advance(game:Game):Game {
   const issueIndex=game.issueIndex+1
   const issue=game.case.issues[issueIndex]
@@ -130,9 +137,9 @@ export function editClaim(game:Game,m:Move):Game {
 
 export function applyMove(game:Game,m:Move,r:Reply):Game {
   const {round,topic}=game
-  const cardIds=m.action==='举证'?m.cardIds:[]
+  const cardIds=m.cardIds
   const target=game.claims.find(c=>c.id===m.target)
-  const evidence=m.action==='举证'&&target?{target,cards:game.cards.filter(c=>cardIds.includes(c.id)),explanation:m.text}:undefined
+  const evidence=cardIds.length&&target?{target,cards:game.cards.filter(c=>cardIds.includes(c.id)),explanation:m.text}:undefined
   const change=r.change
   const original=change&&game.claims.find(c=>c.id===change.target)
   const claims=game.claims.map(c=>c===original?{...c,status:change?.kind==='限定'?'已限定':'已撤回',reason:r.dialogue}:c)
@@ -147,7 +154,7 @@ export function applyMove(game:Game,m:Move,r:Reply):Game {
   const assessment={support:r.support,sustained:r.sustained,basisCardIds:r.basisCardIds}
   return {...game,claims,question:r.question??null,emotion:r.emotion,pending,
     events:[...game.events,...awards.map(name=>({name,round,reason:r.reason+' · '+m.text}))],
-    lines:[...game.lines,{round,topic,speaker:'user',text:m.text,cardIds,target:m.target||undefined,evidence},
+    lines:[...game.lines,{round,topic,speaker:'user',text:m.text,cardIds,target:m.target||undefined,evidence,action:m.action,reversal:r.reversal??undefined},
       {round,topic,speaker:'judge',text:r.reason,assessment},{round,topic,speaker:'opponent',text:r.dialogue}]}
 }
 
@@ -156,9 +163,8 @@ export function closeCase(game:Game,finalView:string,conceded:boolean):Game {
     conceded:(game.phase==='closing'?game.conceded:conceded)||undefined}
 }
 
-export function decide(game:Game,p:Proposal,decision:string):Game {
+export function decide(game:Game,p:Proposal,decision:string,side=game.side):Game {
   const history=[...game.history,{proposal:p,from:game.topic,decision}]
-  if (decision!=='接受逆转') return {...game,pending:null,history}
-  return openIssue({...game,topic:p.question,issue:'新辩题的比较条件',round:game.round+1,pending:null,history},
-    '就这个新问题，我主张先比较两个具体机会的培养条件。哪些信息会改变你的判断？')
+  if (!acceptedReframe(decision)) return {...game,pending:null,history}
+  return {...game,topic:p.question,side,issue:'新辩题的比较条件',opening:true,question:null,pending:null,history}
 }

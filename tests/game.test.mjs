@@ -23,7 +23,7 @@ test('双方开庭，追问留在本轮，玩家推进才加轮', () => {
 
 test('收录独立于举证，修正保留旧观点，撤回和搁置即刻生效', () => {
   const game = {...begin('正方','研究训练值得投入'), cards:[{id:'demo-1',title:'模拟材料',summary:'示例',type:'经验',source:'demo',relevance:'仅限示例'}]}
-  const move = {action:'回应',text:'有指导才值得投入',target:'',replacement:'',cardIds:['demo-1']}
+  const move = {action:'回应',text:'有指导才值得投入',target:'',replacement:'',cardIds:[]}
   const responded = applyMove(game, move, reply)
   assert.deepEqual(responded.lines[1].cardIds, [])
   const amended = editClaim(responded,{...move,action:'修正',target:'initial',replacement:'优质指导值得投入'})
@@ -50,7 +50,7 @@ test('question stays in the transcript and pending question is independent', () 
 test('evidence keeps its own claim version, cards and explanation after an edit', () => {
   const card={id:'c',title:'材料',summary:'示例',type:'经验',source:'demo',relevance:'仅限示例'}
   const game={...begin('正方','研究训练值得投入'),cards:[card]}
-  const submitted=applyMove(game,{action:'举证',text:'这项材料说明训练过程。',target:'initial',cardIds:['c'],replacement:''},reply)
+  const submitted=applyMove(game,{action:'回应',text:'这项材料说明训练过程。',target:'initial',cardIds:['c'],replacement:''},reply)
   const edited=editClaim(submitted,{action:'撤回',text:'需要对照',target:'initial',cardIds:[],replacement:''})
   assert.equal(edited.lines[1].evidence.target.text,'研究训练值得投入')
   assert.deepEqual(edited.lines[1].evidence.cards,[card])

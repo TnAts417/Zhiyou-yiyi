@@ -2,12 +2,12 @@ import {z} from 'zod'
 import {modelJson,modelConfig,modelSignal,ModelError,serviceError} from '../../../lib/ai'
 import {gameInput} from '../../../lib/game-input'
 import type {Game} from '../../../types'
-import {targetText} from '../../../lib/game'
+import {acceptedReframe,reframeLabel,targetText} from '../../../lib/game'
 
 const input = z.object({game:gameInput,finalView:z.string().trim().max(6000).default('')})
 const list = z.array(z.string().min(1)).max(10)
 const result = z.object({庭审摘要:z.string().min(1),双方共识:list,仍有分歧:list,条件化结论:list,待调查的问题:list})
-const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。只总结庭审内容。玩家主动认输是本人选择的结案方式，不能由此推断观点改变或共识。不要把探索立场当作玩家真实信念。没有发言、举证、共识或逆转就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的逆转属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
+const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。只总结庭审内容。玩家主动认输是本人选择的结案方式，不能由此推断观点改变或共识。不要把探索立场当作玩家真实信念。没有发言、举证、共识、逆转或深化问题就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的深化建议属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
 
 function verdictRecord(game:Game, finalView:string) {
   const titles = new Map(game.cards.map(card=>[card.id,card.title]))
@@ -22,7 +22,8 @@ function verdictRecord(game:Game, finalView:string) {
       证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':'知乎',类型:c.type,摘要:c.summary,论证边界:c.relevance}))})),
     双方观点:game.claims.map(c=>({归属:roles[c.owner??'user'],观点:c.text,辩题:c.topic,争议:c.issue,状态:c.status,变更理由:c.reason})),
     探索印记:game.events.map(e=>({名称:e.name,轮次:e.round,理由:readable(e.reason)})),
-    逆转记录:game.history.map(h=>({原辩题:h.from,建议辩题:h.proposal.question,发现:h.proposal.discovery,依据:h.proposal.quote,玩家决定:h.decision}))
+    逆转突破:game.lines.flatMap(l=>l.reversal?[{行动:l.action,目标:l.reversal.target.text,理由:l.reversal.reason,依据:l.reversal.quote,让步:l.reversal.concession,证物:l.reversal.basisCardIds.map(id=>titles.get(id)??id)}]:[]),
+    深化问题:game.history.map(h=>({原辩题:h.from,建议辩题:h.proposal.question,发现:h.proposal.discovery,依据:h.proposal.quote,玩家决定:reframeLabel(h.decision)}))
   }
 }
 
@@ -30,7 +31,7 @@ function demoVerdict(game:Game, finalView:string) {
   const turns = game.lines.filter(l=>l.speaker==='user')
   const used = new Set(turns.flatMap(l=>l.cardIds??[]))
   const edited = game.claims.filter(c=>c.status!=='有效')
-  const accepted = game.history.filter(h=>h.decision==='接受逆转')
+  const accepted = game.history.filter(h=>acceptedReframe(h.decision))
   const deferred = game.history.filter(h=>h.decision.includes('搁置')).map(h=>h.proposal.question)
   const lastClaim = game.claims.filter(c=>c.owner==='user' && c.status==='有效' && c.topic===game.topic).at(-1)
   const currentOpponent = game.claims.findLast(c=>c.owner==='opponent'&&c.status==='有效'&&c.topic===game.topic&&c.round===game.round)

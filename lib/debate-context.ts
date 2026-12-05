@@ -13,7 +13,7 @@ export interface Turn {
 }
 
 export function buildDebateContext({game,action,text,target,cardIds}:Turn) {
-  const evidence=action==='举证'?game.cards.filter(card=>cardIds.includes(card.id)):[]
+  const evidence=game.cards.filter(card=>cardIds.includes(card.id))
   const context={
     topic:game.topic,issue:game.issue,round:game.round,
     positions:{player:game.side,opponent:game.side==='正方'?'反方':'正方'},

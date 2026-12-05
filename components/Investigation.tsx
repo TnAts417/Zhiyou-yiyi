@@ -19,10 +19,12 @@ function Landmark({place}:{place:Place}) {
 type Result = {mode:"demo";place:Place;query:string;cards:Card[]};
 const depths = [{id:"quick",label:"快速调查"},{id:"guided",label:"自主调查"},{id:"deep",label:"深度调查"}] as const;
 
-export default function Investigation({game,target,question,onCollect,onBack}:{game:Game;target:string;question:string;onCollect:(card:Card)=>void;onBack:()=>void}) {
-  const [depth,setDepth] = useState<Depth>("quick");
-  const [place,setPlace] = useState<Place>("archive");
-  const [keywords,setKeywords] = useState("");
+export default function Investigation({game,action,target,question,onCollect,onBack}:{game:Game;action:string;target:string;question:string;onCollect:(card:Card)=>void;onBack:()=>void}) {
+  const recommended:Place=action==='异议'?'counterexample':action==='追问'?'witness':'archive';
+  const directions=[game.issue+' 行业样本',locations.find(item=>item.id===recommended)!.strategy];
+  const [depth,setDepth] = useState<Depth>('guided');
+  const [place,setPlace] = useState<Place>(recommended);
+  const [keywords,setKeywords] = useState(directions[0]);
   const [result,setResult] = useState<Result|null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
@@ -52,6 +54,9 @@ export default function Investigation({game,target,question,onCollect,onBack}:{g
     <header className="iv-heading"><div><span className="iv-kicker">庭审已暂停 · 第 {game.round} 轮</span><h1>调查地图</h1></div><button className="iv-back" onClick={onBack}>返回法庭 · 已收录 {game.cards.length} 件</button></header>
     <div className="iv-claim"><b>{game.issue}</b><span>{currentArgument}</span>{question&&<span>庭审草稿 · {question}</span>}</div>
     <form onSubmit={search}>
+      <p>待证问题 · 哪些材料能支持或限制「{currentArgument||game.issue}」？</p>
+      <p>推荐地点 · {locations.find(item=>item.id===recommended)?.name}</p>
+      <div className="iv-controls">{directions.map(direction=><button key={direction} type="button" disabled={busy} onClick={()=>{setKeywords(direction);if(depth==='quick')setDepth('guided')}}>{direction}</button>)}</div>
       <nav className="iv-tabs" aria-label="调查方式">{depths.map(d=><button type="button" key={d.id} aria-pressed={depth===d.id} disabled={busy} onClick={()=>setDepth(d.id)}>{d.label}</button>)}</nav>
       <div className="iv-map">{locations.map((loc)=><button type="button" key={loc.id} className={`iv-place iv-${loc.id}`} aria-pressed={depth!=="quick" && place===loc.id} disabled={busy} onClick={()=>{setPlace(loc.id);if(depth==="quick")setDepth("guided");}}><Landmark place={loc.id}/><span className="iv-place-type">{loc.focus}</span><strong>{loc.name}</strong><span>{loc.hint}</span></button>)}</div>
       {depth!=="quick" && <label className="iv-deep">{depth==="deep"?"检索关键词":"调查目标（选填）"}<input required={depth==="deep"} disabled={busy} value={keywords} onChange={e=>setKeywords(e.target.value)} placeholder="例如：导师反馈与工作项目" maxLength={160}/></label>}
