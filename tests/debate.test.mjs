@@ -142,4 +142,14 @@ test('real-model style output keeps a sourced semicolon claim and ignores a grou
   assert.equal(result.playerClaim,null)
   assert.equal(result.opponentClaim,statement)
   assert.equal(result.question,fullQuestion)
+
+  const sourced='工资有劳动合同和流水可查，项目经历取决于岗位分工，试错机会取决于行业流动性'
+  outputs.push(
+    {reason:'无需裁定。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]},
+    {dialogue:'我说的收益不是凭空掉下来的：'+sourced+'；因此每个岗位的条件不同。你以哪个行业作为比较基准？',
+      emotion:'thoughtful',playerClaim:null,opponentClaim:sourced+'。',question:'你以哪个行业作为比较基准？',change:null}
+  )
+  const followUp=await POST(request({...turn,text:'你凭什么认为在这三年里可以获得你说的这一切'}))
+  assert.equal(followUp.status,200)
+  assert.equal((await followUp.json()).opponentClaim,sourced+'；')
 })

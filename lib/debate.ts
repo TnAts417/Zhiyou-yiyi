@@ -71,6 +71,21 @@ function demoTurn({game,action,text,cardIds,target}:Turn) {
     proposal:discovery?{discovery:'举出的反例触及培养质量。可以把三年路径的比较落到具体职业目标和实际机会。',question:reframe,quote:text}:null} as const
 }
 
+function opponentQuote(dialogue:string,quote:string) {
+  if(claimQuote(dialogue,quote)) return quote
+  // Match the same words at clause boundaries and store punctuation from the transcript.
+  const words=quote.replace(/[。；;.]$/,'')
+  if(!claimQuote(words,words)) return null
+  for(const boundary of dialogue.matchAll(/[：:；;]\s*/g)) {
+    const start=boundary.index+boundary[0].length
+    if(!dialogue.startsWith(words,start)) continue
+    const end=start+words.length
+    const punctuation=dialogue.charAt(end)
+    if(/[。；;.]/.test(punctuation)) return dialogue.slice(start,end+1)
+  }
+  return null
+}
+
 export async function debate(input: Turn, signal=modelSignal()) {
   const config=modelConfig()
   const context=buildDebateContext(input)
@@ -85,7 +100,8 @@ export async function debate(input: Turn, signal=modelSignal()) {
     if (!answer.success) throw new ModelError('output')
     result = {...decision.data,...answer.data}
   }
-  const {opponentClaim,question,change,dialogue}=result
+  const {question,change,dialogue}=result
+  const opponentClaim=result.opponentClaim?opponentQuote(dialogue,result.opponentClaim):null
   const extracted=result.playerClaim
   const hesitation=extracted && /^(?:我还没想好|我不知道|我不确定|我还没有结论)[。！!]*$/.test(extracted)
   const playerClaim=hesitation&&text.includes(extracted)?null:extracted
@@ -93,7 +109,7 @@ export async function debate(input: Turn, signal=modelSignal()) {
   const questionOffset=question&&dialogueQuestion?.endsWith(question)?dialogueQuestion.length-question.length:-1
   const validQuestion=question===dialogueQuestion
     || (questionOffset>0 && /[，,：:\s]/.test(dialogueQuestion!.charAt(questionOffset-1)))
-  if ((playerClaim && !claimQuote(text,playerClaim)) || (opponentClaim && !claimQuote(dialogue,opponentClaim))
+  if ((playerClaim && !claimQuote(text,playerClaim)) || (result.opponentClaim && !opponentClaim)
     || !validQuestion || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output')
 
   const normalized = (s:string)=>s.replace(/[\s，。？！、?!.]/g,'')
@@ -115,5 +131,5 @@ export async function debate(input: Turn, signal=modelSignal()) {
   if(p && !text.includes(p.quote)) throw new ModelError('output')
   const proposed = p && normalized(p.question)!==normalized(game.topic)
     && !game.history.some(h=>normalized(h.proposal.question)===normalized(p.question) || h.proposal.quote===p.quote) ? p : null
-  return {...result,playerClaim,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode:config.mode==='demo'?'模型演示':'真实模型'}
+  return {...result,playerClaim,opponentClaim,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed,mode:config.mode==='demo'?'模型演示':'真实模型'}
 }
