@@ -7,7 +7,7 @@ import {targetText} from '../../../lib/game'
 const input = z.object({game:gameInput,finalView:z.string().trim().max(6000).default('')})
 const list = z.array(z.string().min(1)).max(10)
 const result = z.object({庭审摘要:z.string().min(1),双方共识:list,仍有分歧:list,条件化结论:list,待调查的问题:list})
-const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。不要给输赢，不要把探索立场当作玩家真实信念。没有发言、举证、共识或逆转就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的逆转属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
+const instructions = `你整理本次思辨庭审，根据实际记录撰写认知判决书。只总结庭审内容。玩家主动认输是本人选择的结案方式，不能由此推断观点改变或共识。不要把探索立场当作玩家真实信念。没有发言、举证、共识或逆转就按实际记录表达。共识必须有双方明确表述。只使用玩家真实提交的内容、使用过的证物和已作出的决定；收录不等于采纳。区分演示材料和真正来源；不要写不存在的作者或出处。按以下 JSON 结构返回简洁中文：{"庭审摘要":"本场实际过程","双方共识":[],"仍有分歧":[],"条件化结论":[],"待调查的问题":[]}。每个数组至多三条，没有可填项就返回空数组。暂时搁置的逆转属于未决问题。正文直接对玩家说话，以证物标题引用材料，使用自然中文，不写程序字段、角色代码或数据编号。`
 
 function verdictRecord(game:Game, finalView:string) {
   const titles = new Map(game.cards.map(card=>[card.id,card.title]))
@@ -55,12 +55,16 @@ export async function POST(request:Request) {
   if (!parsed.success) return Response.json({error:'庭审记录不完整，请返回法庭后重试。'},{status:400})
   const {game,finalView} = parsed.data
   const config=modelConfig()
+  const ending=game.conceded?'玩家主动认输，本案结案。':''
   try {
-    if (config.mode==='demo') return Response.json({...demoVerdict(game,finalView),mode:'模型演示'})
+    if (config.mode==='demo') {
+      const draft=demoVerdict(game,finalView)
+      return Response.json({...draft,summary:ending+draft.summary,mode:'模型演示'})
+    }
     const verdict = result.safeParse(await modelJson(instructions,verdictRecord(game,finalView),modelSignal(request.signal),config))
     if (!verdict.success) throw new ModelError('output')
     const v = verdict.data
-    return Response.json({summary:v.庭审摘要,commonGround:v.双方共识,disagreements:v.仍有分歧,conditionalConclusions:v.条件化结论,openQuestions:v.待调查的问题,mode:'真实模型'})
+    return Response.json({summary:ending+v.庭审摘要,commonGround:v.双方共识,disagreements:v.仍有分歧,conditionalConclusions:v.条件化结论,openQuestions:v.待调查的问题,mode:'真实模型'})
   } catch(error) {
     return serviceError(error)
   }

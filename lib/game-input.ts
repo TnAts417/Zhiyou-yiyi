@@ -25,6 +25,6 @@ export const gameInput = z.object({
   cards:z.array(card),
   events:z.array(z.object({name:text,reason:text,round:z.number()})),
   history:z.array(z.object({proposal,decision:text,from:text})),
-  finalView:text.optional(),
+  finalView:text.optional(), conceded:z.boolean().optional(),
   verdict:z.object({summary:text,mode:text,commonGround:z.array(text),disagreements:z.array(text),conditionalConclusions:z.array(text),openQuestions:z.array(text)}).optional()
 }).transform(restoreGame)

@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import type {Card,Game,Reply,Verdict} from '../types'
-import {begin,advance,applyMove,decide,editClaim,edits,emptyMove,activeTargets,opponentTargets,targetText,type Move} from '../lib/game'
+import {begin,advance,applyMove,closeCase,decide,editClaim,edits,emptyMove,activeTargets,opponentTargets,targetText,type Move} from '../lib/game'
 import {z} from 'zod'
 import {gameInput} from '../lib/game-input'
 import Opening from './Opening'
@@ -115,12 +115,14 @@ export default function Court({mode}:{mode:string}){
     setDraft({...draft,target:action==='回应'?targets[0]?.id||'':selectedTarget})
     save({...game,phase:'investigation'})
   }
+  const conceding=game.phase==='closing'?!!game.conceded:panel==='认输'
+
   async function finish(){
     if(request.current)return
     const active=new AbortController()
     request.current=active
     wait(true);error('')
-    const frozen={...game,phase:'closing',finalView:final.trim()}
+    const frozen=closeCase(game,final,conceding)
     save(frozen)
     try {
       const verdict=await post<Verdict>('verdict',{game:frozen,finalView:frozen.finalView},active.signal)
@@ -138,10 +140,10 @@ export default function Court({mode}:{mode:string}){
     error('')
   }
   function leaveCourt(){cancel();setPanel('');setHome(true)}
-  function startClosing(){cancel();setPanel('结案')}
+  function startClosing(next:'结案'|'认输'){cancel();setPanel(next)}
   const verdict=game.verdict
   return <main className="game-shell">
-    <header className="topbar"><strong className="brand">知有异议</strong><span className="tag">{mode} · 证据演示</span><nav className="toolbar"><button onClick={leaveCourt}>案件大厅</button>{game.phase==='court'&&<><button disabled={busy} onClick={()=>setPanel('档案')}>探索档案</button></>}{(game.phase==="court"||game.phase==="investigation")&&<button onClick={startClosing}>结束探索</button>}</nav></header>{notice&&<p role="status">{notice}</p>}
+    <header className="topbar"><strong className="brand">知有异议</strong><span className="tag">{mode} · 证据演示</span><nav className="toolbar"><button onClick={leaveCourt}>案件大厅</button>{game.phase==='court'&&<><button disabled={busy} onClick={()=>setPanel('档案')}>探索档案</button><button onClick={()=>startClosing('认输')}>我认输</button></>}{(game.phase==="court"||game.phase==="investigation")&&<button onClick={()=>startClosing('结案')}>结束探索</button>}</nav></header>{notice&&<p role="status">{notice}</p>}
     {game.phase==='investigation' ? <Investigation
       game={game}
       target={target?targetText(game,target):opponents[0]?.text||rival}
@@ -171,9 +173,9 @@ export default function Court({mode}:{mode:string}){
       <div className="form-row"><button disabled={busy||action==='回应'} onClick={()=>changeAction('回应')}>普通回应</button><button className="primary" disabled={busy||disabled} onClick={send}>{busy?'记录官正在审阅…':'提交'+action}</button>{game.topic===game.case.question&&game.case.issues[game.issueIndex+1]&&<button disabled={busy} onClick={()=>{save(advance(game));resetInput()}}>进入下一争议</button>}</div>{err&&<p role="alert">{err}</p>}</div></section>
       <aside className="panel stack"><small>法庭侧记</small><h2>我的论点</h2><span className="tag">{game.side}</span>{current.length?current.map(c=><p key={c.id}>{c.text}</p>):<p>提交一次普通回应，即可留下自己的论点。</p>}<div className="actions">{edits.map(a=><button disabled={!current.length||busy} key={a} onClick={()=>changeAction(a)}>{a}</button>)}</div>
       <h2>证物档案</h2><button disabled={busy} onClick={()=>setPanel('证物')}>查看已收录证物 · {game.cards.length}</button><h2>庭审笔录</h2>{[...game.lines].reverse().slice(1,4).map((l,i)=><p key={i}><small>{labels[l.speaker]} · 第 {l.round} 轮</small><br/>{l.text}</p>)}<button onClick={()=>setPanel('档案')}>翻阅完整笔录</button></aside></div></>}
-    {(panel||game.phase==='closing')&&<div className="overlay"><section className="modal stack" role="dialog" aria-modal="true" aria-label={panel|| (game.phase==='closing'?'结案':'认知逆转')}>
+    {(panel||game.phase==='closing')&&<div className="overlay"><section className="modal stack" role="dialog" aria-modal="true" aria-label={panel|| (game.phase==='closing'?(conceding?'认输':'结案'):'认知逆转')}>
       {panel==='认知逆转'&&game.pending?<><small>认知事件</small><h2>认知逆转</h2><p>原辩题 · {game.topic}</p><blockquote>{game.pending.quote}</blockquote><p>{game.pending.discovery}</p><h3>{game.pending.question}</h3>{['接受逆转','保留原辩题','暂时搁置'].map(d=><button key={d} onClick={()=>{save(decide(game,game.pending!,d));setPanel('')}}>{d}</button>)}</>:
-      panel==='结案'||game.phase==='closing'?<><h2>为这场庭审落款</h2><label>你现在怎么看？（可跳过）<textarea value={final} maxLength={6000} disabled={busy} onChange={e=>reflect(e.target.value)}/></label><button className="primary" disabled={busy} onClick={finish}>{busy?'正在整理笔录…':'生成认知判决书'}</button>{err&&<p role="alert">{err}</p>}</>:
+      panel==='结案'||panel==='认输'||game.phase==='closing'?<><h2>{conceding?'确认认输并结案':'为这场庭审落款'}</h2><label>你现在怎么看？（可跳过）<textarea value={final} maxLength={6000} disabled={busy} onChange={e=>reflect(e.target.value)}/></label><button className="primary" disabled={busy} onClick={finish}>{busy?'正在整理笔录…':conceding&&game.phase==='court'?'认输并生成认知判决书':'生成认知判决书'}</button>{err&&<p role="alert">{err}</p>}</>:
       panel==='证物'?<><h2>证物档案</h2>{game.cards.length?game.cards.map(c=><Evidence key={c.id} c={c}/>):<p>还没有收录证物。进入调查地图寻找线索。</p>}</>:
       <><h2>探索档案</h2>{badges.map(b=><div key={b}><strong>{b}</strong>　{game.events.find(e=>e.name===b)?.reason||'尚未解锁'}</div>)}<h3>辩题记录</h3>{game.history.map((h,i)=><p key={i}>{h.decision} · {h.proposal.question}</p>)}<h3>观点历史</h3>{game.claims.map(c=><p key={c.id}>{c.owner==='opponent'?'对方':'我方'} · {c.status} · {c.text} · {c.topic}{c.issue&&' · '+c.issue}{c.previousId&&' · 前版：'+targetText(game,c.previousId)}{c.reason&&" · "+c.reason}</p>)}<h3>庭审笔录</h3>{game.lines.map((l,i)=><div key={i}><small>第 {l.round} 轮 · {labels[l.speaker]} · {l.topic}</small><p>{l.text}</p>{l.target&&<p>目标论点 · {targetText(game,l.target)}</p>}{!!l.cardIds?.length&&<p>已出示 · {(l.evidence?.cards.map(c=>c.title)??l.cardIds.map(id=>game.cards.find(c=>c.id===id)?.title??id)).join('、')}</p>}</div>)}</>}
       {panel&&game.phase!=='closing'&&<button disabled={busy} onClick={()=>{setPanel('');error('')}}>{game.phase==='investigation'?'返回调查':'返回庭审'}</button>}{game.phase==='closing'&&<button onClick={leaveCourt}>返回案件大厅</button>}</section></div>}

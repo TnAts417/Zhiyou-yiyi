@@ -22,7 +22,7 @@ export interface Verdict {summary:string; commonGround:string[]; disagreements:s
 export interface Game {
   phase:string; case:CaseDefinition; issue:string; issueIndex:number; topic:string; side:Side; initial:string; round:number; lines:Line[]; claims:Claim[];
   cards:Card[]; events:EventRecord[]; history:Decision[]; pending:Proposal|null; emotion:string;
-  question?:string|null; finalView?:string; verdict?:Verdict; firstSide:Side
+  question?:string|null; finalView?:string; conceded?:boolean; verdict?:Verdict; firstSide:Side
 }
 export interface Reply extends Assessment {
   reason:string; dialogue:string; emotion:string; events:string[]; proposal:Proposal|null; mode:string

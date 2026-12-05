@@ -219,3 +219,29 @@ test('real-model style output keeps a sourced semicolon claim and ignores a grou
     assert.equal(opponentTargets(updated)[0].text,narrowed)
   }
 })
+
+test('conceding survives reload and retry and appears in the verdict', async t => {
+  const old=Object.fromEntries(['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL'].map(key=>[key,process.env[key]]))
+  for(const key of Object.keys(old)) delete process.env[key]
+  t.after(()=>{
+    for(const [key,value] of Object.entries(old)) if(value!==undefined) process.env[key]=value
+  })
+  const {closeCase}=await import('../lib/game.ts')
+  const {gameInput}=await import('../lib/game-input.ts')
+  const {POST:verdict}=await import('../app/api/verdict/route.ts')
+  const report=async game=>{
+    const response=await verdict(new Request('http://localhost/api/verdict',{method:'POST',body:JSON.stringify({game,finalView:game.finalView})}))
+    assert.equal(response.status,200)
+    return response.json()
+  }
+  const frozen=closeCase(game,'  想进一步调查  ',true)
+  assert.equal(frozen.phase,'closing')
+  assert.equal(frozen.conceded,true)
+  assert.equal(frozen.finalView,'想进一步调查')
+  assert.equal(frozen.lines,game.lines)
+  assert.equal(frozen.claims,game.claims)
+  const restored=gameInput.parse(JSON.parse(JSON.stringify(frozen)))
+  assert.equal(closeCase(restored,restored.finalView,false).conceded,true)
+  assert.match((await report(restored)).summary,/玩家主动认输/)
+  assert.doesNotMatch((await report(closeCase(game,'',false))).summary,/认输/)
+})

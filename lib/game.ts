@@ -151,6 +151,11 @@ export function applyMove(game:Game,m:Move,r:Reply):Game {
       {round,topic,speaker:'judge',text:r.reason,assessment},{round,topic,speaker:'opponent',text:r.dialogue}]}
 }
 
+export function closeCase(game:Game,finalView:string,conceded:boolean):Game {
+  return {...game,phase:'closing',finalView:finalView.trim(),
+    conceded:(game.phase==='closing'?game.conceded:conceded)||undefined}
+}
+
 export function decide(game:Game,p:Proposal,decision:string):Game {
   const history=[...game.history,{proposal:p,from:game.topic,decision}]
   if (decision!=='接受逆转') return {...game,pending:null,history}
