@@ -152,4 +152,70 @@ test('real-model style output keeps a sourced semicolon claim and ignores a grou
   const followUp=await POST(request({...turn,text:'你凭什么认为在这三年里可以获得你说的这一切'}))
   assert.equal(followUp.status,200)
   assert.equal((await followUp.json()).opponentClaim,sourced+'；')
+
+  const original=game.claims.find(claim=>claim.id===turn.target).text
+  const pending='如果读研，你准备拿什么收益与这些机会比较？'
+  const reason='目前缺少同行业三年的薪资、项目经历和岗位流动数据。'
+  outputs.push(
+    {reason:'无需裁定。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]},
+    {dialogue:reason+original+pending,emotion:'thoughtful',playerClaim:null,opponentClaim:original,question:pending,change:null}
+  )
+  const objection={...turn,action:'异议',text:'你凭什么认为三年能换来你所说的这些',cardIds:[]}
+  const objectionResponse=await POST(request(objection))
+  assert.equal(objectionResponse.status,200)
+  const accepted=await objectionResponse.json()
+  assert.equal(accepted.sustained,false)
+  assert.equal(accepted.opponentClaim,null)
+  assert.equal(applyMove(game,objection,accepted).claims.length,game.claims.length)
+  assert.equal(accepted.dialogue,reason+original+pending)
+
+  const clarification='我并未主张这三年必然优于读研，只是说它是读研必须拿来比较的机会成本。'
+  const withClarification=reason+'另外，'+clarification
+  outputs.push(
+    {reason:'尚无充分数据。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]},
+    {dialogue:withClarification,emotion:'thoughtful',playerClaim:null,opponentClaim:clarification,question:null,change:null}
+  )
+  const clarificationResponse=await POST(request(objection))
+  assert.equal(clarificationResponse.status,200)
+  const recorded=await clarificationResponse.json()
+  assert.equal(recorded.opponentClaim,null)
+  assert.equal(recorded.dialogue,withClarification)
+
+  const unaligned='依据是就业市场的一般观察，我目前没有提交材料。'
+  const spoken='依据是就业市场的一般观察，我目前没有提交材料：缺少行业薪酬和流动数据。'
+  outputs.push(
+    {reason:'尚无充分数据。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]},
+    {dialogue:spoken,emotion:'thoughtful',playerClaim:null,opponentClaim:unaligned,question:null,change:null}
+  )
+  const withUnalignedClaim=await POST(request(objection))
+  assert.equal(withUnalignedClaim.status,200)
+  assert.equal((await withUnalignedClaim.json()).opponentClaim,null)
+
+  const noSourceChange={dialogue:reason,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,
+    change:{target:turn.target,kind:'限定',quote:'三年工作通常能带来试错机会。'}}
+  const structuredEvent={type:'求证者',note:'请求说明依据'}
+  const judge={reason:'缺少数据。',support:'无需裁定',events:[structuredEvent,'求证者：要求说明依据','追问对方主张依据'],proposal:null,sustained:false,basisCardIds:[]}
+  outputs.push(judge,noSourceChange,{...noSourceChange,change:null})
+  const repaired=await POST(request(objection))
+  assert.equal(repaired.status,200)
+  const record=await repaired.json()
+  assert.equal(record.change,null)
+  assert.deepEqual(record.events,[])
+
+  outputs.push(judge,noSourceChange,noSourceChange)
+  assert.equal((await POST(request(objection))).status,502)
+
+  for (const [open,close] of [['',''],['“','”']]) {
+    const narrowed='三年工作通常可带来收入，但具体幅度需另行证明。'
+    outputs.push(
+      {reason:'尚无充分数据。',support:'无需裁定',events:[],proposal:null,sustained:false,basisCardIds:[]},
+      {dialogue:'我把原主张限定为：'+open+narrowed+close,emotion:'thoughtful',playerClaim:null,opponentClaim:null,
+        question:null,change:{target:turn.target,kind:'限定',quote:narrowed}}
+    )
+    const narrowedResponse=await POST(request(objection))
+    assert.equal(narrowedResponse.status,200)
+    const updated=applyMove(game,objection,await narrowedResponse.json())
+    assert.equal(opponentTargets(updated)[0].previousId,turn.target)
+    assert.equal(opponentTargets(updated)[0].text,narrowed)
+  }
 })

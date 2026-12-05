@@ -20,7 +20,7 @@ export function claimQuote(source:string, quote:string) {
     !/[？?]$/.test(original) && (quote===original||quote===original.replace(/[。！!；;]$/,'')))
 }
 
-function isStance(text:string) {
+export function isStance(text:string) {
   const parts=sentences(text)
   return parts.length>0 && parts.every(part=>claimQuote(text,part))
 }
