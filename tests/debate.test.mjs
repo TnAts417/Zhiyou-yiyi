@@ -25,6 +25,35 @@ test('context preserves current input and only includes evidence actually submit
   assert.throws(()=>buildDebateContext({...turn,text:'字'.repeat(17000)}),/过长/)
 })
 
+test('unattached scope clarification uses one reply without changing claims', async t => {
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const previous=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['test','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined) delete process.env[key];else process.env[key]=previous[i]}))
+  const dialogue='两者都包括：工资属于收入，职业经验包括项目经历。两项需要分开比较。'
+  const mock=t.mock.method(globalThis,'fetch',async()=>Response.json({
+    choices:[{message:{content:JSON.stringify({dialogue})}}]
+  }))
+  const move={...turn,cardIds:[]}
+  const response=await POST(request(move))
+  assert.equal(response.status,200)
+  assert.equal(mock.mock.calls.length,1)
+  const result=await response.json()
+  assert.equal(result.support,'无需裁定')
+  assert.equal(result.dialogue,dialogue)
+  assert.equal(result.change,null)
+  assert.equal(result.reversal,null)
+  assert.deepEqual(applyMove(game,move,result).claims,game.claims)
+  for(const complex of [
+    {...move,action:'异议'}, {...move,cardIds:[card.id]},
+    {...move,text:'你凭什么认为三年能换来你所说的这些'},
+    {...move,text:'你指工资，还是也包括经验？如果没有数据你能撤回吗？'}
+  ]){
+    assert.equal((await POST(request(complex))).status,502)
+    assert.match(JSON.parse(mock.mock.calls.at(-1).arguments[1].body).messages[0].content,/你是认知庭审的中立裁判/)
+  }
+})
+
 test('second upstream failure returns an error and no partial turn', async t => {
   const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
   const previous=keys.map(key=>process.env[key])

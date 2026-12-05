@@ -12,7 +12,7 @@ export interface Turn {
   game:Game; action:string; text:string; target?:string; cardIds:string[]
 }
 
-export function buildDebateContext({game,action,text,target,cardIds}:Turn) {
+export function buildDebateContext({game,action,text,target,cardIds}:Turn,clarificationOnly=false) {
   const evidence=game.cards.filter(card=>cardIds.includes(card.id))
   const context={
     topic:game.topic,issue:game.issue,round:game.round,
@@ -24,7 +24,7 @@ export function buildDebateContext({game,action,text,target,cardIds}:Turn) {
   let remaining=contextLimit-JSON.stringify(context).length
   if(remaining<0) throw new ContextTooLong()
   let decisionsRemaining=Math.min(remaining,1000)
-  for(const item of [...game.history].reverse()) {
+  for(const item of (clarificationOnly?[]:[...game.history].reverse())) {
     const decision={topic:item.from,question:item.proposal.question,decision:item.decision}
     const size=JSON.stringify(decision).length+(context.processed.length?1:0)
     if(size>decisionsRemaining) continue
@@ -42,9 +42,12 @@ export function buildDebateContext({game,action,text,target,cardIds}:Turn) {
   const recalled=exchanges.filter(lines=>lines[0].topic!==game.topic && text.includes(lines[0].topic))
   const project=(lines:Line[])=>lines.map(({speaker,text,round,topic,target,cardIds,assessment})=>
     ({speaker,text,round,topic,target,cardIds,assessment}))
-  const candidates=[
+  const exchangesForModel=(clarificationOnly?recent.slice(0,2):recent).map(lines=>({lines:project(lines),
+    evidence:clarificationOnly?[]:lines.flatMap(l=>l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id)))}))
+  const candidates=clarificationOnly?exchangesForModel:[
+    ...exchangesForModel.slice(0,2),
     ...relevant.filter(c=>c.status!=='有效'||c.previousId).map(claim=>({claim})),
-    ...recent.map(lines=>({lines:project(lines),evidence:lines.flatMap(l=>l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id)))})),
+    ...exchangesForModel.slice(2),
     ...recalled.map(lines=>({lines:project(lines),evidence:[]})),
     ...relevant.filter(c=>c.status==='有效'&&!c.previousId).map(claim=>({claim})),
   ]

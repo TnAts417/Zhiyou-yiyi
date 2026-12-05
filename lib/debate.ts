@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import {buildDebateContext,type Turn} from './debate-context'
-import {judgePrompt,opponentPrompt} from './debate-prompts'
+import {clarificationPrompt,judgePrompt,opponentPrompt} from './debate-prompts'
 import type {Game} from '../types'
 import {supportLevels} from '../types'
 import {openingClaim,claimQuote,claimSource,findQuestion,isStance,opponentTargets} from './game'
@@ -120,9 +120,24 @@ async function timed<T>(stage:string,run:()=>T|Promise<T>):Promise<T> {
 
 export async function debate(input: Turn, signal=modelSignal()) {
   const config=modelConfig()
-  const context=buildDebateContext(input)
+  const clarification=config.mode==='ready'&&input.action==='追问'&&input.cardIds.length===0
+    && /^(?:请问[，,\s]*)?(?:你(?:刚才)?(?:指|说的|提到的)|这里的)[^。！？!?；;]{1,70}[？?]$/.test(input.text)
+    && /包括|包含|是什么意思|指什么|指的是什么|还是/.test(input.text)
+    && !/凭什么|为什么|依据|证据|证明|更值得|撤回|收窄|反例|限定|应该/.test(input.text)
+  const context=buildDebateContext(input,clarification)
   let result: z.infer<typeof ruling> & z.infer<typeof reply>
   if (config.mode==='demo') result = demoTurn(input)
+  else if(clarification){
+    const dialogue=await timed('对手调用',async()=>{
+      const parsed=z.object({dialogue:z.string().trim().min(1).max(350)}).safeParse(
+        await modelJson(clarificationPrompt,context,signal,config,timing=>console.info({stage:'对手传输',...timing})))
+      if(!parsed.success) throw new ModelError('output','opponent_fields')
+      return parsed.data.dialogue
+    })
+    result={dialogue,emotion:'thoughtful',reason:'仅澄清当前论点的含义或范围。',support:'无需裁定',
+      basisCardIds:[],sustained:false,events:[],proposal:null,change:null,reversal:null,
+      playerClaim:null,opponentClaim:null,question:findQuestion(dialogue)}
+  }
   else {
     const decision=await timed('裁判调用',async()=>{
       const parsed=ruling.safeParse(await modelJson(judgePrompt,context,signal,config,timing=>console.info({stage:'裁判传输',...timing})))
