@@ -142,6 +142,26 @@ const demoProvider: SearchProvider = {
   },
 };
 
+function claimKeywords(argument: string) {
+  const terms: string[] = [];
+  if (/本科(?:生)?毕业/.test(argument)) terms.push("本科毕业");
+  if (/直接(?:工作|就业)/.test(argument)) terms.push("直接工作");
+  if (/系统(?:的)?分析能力/.test(argument)) terms.push("系统分析能力");
+  else if (/分析能力/.test(argument)) terms.push("分析能力");
+  if (!terms.includes("直接工作") && /工作|就业/.test(argument)) terms.push("工作");
+  if (/读研|研究生/.test(argument)) terms.push("读研");
+  if (/导师|指导/.test(argument)) terms.push("导师指导");
+  if (/机会成本/.test(argument)) terms.push("机会成本");
+  if (/专业训练|研究训练/.test(argument)) terms.push("专业训练");
+  return terms.length >= 2 ? terms.slice(0, 4).join(" ")
+    : argument.replace(/[，。！？；、]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+}
+
+function searchQuery(argument: string, goal: string, strategy: string) {
+  const focusedGoal = goal.replace(/[，。！？；、]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48);
+  return [claimKeywords(argument), focusedGoal, strategy].filter(Boolean).join(" ").slice(0, 160);
+}
+
 export async function investigate(input: InvestigationRequest, provider = demoProvider) {
   const text = input.argument + " " + input.context;
   const matches = (words: RegExp) => words.test(text);
@@ -150,17 +170,18 @@ export async function investigate(input: InvestigationRequest, provider = demoPr
     : matches(/岗位|经历|指导|反馈/) ? "witness"
     : matches(/标准|机会成本|目标/) ? "forum" : "archive";
   const location = locations.find(item => item.id === chosen)!;
-  let query = input.depth === "deep" ? input.keywords.trim() : input.keywords.trim() || location.strategy;
-  if (modelMode() === "真实模型" && input.depth !== "deep") {
+  let goal = input.keywords.trim();
+  if (modelMode() === "真实模型" && input.depth !== "deep" && !goal) {
     const proposed = await modelJson(
-      "你是调查助手，根据当前争议、实际发言和地点策略，提出一组简明中文资料检索关键词。考虑对立解释与适用边界。只输出 JSON：{\"query\":\"检索词\"}。",
+      "你是调查助手，根据当前论点、实际发言和地点策略，提出一组简明中文调查关键词。只输出 JSON：{\"query\":\"检索词\"}。",
       { topic:input.topic, argument:input.argument, recent:input.context, strategy:location.strategy }
     );
     if (!proposed || typeof proposed !== "object" || !("query" in proposed) || typeof proposed.query !== "string" || !proposed.query.trim()) {
       throw new Error("模型未返回可用检索词，请重试或使用深度调查。");
     }
-    query = proposed.query.trim().slice(0,160);
+    goal = proposed.query.trim();
   }
+  const query = input.depth === "deep" ? input.keywords.trim().slice(0,160) : searchQuery(input.argument, goal, location.strategy);
   const activeProvider = provider === demoProvider && process.env.ZHIHU_ACCESS_SECRET?.trim() ? zhihuProvider : provider;
   const mode = activeProvider === demoProvider ? "demo" : "zhihu";
   const found = await activeProvider.search(query, chosen, input.depth === "deep");
