@@ -33,7 +33,7 @@ test('topic intake uses Zhihu before the model and keeps personal details in the
     t.after(()=>{if(previous===undefined) delete process.env[key];else process.env[key]=previous})
   }
   const calls=[]
-  const names=['迟到的筹码','留下的门票','第七个月','另一张工牌','沉默的合同']
+  const title='迟到的筹码'
   const directionExamples=[
     {input:undefined,expected:[]},
     {input:'岗位职责',expected:[]},
@@ -48,7 +48,7 @@ test('topic intake uses Zhihu before the model and keeps personal details in the
     }]}})
     if(calls.length>=4) return Response.json({choices:[{message:{content:JSON.stringify({
       status:'ready',question:'接受加薪留任，还是换一份工作？',background:'比较两种机会。',summary:'',inference:'',
-      naming:{candidates:names.map(title=>({title,imagery:'对应职业选择的代价。',style:'命运困境型'})),recommended:3,reason:'贴合选择的时间代价。'},
+      title,
       directions:directionExamples[(calls.length-4)/2].input,positions:[
         {label:'留下',summary:'继续积累。',conditions:'职责有提升。',sources:[1]},
         {label:'离开',summary:'寻找新机会。',conditions:'确认岗位职责。',sources:[]}
@@ -67,10 +67,9 @@ test('topic intake uses Zhihu before the model and keeps personal details in the
     const ready=await POST(new Request('http://localhost/api/intake',{method:'POST',body:JSON.stringify({topic:original})}))
     assert.equal(ready.status,200)
     const named=await ready.json()
-    assert.equal(named.definition.title,names[2])
-    assert.equal(named.naming.reason,'贴合选择的时间代价。')
-    assert.deepEqual(named.naming.candidates.map(candidate=>candidate.title),names)
-    assert.ok(named.naming.candidates.every(candidate=>candidate.subtitle===original))
+    assert.equal(named.definition.title,title)
+    assert.equal(named.discussion.topic,original)
+    assert.equal(named.naming,undefined)
     assert.deepEqual(named.discussion.directions,expected)
   }
 })

@@ -62,15 +62,8 @@ export default function Intake({onConfirm}:{onConfirm:(prepared:PreparedCase)=>v
     </form>
     {error&&<p role="alert">{error}</p>}
     {result?.status==='ready'?<div className="stack">
-      <h3>{result.definition.title}</h3><p>待确认议题 · {result.definition.question}</p><p>{result.definition.background}</p>
-      <details>
-        <summary>查看五个候选案名</summary>
-        <p>推荐理由 · {result.naming.reason}</p>
-        <ol>{result.naming.candidates.map((candidate,index)=><li key={index}>
-          <strong>{candidate.title}</strong> · {candidate.style}{index+1===result.naming.recommended&&' · 推荐'}
-          <p>{candidate.subtitle}</p><p>{candidate.imagery}</p>
-        </li>)}</ol>
-      </details>
+      <div><h3>{result.definition.title}</h3><p>{result.discussion.topic}</p></div>
+      <p>{result.definition.background}</p>
       {result.discussion.personal&&<p>你的补充 · {result.discussion.personal}</p>}
       {result.discussion.summary&&<p>情况摘要 · {result.discussion.summary}</p>}
       {result.discussion.inference&&<p>待确认的分析 · {result.discussion.inference}</p>}
