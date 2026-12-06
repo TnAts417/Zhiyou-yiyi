@@ -1,5 +1,5 @@
 /* Coordinates are relative to the approved 1671 × 941 background artwork. */
-.page{display:grid;place-items:center;min-height:100dvh;padding:12px;background:#030606;color:#ecdcc1;font-family:Georgia,'Songti SC','Noto Serif CJK SC',serif}
+.page{--interview-sans:'Microsoft YaHei UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif;--interview-serif:'Songti SC','SimSun','Noto Serif CJK SC',serif;display:grid;place-items:center;min-height:100dvh;padding:12px;background:#030606;color:#ecdcc1;font-family:var(--interview-sans);font-weight:400;letter-spacing:normal}
 .frame{position:relative;container-type:inline-size;width:min(1600px,100%,calc((100dvh - 24px)*1.77577));aspect-ratio:1671/941;isolation:isolate}
 .layoutBackground{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;pointer-events:none}
 .workspace,.chatPanel{display:contents}
@@ -26,3 +26,26 @@
 .dialogBackdrop{position:fixed;z-index:30;inset:0;display:grid;place-items:center;padding:20px;background:#071114c9;backdrop-filter:blur(3px)}.testimonyDialog{width:min(570px,100%);max-height:90dvh;overflow:auto;padding:23px 27px 26px;border:1px solid #c5a571;background:linear-gradient(145deg,#eddec1,#d8c09a);box-shadow:0 0 0 7px #25302f,0 24px 65px #030607c7;color:#30271e}.dialogTop{display:flex;justify-content:space-between;align-items:center}.dialogTop .eyebrow{color:#785938}.dialogTop button{padding:0 6px!important;border:0!important;background:none!important;font-size:25px}.testimonyDialog h2{margin:7px 0 12px;font-size:27px}.dialogWitness{margin:0 0 8px;color:#745436;font-size:12px}.testimonyDialog blockquote{margin:0 0 13px;padding:14px 17px;border-left:3px solid #9f7445;background:#f4e8d0;font-size:15px;line-height:1.7}.dialogNotice{color:#70583d;font-size:12px;line-height:1.6}.basisBox{padding:12px 14px;border:1px solid #b69a70;background:#eee0c7}.basisBox strong{color:#69492f;font-size:12px}.basisBox p{margin:5px 0 0;font-size:13px;line-height:1.65}.dialogPrimary,.dialogSecondary{margin-top:7px;padding:8px 18px!important;border-radius:2px!important;font-size:13px}.dialogPrimary{background:#9a6d39!important;color:#fff0d3!important;border-color:#76512f!important}.dialogSecondary{background:#ead7b6!important;color:#513b28!important;border-color:#9c7c54!important}
 @media(max-width:800px){.page{display:block;max-width:100vw;min-height:100dvh;overflow-x:auto;padding:8px}.frame{width:960px;max-width:none}.page:focus-within{scroll-behavior:auto}}
 @media(prefers-reduced-motion:reduce){.witnessCard{transition:none}}
+
+/* A single display title; everyday interface and dialogue use readable UI type. */
+.titleBlock h1{
+  font-family:var(--interview-serif);
+  font-size:2.7cqw;
+  font-weight:400;
+  letter-spacing:.08em;
+  text-shadow:none;
+}
+.titleBlock span{font-size:.95cqw;letter-spacing:.08em}
+.caseTitle,.debateTitle{font-size:1.35cqw;letter-spacing:normal;text-shadow:none}
+.witnessCopy strong{font-family:var(--interview-sans);font-size:1.55cqw;font-weight:600;letter-spacing:normal;line-height:1.35}
+.witnessDescription{font-size:1.1cqw;line-height:1.6}
+.chatTitle h2{font-family:var(--interview-sans);font-size:1.55cqw;font-weight:500;letter-spacing:normal}
+.currentKeywords{font-size:1.05cqw}
+.currentKeywords span{word-spacing:normal}
+.messageContent p{font-size:1.2cqw;line-height:1.65;font-weight:400;letter-spacing:normal}
+.messageActions button{font-family:var(--interview-sans);font-weight:400}
+.recommendationHeading{font-size:1.15cqw;font-weight:500;letter-spacing:normal}
+.questionList button{font-family:var(--interview-sans);font-size:1.02cqw;letter-spacing:normal}
+.composerRow input{font-family:var(--interview-sans);font-size:1.15cqw;letter-spacing:normal}
+.composerRow button{font-family:var(--interview-sans);font-size:1.3cqw;font-weight:500;letter-spacing:normal}
+.testimonyDialog h2{font-family:var(--interview-sans);font-weight:600}
