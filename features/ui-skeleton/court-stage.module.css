@@ -1,0 +1,20 @@
+.viewport { position:relative; min-width:0; min-height:0; height:100%; overflow:hidden; container-type:size; background:#292824; isolation:isolate; }
+/* All layers share one cover transform; camera events do not change it. */
+.world { position:absolute; width:max(100cqw,177.6833cqh); aspect-ratio:1672/941; left:50%; top:calc(50% - clamp(0px,28.14055cqw - 50cqh,24px)); translate:-50% -50%; }
+.camera { position:absolute; inset:0; transform-origin:50% 43%; }
+.viewport[data-dynamic-camera=true] .camera { transition:transform 650ms cubic-bezier(.22,.7,.2,1),filter 350ms; }
+.viewport[data-dynamic-camera=true][data-camera=defense] .camera { transform:scale(1.065); transform-origin:13% 43%; }
+.viewport[data-dynamic-camera=true][data-camera=prosecution] .camera { transform:scale(1.065); transform-origin:87% 43%; }
+.viewport[data-dynamic-camera=true][data-camera=judge] .camera { transform:scale(1.1); transform-origin:50% 35%; }
+.viewport[data-dynamic-camera=true][data-camera=evidence] .camera { filter:brightness(.86); }
+.layer { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.actor { position:absolute; pointer-events:none; filter:brightness(.91) saturate(.94); transition:filter 300ms; }
+.actor[data-active=true] { filter:brightness(1.04); }.actor img { width:100%; height:100%; object-fit:contain; display:block; }
+.missing { position:absolute; top:25%; left:20%; padding:4px; font-size:10px; color:#eee5d3; background:#25323d; }
+.effect { position:absolute; z-index:15; width:min(520px,45%); height:40%; top:12%; left:50%; translate:-50% 0; pointer-events:none; animation:arrive 220ms ease-out; }.effect>div { width:100%; height:100%; }.effect img { object-fit:contain!important; }
+.skip { position:absolute; z-index:20; right:24px; top:18px; border:1px solid #b29b7080!important; background:#182026b8!important; color:#eee5d3!important; font-size:12px!important; min-height:36px; }
+.loadError { position:absolute; z-index:9; top:0; margin:0; padding:6px 14px; background:#25323d; font-size:12px; color:#eee5d3; }
+@keyframes arrive { from { opacity:0; } to { opacity:1; } }
+/* Portrait phones preserve all three seats and fade the lower floor into the controls. */
+@media(max-aspect-ratio:1/1) { .world { width:100cqw; top:8cqh; translate:-50% 0; }.viewport { background:linear-gradient(#332f28,#272720 45%,#101517); }.viewport::after { content:''; position:absolute; z-index:8; inset:0; background:linear-gradient(transparent calc(8cqh + 49cqw),#272720 calc(8cqh + 56.28cqw),#101517 85%); pointer-events:none; }.effect { top:10%; width:64%; height:30%; }.skip { top:6px; right:10px; } }
+@media(prefers-reduced-motion:reduce) { .camera,.actor { transition:none!important; }.viewport .camera { transform:none!important; }.effect { animation:none; } }

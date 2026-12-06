@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { StanceView } from './CaseViews';
-import EntranceView from './EntranceView';
+import EntranceView, { CaseDossier } from './EntranceView';
 import CaseHubView from './CaseHubView';
 import CourtView from './CourtView';
 import InvestigationView from './InvestigationView';
@@ -15,12 +15,16 @@ import TopicIntakeView from './TopicIntakeView';
 import { useSession } from './use-session';
 import { LiveContext } from './live-context';
 import styles from './ui-skeleton.module.css';
+import courtLayout from './court-layout.module.css';
+import { ArchiveIcon } from './archive-ui/ArchiveIcon';
+import archive from './archive-ui/archive-ui.module.css';
 
 const OPENING_DURATION = 2600;
 
 export default function UISkeleton({mode}:{mode:string}) {
   const {state,dispatch,newCase,loaded,notice:saveNotice,setNotice:setSaveNotice,atEntrance,setAtEntrance,inIntake,live}=useSession(mode);
-  const [overlay,setOverlay]=useState<'menu'|'record'|null>(null);
+  const [overlay,setOverlay]=useState<'menu'|'record'|'case'|null>(null);
+  const [courtClosing,setCourtClosing]=useState(false);
   const [opening,setOpening]=useState(false);
   const [dossier,setDossier]=useState(false);
   const [guideDismissed,setGuideDismissed]=useState(false);
@@ -35,6 +39,7 @@ export default function UISkeleton({mode}:{mode:string}) {
   const visibleScreen = inIntake ? 'intake' : atGate ? 'entrance' : state.screen;
   useEffect(() => {
     main.current?.focus({ preventScroll: true });
+    setCourtClosing(false);
   }, [visibleScreen]);
 
   function confirmDossier() {
@@ -44,12 +49,18 @@ export default function UISkeleton({mode}:{mode:string}) {
     setOverlay(null);setAtEntrance(true);setDossier(false);
   }
   const props = { state, dispatch };
-  return <LiveContext.Provider value={live}><div className={styles.root} data-overlay={opening ? 'opening' : undefined}>
+  return <LiveContext.Provider value={live}><div className={`${styles.root} ${visibleScreen === 'court' ? courtLayout.shell + ' ' + archive.theme : ''}`} data-overlay={opening ? 'opening' : undefined}>
     <a className={styles.skipLink} href="#ui-main">跳到游戏内容</a>
-    <header className={styles.gameHud} inert={opening}>
+    <header className={`${styles.gameHud} ${visibleScreen === 'court' ? courtLayout.hud : ''}`} inert={opening}>
+      {visibleScreen === 'court' ? <>
+        <div className={courtLayout.hudLeft}><button className={styles.brand} onClick={() => setOverlay('case')} aria-label="查看案件详情"><span>异</span><b>知有异议</b></button><button className={courtLayout.caseTitle} onClick={() => setOverlay('case')}>案卷 {state.activeCase.number} · {state.activeCase.title} <span aria-hidden="true">⌄</span></button></div>
+        <span className={courtLayout.round} data-court-round>庭审 · 第 {state.round} 轮</span>
+        <nav className={styles.hudRight} aria-label="庭审流程"><button aria-label="← 返回大厅" onClick={() => dispatch({ type: 'navigate', screen: 'hub' })}><ArchiveIcon name="back"/><span>返回大厅</span></button><button onClick={() => setOverlay('record')}><ArchiveIcon name="book"/><span>庭审笔录</span></button><button onClick={() => setCourtClosing(true)}><ArchiveIcon name="gavel"/><span>申请结案</span></button><button onClick={() => setOverlay('menu')}><ArchiveIcon name="menu"/><span>菜单</span></button></nav>
+      </> : <>
       <button className={styles.brand} onClick={() => setOverlay('menu')} aria-label="知有异议，打开游戏菜单"><span>异</span><b>知有异议</b></button>
       <div className={styles.hudCase}><small>{atGate ? '思辨法庭' : `案卷 ${state.activeCase.number}`}</small>{!atGate && <span>{state.activeCase.title}</span>}</div>
       <div className={styles.hudRight}><PreviewTag>{mode}</PreviewTag>{!atGate && !inIntake && <button onClick={() => setOverlay('record')}>笔录</button>}<button onClick={() => setOverlay('menu')}>菜单</button></div>
+      </>}
     </header>
     {saveNotice && <div className={styles.saveNotice} role="status">{saveNotice}<button onClick={() => setSaveNotice('')} aria-label="关闭存档提示">×</button></div>}
     <main id="ui-main" ref={main} tabIndex={-1} className={styles.gameViewport} aria-label={screens.find(item => item.id === visibleScreen)?.title} aria-busy={!loaded}>
@@ -62,7 +73,7 @@ export default function UISkeleton({mode}:{mode:string}) {
           {visibleScreen==='intake' && <TopicIntakeView {...props}/>}
           {visibleScreen === 'hub' && <CaseHubView {...props} guideDismissed={guideDismissed} onDismissGuide={() => setGuideDismissed(true)} />}
           {visibleScreen === 'stance' && <StanceView {...props} />}
-          {visibleScreen === 'court' && <CourtView {...props} />}
+          {visibleScreen === 'court' && <CourtView {...props} closing={courtClosing} onCloseClosing={() => setCourtClosing(false)} />}
           {visibleScreen === 'investigation' && <InvestigationView {...props} />}
           {visibleScreen === 'evidence-room' && <EvidenceRoomView {...props} />}
           {visibleScreen === 'deepening' && <DeepeningView {...props} />}
@@ -70,6 +81,7 @@ export default function UISkeleton({mode}:{mode:string}) {
         </>}
       </div>
     </main>
+    {overlay === 'case' && <GameDialog title={state.activeCase.title} subtitle={`案卷 ${state.activeCase.number}`} onClose={() => setOverlay(null)} wide><dl className={courtLayout.caseFacts}><div><dt>我方立场</dt><dd>{state.deepenedQuestion ? live.game?.side : state.activeCase.positions.find(item => item.id === state.side)?.name ?? '未选择'}</dd></div><div><dt>庭审笔录</dt><dd>{state.messages.length} 次陈述</dd></div></dl><CaseDossier current={state.activeCase} />{state.deepenedQuestion && <p>当前深化问题 · {state.deepenedQuestion}</p>}</GameDialog>}
     {overlay === 'record' && <EvidenceBook {...props} onClose={() => setOverlay(null)} />}
     {overlay === 'menu' && <GameDialog title="游戏菜单" subtitle="知有异议" onClose={() => setOverlay(null)}>
       <p>发言、举证和观点变化会保存在本案笔录中。</p>

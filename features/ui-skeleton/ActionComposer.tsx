@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AssetSlot, GameDialog, PreviewTag, type ViewProps } from './components';
 import { evidenceAssets } from './assets';
 import { getSearchGuide, places } from './fixtures';
@@ -8,9 +8,9 @@ import {activeTargets,opponentTargets,applyMove,emptyMove} from '../../lib/game'
 import type {Reply} from '../../types';
 import styles from './ui-skeleton.module.css';
 
-type Props = ViewProps & { cue: '异议' | '追问' | null; onDismissCue: () => void; onReversal:(id:string)=>void };
+type Props = ViewProps & { evidenceOpen?: boolean; onReversal:(id:string)=>void };
 
-export default function ActionComposer({ state, dispatch, cue, onDismissCue,onReversal }: Props) {
+export default function ActionComposer({ state, dispatch, evidenceOpen = false,onReversal }: Props) {
   const {game,setGame,draft,setDraft}=useLive();
   const {run,busy,error}=useCourtRequest();
   const opponents=game?opponentTargets(game):[];
@@ -25,7 +25,7 @@ export default function ActionComposer({ state, dispatch, cue, onDismissCue,onRe
       if(reply.reversal)onReversal(String(game.lines.length));
     })
   }
-  const [showEvidence, setShowEvidence] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(evidenceOpen);
   const [reading, setReading] = useState<string | null>(state.selectedEvidenceId);
   const evidence = state.evidenceCards.find(item => item.id === state.selectedEvidenceId);
   const collected = state.evidenceCards.filter(item => state.collectedIds.includes(item.id));
@@ -33,15 +33,9 @@ export default function ActionComposer({ state, dispatch, cue, onDismissCue,onRe
   const guide = getSearchGuide(target?{...state,target}:state);
   const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
   const investigate = () => dispatch({ type: 'pause-to-investigate', goal: guide.goal, keywords: guide.keywords.join(' '), place: guide.place });
-  useEffect(() => {
-    if (!cue) return;
-    const timer = window.setTimeout(onDismissCue, 860);
-    return () => window.clearTimeout(timer);
-  }, [cue, onDismissCue]);
-  return <GameDialog title={`${state.action}陈述`} subtitle="我的行动" onClose={() => { onDismissCue(); dispatch({ type: 'close-compose' }); }}>
-    {cue && <div className={styles.impact} aria-hidden="true"><AssetSlot name={cue === '异议' ? 'objectionEffect' : 'pressEffect'} /><span>{cue === '异议' ? '提出异议' : '追问论点'}</span></div>}
+  return <GameDialog title={`${state.action}陈述`} subtitle="我的行动" onClose={() => dispatch({ type: 'close-compose' })}>
     <p className={styles.composerTarget}><small>当前目标论点</small><select disabled={busy} style={{maxWidth:'100%'}} aria-label="目标论点" value={target?.id??''} onChange={e=>setDraft({...draft,target:e.target.value})}>{targets.map(c=><option key={c.id} value={c.id}>{c.owner==='user'?'我方':'对方'} · {c.text}</option>)}</select></p>
-    <form onSubmit={event => { event.preventDefault(); onDismissCue(); submit(); }}>
+    <form onSubmit={event => { event.preventDefault(); submit(); }}>
       <label className={styles.fieldLabel} htmlFor="ui-draft">{state.action === '追问' ? '你想进一步厘清什么？' : state.action === '异议' ? '哪一步推理需要重新检查？' : '写下你的理由'}</label>
       <textarea id="ui-draft" disabled={busy} rows={3} value={state.draft} onChange={event => dispatch({ type: 'draft', value: event.target.value })} placeholder="可以只写理由，也可以说明所附材料与论点的关系。" />
       <section className={styles.attachmentTray} aria-label="行动内的可选证据">

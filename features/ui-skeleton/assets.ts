@@ -21,7 +21,7 @@ export const skeletonAssets = {
   hubCourt: asset('foreground', '法庭入口覆盖图', null),
   hubEvidenceRoom: asset('foreground', '证物室入口覆盖图', null),
   courtNotebook: asset('paper', '本案手记', null),
-  courtroom: background('courtroom', '法庭主背景'),
+  courtroom: asset('scene', 'V3 无桌法庭底图', '/assets/court-v3/background.webp'),
   courtroomForeground: asset('foreground', '法庭前景', null),
   investigationHall: background('investigation-hall', '调查资料板'),
   archive: background('archive', '研究档案馆'),

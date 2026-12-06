@@ -1,0 +1,16 @@
+{
+  "family": "Noto Serif SC",
+  "cssFamily": "Archive Serif SC",
+  "license": "SIL Open Font License 1.1",
+  "source": "https://github.com/google/fonts/tree/main/ofl/notoserifsc",
+  "sourceFont": "https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC[wght].ttf",
+  "sourceSHA256": "050080d9255a86808f2945bffac582b31ef32bc36411ce29563b4961670c66f9",
+  "woff2SHA256": "34cd1e5b6a0931b540ef505b3c6fbcc2ffa3227209173325d8c44dc4074e06d1",
+  "bytes": 11032352,
+  "glyphCoverage": 30928,
+  "conversion": "Full variable font; no subsetting, redrawing or glyph modification",
+  "weightAxis": [
+    200.0,
+    900.0
+  ]
+}
