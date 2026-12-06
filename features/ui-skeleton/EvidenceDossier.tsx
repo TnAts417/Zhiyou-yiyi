@@ -59,8 +59,8 @@ function DossierDetail({ state, dispatch, card }: ViewProps & { card: UIEvidence
   </>;
 }
 
-export default function EvidenceDossier({ state, dispatch, area, title, closing, onClose }: ViewProps & {
-  area: RoomTab; title: string; closing: boolean; onClose: () => void;
+export default function EvidenceDossier({ state, dispatch, area, selectedId, title, closing, onClose }: ViewProps & {
+  area: RoomTab; selectedId: string | null; title: string; closing: boolean; onClose: () => void;
 }) {
   const [recordId, setRecordId] = useState(state.room.recordId);
   const [cardId, setCardId] = useState<string | null>(null);
@@ -71,7 +71,7 @@ export default function EvidenceDossier({ state, dispatch, area, title, closing,
   const record = records.find(item => item.id === recordId) ?? records.at(-1);
   const ids = area === 'history' ? record?.evidenceIds ?? []
     : area === 'collected' ? state.collectedIds
-      : state.selectedEvidenceId ? [state.selectedEvidenceId] : [];
+      : selectedId ? [selectedId] : [];
   const inventory = new Map(state.evidenceCards.map(card => [card.id, card]));
   const cards = ids.map(id => inventory.get(id)).filter(card => card !== undefined);
   const card = cards.find(item => item.id === cardId);
@@ -121,7 +121,7 @@ export default function EvidenceDossier({ state, dispatch, area, title, closing,
           <button type="button" aria-pressed={item.id === card?.id} onClick={() => setCardId(item.id)}>
             <img src={dossierArt} alt="" width="1536" height="1024" draggable={false} />
             <span className={styles.cardText}>
-              <small>{state.selectedEvidenceId === item.id ? '本次已选' : state.collectedIds.includes(item.id) ? '已收集' : '未收录'}</small>
+              <small>{selectedId === item.id ? '本次已选' : state.collectedIds.includes(item.id) ? '已收集' : '未收录'}</small>
               <strong>{item.title}</strong>
             </span>
           </button>

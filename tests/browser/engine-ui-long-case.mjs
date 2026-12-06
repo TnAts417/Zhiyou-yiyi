@@ -51,7 +51,13 @@ try {
       await click(/^附加证物/);
       await page.getByLabel('选择已收录的证物').selectOption(card.id);
       assert.equal(await page.locator('#ui-draft').inputValue(),text);
-      assert.ok(await page.locator('#ui-draft').isVisible());
+      await click('保存并返回大厅');
+      await page.locator('[data-door="evidence-room"]').click();
+      await page.getByRole('button',{name:/本次选证，1 份已选/}).waitFor();
+      assert.match(await page.locator('[data-area="selected"] label').innerText(),/固定答疑记录/);
+      await page.locator('[data-hall-return-badge]').click();
+      await page.locator('[data-door="court"]').click();
+      assert.equal(await page.locator('#ui-draft').inputValue(),text);
     }
     await click(new RegExp('^提交'+action));
     await page.waitForFunction(t=>JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.lines.some(l=>l.text===t),text);

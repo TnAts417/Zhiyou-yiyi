@@ -32,12 +32,12 @@ function drawerReducer(state: Drawers, action: DrawerAction): Drawers {
   return { ...state, current: state.current ?? target, target };
 }
 
-function EvidenceAreaLabel({ area, count, hint }: { area: Area; count: number; hint: string }) {
+function EvidenceAreaLabel({ area, count, hint, evidenceTitle }: { area: Area; count: number; hint: string; evidenceTitle?: string }) {
   const { title, note, unit } = areas[area];
   return <label htmlFor={`evidence-room-${area}`} className={styles.plaque}>
     <strong>{title}</strong>
     <span className={styles.count}>{String(count).padStart(2, '0')} {unit}</span>
-    <small>{note}</small>
+    <small>{evidenceTitle ?? note}</small>
     <span className={styles.hint} aria-hidden="true">{hint}</span>
   </label>;
 }
@@ -66,8 +66,8 @@ function PageTurnLayer({ turning, folding }: { turning: boolean; folding: boolea
   </span>;
 }
 
-function EvidenceLedger({ count, open, closing, ready, onClick, onReady }: {
-  count: number; open: boolean; closing: boolean; ready: boolean; onClick: () => void; onReady: () => void;
+function EvidenceLedger({ evidenceTitle, open, closing, ready, onClick, onReady }: {
+  evidenceTitle?: string; open: boolean; closing: boolean; ready: boolean; onClick: () => void; onReady: () => void;
 }) {
   const book = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -79,6 +79,7 @@ function EvidenceLedger({ count, open, closing, ready, onClick, onReady }: {
     return () => { live = false; };
   }, [open, ready, onReady]);
 
+  const count = evidenceTitle ? 1 : 0;
   const hint = open ? '合上证物簿' : '翻开证物簿';
   return <div className={styles.area} data-area="selected">
     <button ref={book} id="evidence-room-selected" className={styles.book} type="button"
@@ -89,13 +90,15 @@ function EvidenceLedger({ count, open, closing, ready, onClick, onReady }: {
         <PageTurnLayer turning={open && !ready} folding={closing && ready} />
       </span>
     </button>
-    <EvidenceAreaLabel area="selected" count={count} hint={hint} />
+    <EvidenceAreaLabel area="selected" count={count} hint={hint} evidenceTitle={evidenceTitle} />
   </div>;
 }
 
 export default function EvidenceRoomView({ state, dispatch, onReturn, playSound }: ViewProps & { onReturn: () => void; playSound: PlaySound }) {
   const [drawers, change] = useReducer(drawerReducer, { current: null, target: null, ledgerReady: false });
   const { current, target, ledgerReady } = drawers;
+  const selectedId = state.roomMode === 'select' ? state.roomCandidateId : state.selectedEvidenceId;
+  const selectedCard = state.evidenceCards.find(card => card.id === selectedId);
   const room = useRef<HTMLElement>(null);
   const ledgerSettled = useCallback(() => change({ type: 'ledger-ready' }), []);
   const closing = current !== null && current !== target;
@@ -149,12 +152,12 @@ export default function EvidenceRoomView({ state, dispatch, onReturn, playSound 
         <button type="button" onClick={()=>dispatch({type:'confirm-room'})}>确认选证，返回大厅</button></div>}
       <HallReturnBadge className={styles.hallReturn} onReturn={onReturn} />
       {cabinet('collected', state.collectedIds.length)}
-      <EvidenceLedger count={state.selectedEvidenceId ? 1 : 0} open={current === 'selected' && !closing}
+      <EvidenceLedger evidenceTitle={selectedCard?.title} open={current === 'selected' && !closing}
         closing={current === 'selected' && closing} ready={ledgerReady}
         onClick={() => toggle('selected')} onReady={ledgerSettled} />
       {cabinet('history', state.searchHistory.length)}
     </div>
     {current && (current !== 'selected' || ledgerReady) && <EvidenceDossier key={current} state={state} dispatch={dispatch}
-      area={current} title={areas[current].title} closing={closing} onClose={closeDossier} />}
+      area={current} selectedId={selectedId ?? null} title={areas[current].title} closing={closing} onClose={closeDossier} />}
   </section>;
 }
