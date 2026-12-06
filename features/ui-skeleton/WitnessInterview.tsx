@@ -26,6 +26,39 @@ function openingQuestions(witness:SourceCard){
   return ['这段经历是从什么情况开始的？','文中哪些条件影响了你的选择？']
 }
 
+function TestimonyActions({turn,witness,busy,closed,onCollect,isCollected}:Pick<Props,'witness'|'busy'|'closed'|'onCollect'|'isCollected'>&{turn:InquiryTurn}){
+  const [selection,setSelection]=useState('')
+  const quotes=turn.basis==='source'||turn.basis==='mixed'
+    ? [...new Set(turn.quotes.filter(ref=>ref.sourceId===witness.id).map(ref=>ref.quote))]
+    : []
+  if(!quotes.length)return null
+  const available=quotes.filter(quote=>!isCollected(quote))
+  const preview=available.includes(selection)
+  const collected=available.length<quotes.length
+  return <div className={styles.testimonyActions}>
+    <div className={styles.testimonyControls}>
+      {!!available.length&&!closed&&<button type="button" className={styles.textButton} disabled={!!busy} aria-expanded={preview}
+        onClick={()=>setSelection(preview?'':available[0])}>收录为证言</button>}
+      {collected&&<small role="status">已收录</small>}
+      <details><summary>查看依据</summary>{quotes.map(quote=><blockquote key={quote}>{quote}</blockquote>)}</details>
+    </div>
+    {preview&&<section className={styles.testimonyPreview} aria-label="证言预览">
+      <strong>证言要点 · 原文节选</strong>
+      {available.length>1
+        ? <fieldset><legend>选择要收录的片段</legend>{available.map(quote=><label key={quote}>
+          <input type="radio" checked={selection===quote} disabled={!!busy} onChange={()=>setSelection(quote)}/><span>{quote}</span>
+        </label>)}</fieldset>
+        : <blockquote>{selection}</blockquote>}
+      <p><small>来源 · {witness.author?'知乎 · '+witness.author:'知乎'} · {witness.readScope??'仅搜索摘要'}</small></p>
+      {witness.url&&<a href={witness.url} target="_blank" rel="noreferrer">查看原文 · {witness.title} ↗</a>}
+      <div>
+        <button type="button" className={styles.textButton} disabled={!!busy} onClick={()=>setSelection('')}>取消</button>
+        <button type="button" className={styles.primary} disabled={!!busy||closed} onClick={()=>onCollect(selection)}>确认收录</button>
+      </div>
+    </section>}
+  </div>
+}
+
 export default function WitnessInterview({witness,turns,draft,busy,error,closed,onBack,onDraft,onSend,onCollect,isCollected}:Props){
   const modal=useRef<HTMLDialogElement>(null)
   const timeline=useRef<HTMLDivElement>(null)
@@ -82,11 +115,8 @@ export default function WitnessInterview({witness,turns,draft,busy,error,closed,
           <span className={styles.interviewAvatar}><Emblem/></span>
           <div className={styles.interviewBubble}>
             <p>{turn.answer}</p>
-            {turn.basis==='inference'&&<small>角色推演</small>}
-            {turn.quotes.map(({quote,sourceId},i)=><details key={i}><summary>查看依据</summary><blockquote>{quote}</blockquote>
-              {sourceId===witness.id&&turn.basis==='source'&&<button type="button" className={styles.textButton}
-                disabled={isCollected(quote)||!!busy||closed} onClick={()=>onCollect(quote)}>{isCollected(quote)?'已收录':'收录这段证言'}</button>}
-            </details>)}
+            {(turn.basis==='inference'||turn.basis==='mixed')&&<small>含角色推演</small>}
+            <TestimonyActions turn={turn} witness={witness} busy={busy} closed={closed} onCollect={onCollect} isCollected={isCollected}/>
           </div>
         </div>
       </div>)}

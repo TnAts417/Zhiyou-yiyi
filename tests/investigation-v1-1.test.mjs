@@ -124,3 +124,20 @@ test('开启访谈只读取签名案例的对应正文，取不到时沿用摘�
   mock.mock.mockImplementation(async()=>new Response(null,{status:403}))
   assert.deepEqual((await handleInvestigation(input)).source,original)
 })
+
+test('证人混合回复保留可核验原话，角色推演不能写入证言卡',async()=>{
+  const grounded='我在项目中练习了数据分析。'
+  const imagined='如果重来，我可能先去实习。'
+  const input={...base,operation:'reply',place:'witness',sources:[first],question:'之前做过什么，如果重来呢？'}
+  const reply=await handleInvestigation(input,undefined,{model:async()=>({
+    answer:grounded+imagined,basis:'mixed',
+    quotes:[{sourceId:first.id,quote:grounded},{sourceId:first.id,quote:imagined}]
+  })})
+  assert.equal(reply.basis,'mixed')
+  assert.equal(reply.answer,grounded+imagined)
+  assert.deepEqual(reply.quotes,[{sourceId:first.id,quote:grounded}])
+  const {card}=await handleInvestigation({...input,operation:'testimony',quote:reply.quotes[0].quote})
+  assert.equal(card.summary,grounded)
+  assert.ok(verifySource(card))
+  await assert.rejects(handleInvestigation({...input,operation:'testimony',quote:imagined}),/来源/)
+})

@@ -85,9 +85,16 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
       throw new ModelError('output','investigation_reply')
     }
     const answer=parsed.data
-    if(place==='witness'&&answer.basis!=='source')return {...answer,quotes:[]}
+    if(place==='witness'){
+      if(answer.basis==='inference'||answer.basis==='unknown')return {...answer,quotes:[]}
+      const quotes=answer.quotes.filter(ref=>support(signed,ref))
+      if(quotes.length)return {...answer,quotes}
+      if(answer.basis==='mixed')return {...answer,basis:'inference' as const,quotes:[]}
+      return {answer:'这点我当时没细说。',basis:'unknown' as const,quotes:[]}
+    }
+    if(answer.basis==='mixed')throw new ModelError('output','investigation_reply')
     if(answer.basis==='unknown'||!answer.quotes.length||answer.quotes.some(ref=>!support(signed,ref)))
-      return {answer:place==='witness'?'这点我当时没细说。':'现有材料没有说明这一点。',basis:'unknown' as const,quotes:[]}
+      return {answer:'现有材料没有说明这一点。',basis:'unknown' as const,quotes:[]}
     return answer
   }
   if(!sources.length)return {...result,status:'empty' as const,reason:'暂未找到相关材料，可以调整关键词。'}

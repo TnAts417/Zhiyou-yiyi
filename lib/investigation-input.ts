@@ -7,7 +7,7 @@ const text=z.string().max(6000).default('')
 const profile=z.object({claim:short,premise:short,scope:short})
 export const investigationQuoteSchema=z.object({sourceId:z.string(),quote:z.string().trim().min(1).max(1600)})
 export const investigationReplySchema=z.object({
-  answer:short,basis:z.enum(['source','inference','unknown']),quotes:z.array(investigationQuoteSchema).max(2).nullish().transform(quotes=>quotes??[])
+  answer:short,basis:z.enum(['source','mixed','inference','unknown']),quotes:z.array(investigationQuoteSchema).max(2).nullish().transform(quotes=>quotes??[])
 })
 export const investigationRequest=z.object({
   operation:z.enum(['suggest','search','analyze','openWitness','reply','testimony']),
