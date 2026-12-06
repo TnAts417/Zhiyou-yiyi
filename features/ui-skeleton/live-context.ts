@@ -10,6 +10,10 @@ export type Prepared = Extract<IntakeResult,{status:'ready'}>
 type Setter<T> = Dispatch<SetStateAction<T>>
 export interface LiveSession {
   mode:string
+  conflict:boolean
+  resumeLatest:()=>void
+  requestSignal:()=>AbortSignal
+  requestIsCurrent:()=>boolean
   game:Game|null
   setGame:Setter<Game|null>
   draft:Move

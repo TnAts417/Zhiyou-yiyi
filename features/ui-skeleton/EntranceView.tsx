@@ -92,7 +92,7 @@ export default function EntranceView({ opening, dossier, restoredCase, onIntake,
       <p className={entrance.gateFoot}>案件受理 <span>·</span> 调查与庭审</p>
     </div>
     {dossier && !opening && <GameDialog title={mvpCase.title} subtitle="思辨法庭 / 案件 02" className={entrance.dossierDialog} wide onClose={onCloseDossier} footer={<div className={entrance.dossierFooter}>
-        <span>{restoredCase ? '进入本案将开始新场次并替换本地存档。' : '进入大厅后，可由法庭入口选择探索立场。'}</span>
+        <span>{restoredCase ? '进入本案将开始新场次。' : '进入大厅后，可由法庭入口选择探索立场。'}</span>
         <button className={styles.primary} onClick={onConfirm}>进入本案 <span aria-hidden="true">→</span></button>
       </div>}>
       <CaseDossier current={mvpCase} />

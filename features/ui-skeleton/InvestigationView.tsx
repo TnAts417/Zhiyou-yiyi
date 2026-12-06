@@ -24,7 +24,7 @@ async function request(body:unknown,signal:AbortSignal,operation?:string,attempt
 }
 
 export default function InvestigationView({state,dispatch}:ViewProps){
-  const {game,draft,prepared,setHistory,collectCard,preCards,investigationWorkspace,setInvestigationWorkspace}=useLive()
+  const {game,draft,prepared,setHistory,collectCard,preCards,investigationWorkspace,setInvestigationWorkspace,requestSignal,requestIsCurrent,conflict}=useLive()
   const {place,dialog}=state.research
   const currentPlace=places.find(item=>item.id===place)!
   const selected=game?.claims.find(claim=>claim.id===draft.target&&claim.topic===game.topic&&claim.status==='有效')
@@ -62,12 +62,13 @@ export default function InvestigationView({state,dispatch}:ViewProps){
     pending.current?.abort();pending.current=null;setBusy('');show(next)
   }
   async function run(label:string,work:(signal:AbortSignal)=>Promise<void>){
-    if(pending.current||state.closed)return
+    if(pending.current||state.closed||conflict||!requestIsCurrent())return
     const controller=new AbortController();pending.current=controller;setBusy(label);patch({error:''})
+    const scope=requestSignal()
     try{
-      await work(AbortSignal.any([controller.signal,AbortSignal.timeout(45000)]))
+      await work(AbortSignal.any([controller.signal,scope,AbortSignal.timeout(45000)]))
     }catch(error){
-      if(!controller.signal.aborted)patch({error:error instanceof Error?error.message:'调查未完成，请重试。'})
+      if(!controller.signal.aborted&&!scope.aborted)patch({error:error instanceof Error?error.message:'调查未完成，请重试。'})
     }finally{
       if(pending.current===controller){pending.current=null;setBusy('')}
     }

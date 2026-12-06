@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useEffectEvent,useRef,useState} from 'react'
 import type {Card,Game} from '../../types'
 import {begin,emptyMove,activeTargets,opponentTargets,type Move} from '../../lib/game'
 import type {SearchHistory,SearchWorkspace} from '../../lib/search-history'
@@ -8,7 +8,7 @@ import {dossierCase,displayCase} from './live-case'
 import {projectCourt} from './live-court'
 import {projectEvidence,resolveCard} from './live-evidence'
 import type {InvestigationWorkspace} from './investigation-workspace'
-import {freshView,readSession,writeSession,writeSessionDraft} from './session-storage'
+import {activateSession,currentSession,freshView,readSession,rememberSession,sessionKey,sessionRevision,writeSession,writeSessionDraft,writeSessionScreen} from './session-storage'
 
 export function useSession(mode:string){
   const [view,setView]=useState(freshView)
@@ -18,28 +18,98 @@ export function useSession(mode:string){
   const [investigationWorkspace,setInvestigationWorkspace]=useState<InvestigationWorkspace>({})
   const [final,setFinal]=useState(''),[loaded,setLoaded]=useState(false),[notice,setNotice]=useState('')
   const [atEntrance,setAtEntrance]=useState(false),[inIntake,setInIntake]=useState(false)
+  const [conflict,setConflict]=useState(false)
+  const [sessionId,setSessionId]=useState('legacy')
+  const cursor=useRef({id:'legacy',revision:0})
+  const scene=useRef<AbortController|null>(null)
+  const skipWrite=useRef(false)
+
+  function leaveScene(){scene.current?.abort();scene.current=null}
+  function requestSignal(){
+    scene.current??=new AbortController()
+    return scene.current.signal
+  }
+  function markConflict(){
+    leaveScene()
+    setConflict(true)
+    setNotice('另一标签页已更新本案。')
+  }
+  function requestIsCurrent(){
+    const {id,revision}=cursor.current
+    try{return sessionRevision(localStorage,id)===revision}
+    catch{return true}
+  }
+
+  function restore(save:NonNullable<ReturnType<typeof readSession>>,move=save.draft){
+    cursor.current={id:save.id,revision:save.revision}
+    setSessionId(save.id)
+    skipWrite.current=true
+    setView(save.view);setGame(save.game);setPrepared(save.prepared);setPreCards(save.preCards)
+    setDraft(move);setFinal(save.final);setHistory(save.history);setWorkspace(save.workspace)
+    setInvestigationWorkspace(save.investigationWorkspace);setAtEntrance(save.atEntrance);setInIntake(save.inIntake)
+  }
+
+  function resumeLatest(){
+    try{
+      const save=readSession(localStorage,cursor.current.id)
+      if(!save)return
+      leaveScene()
+      const reopen=!!(view.composing&&draft.text.trim()&&save.game&&['court','investigation'].includes(save.game.phase))
+      const cards=save.game?.cards??save.preCards
+      const ownDraft={...draft,cardIds:draft.cardIds.filter(id=>cards.some(card=>card.id===id))}
+      restore(reopen?{...save,game:save.game?{...save.game,phase:'court'}:null,view:{...save.view,screen:'court',composing:true},atEntrance:false}:save,ownDraft)
+      setConflict(false);setNotice('')
+    }catch{setNotice('无法读取最新进度。')}
+  }
+
   useEffect(()=>{
     try{
-      const save=readSession(localStorage)
-      if(save){
-        setView(save.view);setGame(save.game);setPrepared(save.prepared);setPreCards(save.preCards)
-        setDraft(save.draft);setFinal(save.final);setHistory(save.history);setWorkspace(save.workspace)
-        setInvestigationWorkspace(save.investigationWorkspace);setAtEntrance(save.atEntrance);setInIntake(save.inIntake)
-      }
+      const id=currentSession(localStorage,sessionStorage)
+      cursor.current={id,revision:0}
+      setSessionId(id)
+      rememberSession(sessionStorage,id)
+      const save=readSession(localStorage,id,sessionStorage)
+      if(save)restore(save)
     }catch{setNotice('无法读取上一次探索，可以从大门开始新案。')}
     setLoaded(true)
+    function onStorage(event:StorageEvent){
+      if(event.key===sessionKey(cursor.current.id)&&!requestIsCurrent())markConflict()
+    }
+    window.addEventListener('storage',onStorage)
+    return ()=>window.removeEventListener('storage',onStorage)
   },[])
   const hasSave=!!(game||view.hasSession||view.screen!=='entrance'||view.intake.topic)
+  const snapshot=useEffectEvent(()=>({game,final,searchHistory:history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake}))
+  useEffect(()=>{
+    if(!loaded||!hasSave||conflict)return
+    if(skipWrite.current){skipWrite.current=false;return}
+    const owner=cursor.current
+    const {id}=owner
+    const save=snapshot()
+    const persist=()=>{
+      if(cursor.current!==owner)return
+      try{
+        const revision=cursor.current.revision
+        if(!writeSession(localStorage,save,id,revision)){markConflict();return}
+        cursor.current.revision=revision+1
+      }catch{setNotice('本机无法保存，当前进度保留在页面中。')}
+    }
+    if(navigator.locks)void navigator.locks.request(sessionKey(id),persist)
+    else persist()
+  },[loaded,hasSave,conflict,sessionId,game,final,history,workspace,investigationWorkspace,prepared,preCards])
   useEffect(()=>{
     if(!loaded||!hasSave)return
-    try{writeSession(localStorage,{game,final,searchHistory:history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake})}
+    try{writeSessionScreen(sessionStorage,{view,atEntrance,inIntake},cursor.current.id)}
     catch{setNotice('本机无法保存，当前进度保留在页面中。')}
-  },[loaded,hasSave,game,final,history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake])
+  },[loaded,hasSave,sessionId,view,atEntrance,inIntake])
   useEffect(()=>{
     if(!loaded||!hasSave)return
-    try{writeSessionDraft(localStorage,draft)}
-    catch{setNotice('本机无法保存，当前进度保留在页面中。')}
-  },[loaded,hasSave,draft])
+    const {id,revision}=cursor.current
+    try{
+      writeSessionDraft(sessionStorage,draft,id)
+      if(!conflict&&sessionRevision(localStorage,id)===revision)writeSessionDraft(localStorage,draft,id)
+    }catch{setNotice('本机无法保存，当前进度保留在页面中。')}
+  },[loaded,hasSave,sessionId,draft,conflict])
   const cards=game?.cards??preCards
   const definition=game?.case??prepared?.definition
   const base:SkeletonState={...initialState,...view,activeCase:definition?displayCase(definition,game?.discussion?.personal??prepared?.discussion.personal??''):mvpCase,
@@ -48,18 +118,26 @@ export function useSession(mode:string){
   const persistedTarget=game?.claims.find(c=>c.id===draft.target && c.topic===game.topic && c.status==='有效')
   const state:SkeletonState=game?{...base,...projectCourt(game,base),...(persistedTarget?{target:persistedTarget}:{}),side:game.side==='正方'?'pro':'con',initialThought:game.initial,courtHasOpened:true,closed:game.phase==='verdict',deepeningStance:game.side}:base
   function go(screen:Screen){
+    if(screen!==view.screen)leaveScene()
     if(inIntake && screen==='entrance'){setInIntake(false);setAtEntrance(true);return}
     setAtEntrance(false)
     setView(v=>({...v,hasSession:v.hasSession||screen==='hub',screen,
       roomFrom:screen==='evidence-room'&&v.screen!=='evidence-room'?v.screen:v.roomFrom,
       seenEvidenceIds:screen==='court'?cards.map(c=>c.id):v.seenEvidenceIds}))
-    if(screen==='court'||screen==='investigation')setGame(g=>g&&['court','investigation'].includes(g.phase)?{...g,phase:screen}:g)
+    if(screen==='court'||screen==='investigation')setGame(g=>g&&g.phase!==screen&&['court','investigation'].includes(g.phase)?{...g,phase:screen}:g)
   }
   function confirmIntake(result:Prepared,searches:SearchHistory|undefined){
     newCase('hub');setPrepared(result);setHistory(searches)
   }
   function newCase(screen:Screen){
+    leaveScene()
     if(screen==='intake'){setAtEntrance(false);setInIntake(true);return}
+    const id=crypto.randomUUID()
+    cursor.current={id,revision:0}
+    setSessionId(id)
+    skipWrite.current=false
+    setConflict(false);setNotice('')
+    try{activateSession(localStorage,sessionStorage,id)}catch{setNotice('本机无法保存，当前进度保留在页面中。')}
     setInIntake(false)
     setGame(null);setPrepared(null);setPreCards([]);setHistory(undefined);setWorkspace(undefined);setInvestigationWorkspace({});setFinal('');setDraft(emptyMove)
     setAtEntrance(false);setView({...freshView,screen,hasSession:screen==='hub'})
@@ -130,6 +208,6 @@ export function useSession(mode:string){
       }
     }
   }
-  return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,atEntrance,setAtEntrance,inIntake,
-    live:{mode,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,investigationWorkspace,setInvestigationWorkspace,collectCard,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
+  return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,conflict,resumeLatest,leaveScene,atEntrance,setAtEntrance,inIntake,
+    live:{mode,game,setGame,draft,conflict,resumeLatest,requestSignal,requestIsCurrent,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,investigationWorkspace,setInvestigationWorkspace,collectCard,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
 }

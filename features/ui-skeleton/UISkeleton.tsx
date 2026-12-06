@@ -26,7 +26,7 @@ import entrance from './entrance.module.css';
 const OPENING_DURATION = 2600;
 
 export default function UISkeleton({mode}:{mode:string}) {
-  const {state,dispatch,newCase,loaded,notice:saveNotice,setNotice:setSaveNotice,atEntrance,setAtEntrance,inIntake,live}=useSession(mode);
+  const {state,dispatch,newCase,loaded,notice:saveNotice,setNotice:setSaveNotice,conflict,resumeLatest,leaveScene,atEntrance,setAtEntrance,inIntake,live}=useSession(mode);
   const [overlay,setOverlay]=useState<'menu'|'record'|'case'|null>(null);
   const [courtClosing,setCourtClosing]=useState(false);
   const [opening,setOpening]=useState(false);
@@ -67,6 +67,7 @@ export default function UISkeleton({mode}:{mode:string}) {
     setDossier(false);setGuideDismissed(false);newCase('hub');
   }
   function returnToEntrance(){
+    leaveScene();
     entering.current = false;
     setOverlay(null);setAtEntrance(true);setDossier(false);
   }
@@ -93,7 +94,7 @@ export default function UISkeleton({mode}:{mode:string}) {
       </>}
     </header>
     {atGate && !opening && !dossier && !overlay && <div className={entrance.soundControls}>{soundControls}</div>}
-    {saveNotice && <div className={styles.saveNotice} role="status">{saveNotice}<button onClick={() => setSaveNotice('')} aria-label="关闭存档提示">×</button></div>}
+    {(saveNotice||conflict) && (visibleScreen!=='court'||!state.composing) && <div className={styles.saveNotice} role="status">{conflict?'另一标签页已更新本案。':saveNotice}{conflict?<button onClick={resumeLatest}>回到最新进度</button>:<button onClick={() => setSaveNotice('')} aria-label="关闭存档提示">×</button>}</div>}
     <main id="ui-main" ref={main} tabIndex={-1} className={styles.gameViewport} aria-label={screens.find(item => item.id === visibleScreen)?.title} aria-busy={!loaded}>
       <div key={visibleScreen} className={styles.screenTransition}>
         {!loaded ? <div className={styles.bootStatus} role="status">正在读取本地案卷…</div> : <>
@@ -121,7 +122,7 @@ export default function UISkeleton({mode}:{mode:string}) {
         <button className={styles.primary} onClick={() => setOverlay(null)}>继续探索 →</button>
         {!atGate && !inIntake && <button className={styles.secondary} onClick={returnToEntrance}>保存并返回大门</button>}
       </div>
-      <p className={styles.menuNote}>进度保存在当前浏览器。开始新案会替换本场存档。点击对白可显示全文，按 Esc 可关闭窗口。</p>
+      <p className={styles.menuNote}>进度保存在当前浏览器。在当前标签页继续时，会回到你在这里打开的案件。点击对白可显示全文，按 Esc 可关闭窗口。</p>
     </GameDialog>}
   </div></LiveContext.Provider>;
 }

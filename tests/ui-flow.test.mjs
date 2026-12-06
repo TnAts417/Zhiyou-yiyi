@@ -108,3 +108,27 @@ test('session storage restores a legacy draft, then saves edits independently fr
   assert.equal(restored.draft.text,'新的说明')
   assert.deepEqual(restored.draft.cardIds,['next'])
 })
+
+test('a stale tab cannot replace case progress and can recover its draft separately', async()=>{
+  const {freshView,readSession,writeSession,writeSessionDraft,currentSession,activateSession,rememberSession}=await import('../features/ui-skeleton/session-storage.ts')
+  const {begin}=await import('../lib/game.ts')
+  const memory=()=>{const values=new Map();return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)}}
+  const storage=memory(), tabA=memory(), tabB=memory()
+  const save={game:begin('正方',''),view:{...freshView,screen:'court'},prepared:null,preCards:[],investigationWorkspace:{},final:'',atEntrance:false,inIntake:false}
+  activateSession(storage,tabA,'case-a')
+  rememberSession(tabB,'case-a')
+  assert.equal(writeSession(storage,save,'case-a'),true)
+  const a=readSession(storage,'case-a',tabA), b=readSession(storage,'case-a',tabB)
+  const line={speaker:'user',text:'A 已提交',topic:save.game.topic,round:1}
+  assert.equal(writeSession(storage,{...save,game:{...save.game,lines:[...save.game.lines,line]}},a.id,a.revision),true)
+  assert.equal(writeSession(storage,save,b.id,b.revision),false)
+  writeSessionDraft(tabB,{action:'回应',text:'B 未提交',target:'initial',cardIds:['attachment']},b.id)
+  assert.equal(readSession(storage,b.id,tabB).game.lines.at(-1).text,'A 已提交')
+  assert.equal(readSession(storage,b.id,tabB).draft.text,'B 未提交')
+  activateSession(storage,tabA,'case-new')
+  assert.equal(writeSession(storage,save,'case-new'),true)
+  assert.equal(currentSession(storage,tabA),'case-new')
+  assert.equal(currentSession(storage,tabB),'case-a')
+  assert.equal(readSession(storage,'case-new',tabA).draft.text,'')
+  assert.equal(readSession(storage,'case-a',tabB).draft.cardIds[0],'attachment')
+})

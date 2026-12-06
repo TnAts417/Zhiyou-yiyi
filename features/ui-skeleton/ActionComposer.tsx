@@ -12,13 +12,13 @@ import styles from './ui-skeleton.module.css';
 type Props = ViewProps & { evidenceOpen?: boolean; onReversal:(id:string)=>void };
 
 export default function ActionComposer({ state, dispatch, evidenceOpen = false,onReversal }: Props) {
-  const {game,setGame,draft,setDraft}=useLive();
+  const {game,setGame,draft,setDraft,conflict,resumeLatest}=useLive();
   const {run,busy,error}=useCourtRequest();
   const opponents=game?opponentTargets(game):[];
   const targets=game&&state.action==='回应'?[...opponents,...activeTargets(game).filter(c=>c.owner==='user')]:opponents;
-  const target=targets.find(c=>c.id===draft.target)??targets[0];
+  const target=targets.find(c=>c.id===draft.target)??(!draft.target?targets[0]:undefined);
   function submit(){
-    if(!game||!draft.text.trim())return;
+    if(!game||conflict||!draft.text.trim()||(draft.target&&!target))return;
     const move={...draft,action:state.action,target:target?.id??'',text:draft.text.trim()};
     void run<Reply>('debate',debateRequest({game,...move}),reply=>{
       setGame(applyMove(game,move,reply));setDraft(emptyMove);
@@ -35,7 +35,7 @@ export default function ActionComposer({ state, dispatch, evidenceOpen = false,o
   const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
   const investigate = () => dispatch({ type: 'pause-to-investigate', goal: guide.goal, keywords: guide.keywords.join(' '), place: guide.place });
   return <GameDialog title={`${state.action}陈述`} subtitle="我的行动" onClose={() => dispatch({ type: 'close-compose' })}>
-    <p className={styles.composerTarget}><small>当前目标论点</small><select disabled={busy} style={{maxWidth:'100%'}} aria-label="目标论点" value={target?.id??''} onChange={e=>setDraft({...draft,target:e.target.value})}>{targets.map(c=><option key={c.id} value={c.id}>{c.owner==='user'?'我方':'对方'} · {c.text}</option>)}</select></p>
+    <p className={styles.composerTarget}><small>当前目标论点</small><select disabled={busy} style={{maxWidth:'100%'}} aria-label="目标论点" value={target?.id??''} onChange={e=>setDraft({...draft,target:e.target.value})}>{!target&&targets.length>0&&<option value="" disabled>请重新选择目标论点</option>}{targets.map(c=><option key={c.id} value={c.id}>{c.owner==='user'?'我方':'对方'} · {c.text}</option>)}</select></p>
     <form onSubmit={event => { event.preventDefault(); submit(); }}>
       <label className={styles.fieldLabel} htmlFor="ui-draft">{state.action === '追问' ? '你想进一步厘清什么？' : state.action === '异议' ? '哪一步推理需要重新检查？' : '写下你的理由'}</label>
       <textarea id="ui-draft" disabled={busy} rows={3} value={state.draft} onChange={event => dispatch({ type: 'draft', value: event.target.value })} placeholder="可以只写理由，也可以说明所附材料与论点的关系。" />
@@ -58,8 +58,9 @@ export default function ActionComposer({ state, dispatch, evidenceOpen = false,o
       </section>
       <div className={styles.composerBottom}>
         <button type="button" className={styles.textButton} onClick={pause}>保存并返回大厅</button>
-        <button className={styles.primary} type="submit" disabled={busy||!state.draft.trim()||((state.action!=='回应'||!!evidence)&&!target)}>{busy?'等待回应…':'提交'+state.action}{evidence ? '（附证）' : ''} →</button>
+        <button className={styles.primary} type="submit" disabled={busy||conflict||!state.draft.trim()||(!!draft.target&&!target)||((state.action!=='回应'||!!evidence)&&!target)}>{busy?'等待回应…':'提交'+state.action}{evidence ? '（附证）' : ''} →</button>
       </div>
+      {conflict && <p role="status">另一标签页已更新本案。 <button type="button" className={styles.textButton} onClick={resumeLatest}>回到最新进度</button></p>}
       <p role="status">{error && `${error} 草稿和选证已保留，可以重新提交。`}</p><p className={styles.microcopy}>{busy?'正在等待裁定和对手发言。':'提交后将写入本场笔录。'}{evidence && ' 可以在同一份陈述中说明材料的适用范围。'}</p>
     </form>
   </GameDialog>;
