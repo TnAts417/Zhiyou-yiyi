@@ -1,22 +1,15 @@
 import {useEffect,useState} from 'react'
 import type {Card,Game} from '../../types'
 import {begin,emptyMove,activeTargets,opponentTargets,type Move} from '../../lib/game'
-import {gameInput} from '../../lib/game-input'
-import {searchHistorySchema,searchWorkspaceSchema,type SearchHistory,type SearchWorkspace} from '../../lib/search-history'
+import type {SearchHistory,SearchWorkspace} from '../../lib/search-history'
 import {initialState,mvpCase,type Screen,type SkeletonEvent,type SkeletonState} from './state'
 import type {Prepared} from './live-context'
 import {dossierCase,displayCase} from './live-case'
 import {projectCourt} from './live-court'
-import {projectEvidence,resolveCard,modesByDepth} from './live-evidence'
-import {investigationWorkspaceSchema,type InvestigationWorkspace} from './investigation-workspace'
+import {projectEvidence,resolveCard} from './live-evidence'
+import type {InvestigationWorkspace} from './investigation-workspace'
+import {freshView,readSession,writeSession,writeSessionDraft} from './session-storage'
 
-const key='zhiyou-court-v2'
-const freshView={
-  screen:'entrance' as Screen,hasSession:false,side:initialState.side,initialThought:'',
-  composing:false,activeReversalId:null as string|null,courtSpeaker:initialState.courtSpeaker,dialogueRead:false,
-  intake:initialState.intake,research:initialState.research,room:initialState.room,roomFrom:'hub' as Screen,
-  evidenceNotes:initialState.evidenceNotes,seenEvidenceIds:initialState.seenEvidenceIds,deepeningStance:'正方'
-}
 export function useSession(mode:string){
   const [view,setView]=useState(freshView)
   const [game,setGame]=useState<Game|null>(null),[draft,setDraft]=useState<Move>(emptyMove)
@@ -27,39 +20,26 @@ export function useSession(mode:string){
   const [atEntrance,setAtEntrance]=useState(false),[inIntake,setInIntake]=useState(false)
   useEffect(()=>{
     try{
-      const raw=localStorage.getItem(key)
-      if(raw){
-        const save=JSON.parse(raw)
-        const savedGame=save.game?gameInput.parse(save.game):null
-        const oldScreen:Screen=save.room?'evidence-room':savedGame?.phase==='investigation'?'investigation':savedGame?.phase==='verdict'?'verdict':'court'
-        const storedWorkspace=searchWorkspaceSchema.optional().parse(save.workspace)
-        const storedHistory=searchHistorySchema.optional().parse(save.searchHistory)
-        const recent=storedHistory?.records.at(-1)
-        const research=storedWorkspace?{
-          ...freshView.research,place:storedWorkspace.place,keywords:storedWorkspace.keywords,mode:modesByDepth[storedWorkspace.depth],
-          goal:recent?.goal??'',currentRecordId:recent?.id??null,
-          dialog:storedWorkspace.result||storedWorkspace.error?'results' as const:null
-        }:freshView.research
-        setView({...freshView,research,...(savedGame?{hasSession:true,screen:oldScreen,roomFrom:savedGame.phase==='investigation'?'investigation' as const:'court' as const}:{}),...save.view})
-        setGame(savedGame);setPrepared(save.prepared??null);setPreCards(save.preCards??[])
-        const move:Move={...emptyMove,...save.draft}
-        if(move.action==='举证')move.action='回应'
-        const old=/^opponent-(\d+)$/.exec(move.target)
-        if(old&&savedGame?.claims.some(c=>c.id==='opening-'+old[1]))move.target='opening-'+old[1]
-        setDraft({...move,cardIds:move.cardIds.slice(0,1)});setFinal(save.final??'')
-        setHistory(storedHistory)
-        setWorkspace(storedWorkspace)
-        setInvestigationWorkspace(investigationWorkspaceSchema.safeParse(save.investigationWorkspace).data??{})
-        setAtEntrance(save.atEntrance??!save.view);setInIntake(!!save.inIntake)
+      const save=readSession(localStorage)
+      if(save){
+        setView(save.view);setGame(save.game);setPrepared(save.prepared);setPreCards(save.preCards)
+        setDraft(save.draft);setFinal(save.final);setHistory(save.history);setWorkspace(save.workspace)
+        setInvestigationWorkspace(save.investigationWorkspace);setAtEntrance(save.atEntrance);setInIntake(save.inIntake)
       }
     }catch{setNotice('无法读取上一次探索，可以从大门开始新案。')}
     setLoaded(true)
   },[])
+  const hasSave=!!(game||view.hasSession||view.screen!=='entrance'||view.intake.topic)
   useEffect(()=>{
-    if(!loaded||(!game&&!view.hasSession&&view.screen==='entrance'&&!view.intake.topic))return
-    try{localStorage.setItem(key,JSON.stringify({game,draft,final,searchHistory:history,workspace,investigationWorkspace,room:view.screen==='evidence-room',view,prepared,preCards,atEntrance,inIntake}))}
+    if(!loaded||!hasSave)return
+    try{writeSession(localStorage,{game,final,searchHistory:history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake})}
     catch{setNotice('本机无法保存，当前进度保留在页面中。')}
-  },[loaded,game,draft,final,history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake])
+  },[loaded,hasSave,game,final,history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake])
+  useEffect(()=>{
+    if(!loaded||!hasSave)return
+    try{writeSessionDraft(localStorage,draft)}
+    catch{setNotice('本机无法保存，当前进度保留在页面中。')}
+  },[loaded,hasSave,draft])
   const cards=game?.cards??preCards
   const definition=game?.case??prepared?.definition
   const base:SkeletonState={...initialState,...view,activeCase:definition?displayCase(definition,game?.discussion?.personal??prepared?.discussion.personal??''):mvpCase,

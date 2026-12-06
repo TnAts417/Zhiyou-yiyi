@@ -1,10 +1,15 @@
+import {logStage,traceRequest} from '../../../lib/runtime-trace'
 import {investigationRequest} from '../../../lib/investigation-input';
 import {handleInvestigation} from '../../../lib/investigation-analysis';
 import { investigate, ZhihuSearchError } from "../../../lib/zhihu";
 import { locations } from "../../../lib/locations";
 import { serviceError, modelSignal } from "../../../lib/ai";
 
-export async function POST(request: Request) {
+export function POST(request:Request) {
+  return traceRequest('investigate',request,()=>handle(request))
+}
+
+async function handle(request: Request) {
   const input = await request.json().catch(() => null);
   if(input?.operation){
     const parsed=investigationRequest.safeParse(input);
@@ -12,7 +17,11 @@ export async function POST(request: Request) {
     const data=parsed.data;
     if(data.place==='counterexample'&&!data.target?.text&&!data.argument.trim())
       return Response.json({error:'请选择或填写要查证的论点。'},{status:400});
-    try{return Response.json(await handleInvestigation(data,modelSignal(request.signal)));}
+    try{
+      const result=await handleInvestigation(data,modelSignal(request.signal));
+      if('status' in result)logStage(data.operation,{kind:result.status});
+      return Response.json(result);
+    }
     catch(error){
       if(error instanceof ZhihuSearchError)return Response.json({error:error.message,query:error.query},{status:error.status});
       return serviceError(error);

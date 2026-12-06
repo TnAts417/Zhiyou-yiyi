@@ -1,3 +1,4 @@
+import {logStage,timedStage} from './runtime-trace'
 import {z} from 'zod'
 import type {Card,InvestigationEvidence,SourceCard} from '../types'
 import {modelConfig,modelJson,modelSignal,ModelError} from './ai'
@@ -51,7 +52,7 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
     const suggested=!input.keywords.trim()||place==='counterexample'?await prep():undefined
     query=(input.keywords.trim()||suggested?.query||input.topic).slice(0,160)
     breakdown=suggested?.breakdown
-    sources=await search(query,place,signal).catch(error=>{
+    sources=await timedStage('知乎检索',()=>search(query,place,signal)).catch(error=>{
       if(error instanceof ZhihuSearchError){error.query=query;error.place=place}
       throw error
     })
@@ -60,7 +61,7 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
   const mode=signed.length||process.env.ZHIHU_ACCESS_SECRET?.trim()?'zhihu' as const:'demo' as const
   const result={mode,place,query,sources,cards:[] as Card[],breakdown}
   const promptSources=(place==='archive'&&mode==='demo'?sources:signed).map(card=>({id:card.id,title:card.title,text:card.excerpt??card.summary}))
-  const groundedModel=(prompt:string,body:unknown={})=>model(prompt+' 仅使用这次提供的搜索摘录，区分作者自述和独立事实。直接引用须逐字匹配。', {task,材料:promptSources,操作:body},signal,modelConfig(),{reasoningEffort:'low'})
+  const groundedModel=(prompt:string,body:unknown={})=>timedStage('查证模型',()=>model(prompt+' 仅使用这次提供的搜索摘录，区分作者自述和独立事实。直接引用须逐字匹配。', {task,材料:promptSources,操作:body},signal,modelConfig(),{reasoningEffort:'low'}))
   const insufficient=(reason:string)=>({...result,status:'insufficient' as const,reason})
   if(operation==='openWitness'){
     if(place!=='witness'||sources.length!==1||signed.length!==1)throw new ZhihuSearchError('请选择一条有来源的案例。',400)
@@ -151,9 +152,9 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
     return {...result,status:'ready' as const,cards:[makeCard('comparison',input,'观点对照 · '+input.goal,draft.difference??'两方观点对照',details,[first,second])]}
   }catch(error){
     if(signal.aborted&&signal.reason?.name!=='TimeoutError')signal.throwIfAborted()
-    console.warn('查证整理失败', {place,reason:error instanceof z.ZodError
+    logStage('查证整理失败', {place,reason:error instanceof z.ZodError
       ? error.issues.map(issue=>issue.path.join('.'))
-      : error instanceof Error?error.name:'unknown'})
+      : error instanceof Error?error.name:'unknown'},true)
     return {...result,status:'analysis_error' as const,reason:'材料已找到，本次整理未完成。'}
   }
 }

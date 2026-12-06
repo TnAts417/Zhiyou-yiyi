@@ -84,3 +84,27 @@ test('调查编辑按辩题和争议保留，重新进入可拿回原稿',async(
   assert.equal(findInvestigationDraft(restored,first).keywords,'手填词')
   assert.equal(findInvestigationDraft(restored,next).keywords,'份量 饱腹感')
 })
+
+test('session storage restores a legacy draft, then saves edits independently from case history', async()=>{
+  const {freshView,readSession,writeSession,writeSessionDraft}=await import('../features/ui-skeleton/session-storage.ts')
+  const {begin}=await import('../lib/game.ts')
+  const values=new Map()
+  const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)}
+  const game=begin('正方','')
+  const key='zhiyou-court-v2'
+  const draft={action:'举证',text:'旧举证说明',target:'opponent-0',cardIds:['old','extra']}
+  storage.setItem(key,JSON.stringify({game,room:true,draft}))
+  const prior=readSession(storage)
+  assert.equal(prior.view.screen,'evidence-room')
+  assert.equal(prior.draft.action,'回应')
+  assert.deepEqual(prior.draft.cardIds,['old'])
+  writeSession(storage,{game,view:{...freshView,screen:'evidence-room',roomFrom:'investigation'},prepared:null,preCards:[],investigationWorkspace:{},final:'',atEntrance:false,inIntake:false})
+  const persisted=storage.getItem(key)
+  writeSessionDraft(storage,{...prior.draft,text:'新的说明',cardIds:['next']})
+  assert.equal(storage.getItem(key),persisted)
+  const restored=readSession(storage)
+  assert.equal(restored.view.roomFrom,'investigation')
+  assert.equal(restored.game.question,game.question)
+  assert.equal(restored.draft.text,'新的说明')
+  assert.deepEqual(restored.draft.cardIds,['next'])
+})

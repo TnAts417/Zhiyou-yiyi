@@ -38,6 +38,31 @@ function followupReferences(game:Game,text:string) {
   ].filter(item=>!!item)
 }
 
+// The browser keeps the full case for committing the turn and rendering the verdict.
+export function debateRequest({game,action,text,target,cardIds}:Turn):Turn {
+  const previous=game.history.findLast(item=>acceptedReframe(item.decision))
+  const recallPrevious=followupReferences(game,text).length>0
+  const retainedSourceLines=new Set(game.claims.filter(claim=>
+    claim.topic===game.topic&&claim.round===game.round&&claim.owner==='opponent'&&claim.status==='有效'
+  ).map(claim=>claim.sourceLine))
+  const indices=new Map<number,number>()
+  const requiredCards=new Set(cardIds)
+  const lines:Line[]=[]
+  game.lines.forEach((line,index)=>{
+    const current=line.topic===game.topic&&line.round===game.round
+    const recalled=line.topic!==game.topic&&(text.includes(line.topic)||recallPrevious&&line.topic===previous?.from)
+    if(!current&&!recalled&&!retainedSourceLines.has(index)) return
+    if(!line.evidence&&current) line.cardIds?.forEach(id=>requiredCards.add(id))
+    const {reversal:_,...record}=line
+    indices.set(index,lines.length)
+    lines.push(record)
+  })
+  const claims=game.claims.filter(claim=>claim.topic===game.topic||recallPrevious&&claim.topic===previous?.from)
+    .map(claim=>({...claim,sourceLine:claim.sourceLine===-1?-1:indices.get(claim.sourceLine??-1)}))
+  const {verdict:_,...record}=game
+  return {action,text,target,cardIds,game:{...record,lines,claims,cards:game.cards.filter(card=>requiredCards.has(card.id))}}
+}
+
 export function buildDebateContext({game,action,text,target,cardIds}:Turn,clarificationOnly=false) {
   const evidence=game.cards.filter(card=>cardIds.includes(card.id))
   const context={

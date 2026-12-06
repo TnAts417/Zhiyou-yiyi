@@ -1,3 +1,4 @@
+import {logStage,timedStage as timed} from './runtime-trace'
 import { z } from 'zod'
 import {buildDebateContext,type Turn} from './debate-context'
 import {clarificationPrompt,judgePrompt,opponentPrompt} from './debate-prompts'
@@ -21,7 +22,7 @@ const ruling = z.object({
 const quote=z.string().trim().min(1).max(6000)
 const reply = z.object({dialogue:z.string().trim().min(1).max(350), emotion:z.enum(['neutral','confident','surprised','thoughtful']),
   reversal:z.object({reason:quote,quote,concession:quote,basisCardIds:z.array(z.string())}).nullish(),
-  playerClaim:quote.nullable(),opponentClaim:quote.nullable(),question:quote.nullable(),
+  playerClaim:quote.nullable(),opponentClaim:quote.nullable(),
   change:z.object({target:quote,kind:z.enum(['限定','撤回']),quote:quote.nullable().default(null)}).nullable()})
 const reframe = '在什么职业目标和培养条件下，读研比直接工作更值得？'
 
@@ -77,7 +78,7 @@ function demoTurn({game,action,text,cardIds,target}:Turn) {
     ? comparison:null
   if(opponentClaim) dialogue=opponentClaim+'你现在最缺哪一项信息？'
   return {playerClaim:action==='回应'&&claimQuote(text,text)&&!/^(我还没想好|我不知道|请|你好|谢谢|同意|收到|好吧)/.test(text)?text:null,
-    opponentClaim,question:findQuestion(dialogue),change,reversal,support:supportLevels.find(level=>reason.startsWith(level))??'无需裁定',basisCardIds:usesCard?cardIds:[],reason,dialogue,emotion:discovery?'surprised':'thoughtful',events,sustained,
+    opponentClaim,change,reversal,support:supportLevels.find(level=>reason.startsWith(level))??'无需裁定',basisCardIds:usesCard?cardIds:[],reason,dialogue,emotion:discovery?'surprised':'thoughtful',events,sustained,
     proposal:discovery?{discovery:'举出的反例触及培养质量。可以把三年路径的比较落到具体职业目标和实际机会。',question:reframe,quote:text}:null} as const
 }
 
@@ -106,19 +107,6 @@ function statedNarrowing(dialogue:string) {
   return candidate&&isStance(candidate)?candidate:null
 }
 
-async function timed<T>(stage:string,run:()=>T|Promise<T>):Promise<T> {
-  const started=performance.now()
-  try {
-    const result=await run()
-    console.info({stage,kind:'ok',elapsedMs:Math.round(performance.now()-started)})
-    return result
-  } catch(error) {
-    console.warn({stage,kind:error instanceof ModelError?error.kind:'unexpected',
-      reason:error instanceof ModelError?error.reason:undefined,elapsedMs:Math.round(performance.now()-started)})
-    throw error
-  }
-}
-
 export async function debate(input: Turn, signal=modelSignal()) {
   const config=modelConfig()
   const simpleClarification=input.action==='追问'&&input.cardIds.length===0
@@ -133,19 +121,19 @@ export async function debate(input: Turn, signal=modelSignal()) {
   else if(clarification){
     const answer=await timed('对手调用',async()=>{
       const parsed=z.object({dialogue:z.string().trim().min(1).max(350),events:achievementNames}).safeParse(
-        await modelJson(clarificationPrompt,context,signal,config,{onTiming:timing=>console.info({stage:'对手传输',...timing})}))
+        await modelJson(clarificationPrompt,context,signal,config,{onTiming:timing=>logStage('对手传输',timing)}))
       if(!parsed.success) throw new ModelError('output','opponent_fields')
       return parsed.data
     })
     const {dialogue,events}=answer
     result={dialogue,emotion:'thoughtful',reason:'仅澄清当前论点的含义或范围。',support:'无需裁定',
       basisCardIds:[],sustained:false,events,proposal:null,change:null,reversal:null,
-      playerClaim:null,opponentClaim:null,question:findQuestion(dialogue)}
+      playerClaim:null,opponentClaim:null}
   }
   else {
     const decision=await timed('裁判调用',async()=>{
       const parsed=ruling.safeParse(await modelJson(judgePrompt,context,signal,config,{
-        reasoningEffort:'low',onTiming:timing=>console.info({stage:'裁判传输',...timing})
+        reasoningEffort:'low',onTiming:timing=>logStage('裁判传输',timing)
       }))
       if(!parsed.success) throw new ModelError('output','judge_fields')
       const shown=[...context.current.evidence,...context.history.flatMap(item=>'evidence' in item ? item.evidence : [])]
@@ -159,7 +147,7 @@ export async function debate(input: Turn, signal=modelSignal()) {
       return assessment
     })
     const answer=await timed('对手调用',async()=>{
-      const parsed=reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision},signal,config,{onTiming:timing=>console.info({stage:'对手传输',...timing})}))
+      const parsed=reply.safeParse(await modelJson(opponentPrompt,{...context,assessment:decision},signal,config,{onTiming:timing=>logStage('对手传输',timing)}))
       if(!parsed.success) throw new ModelError('output','opponent_fields')
       return parsed.data
     })
@@ -186,7 +174,7 @@ export async function reframeOpening(game:Game,signal:AbortSignal) {
 
 function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof reply>) {
   const {game,text,action}=input
-  const {question,change,dialogue}=result
+  const {change,dialogue}=result
   const sourcedOpponentClaim=result.opponentClaim?opponentQuote(dialogue,result.opponentClaim):null
   const extracted=result.playerClaim
   const hesitation=extracted && /^(?:我还没想好|我不知道|我不确定|我还没有结论)[。！!]*$/.test(extracted)
@@ -195,15 +183,11 @@ function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof 
   const playerClaim=game.claims.some(claim=>claim.owner==='user'&&claim.topic===game.topic
     &&claim.status==='有效'&&claim.text===proposedClaim)?null:proposedClaim
   const dialogueQuestion=findQuestion(dialogue)
-  const questionOffset=question&&dialogueQuestion?.endsWith(question)?dialogueQuestion.length-question.length:-1
-  const validQuestion=question===dialogueQuestion
-    || (questionOffset>0 && /[，,：:\s]/.test(dialogueQuestion!.charAt(questionOffset-1)))
   // A grounded fragment can remain in the transcript without becoming a standalone claim.
   const opponentWords=result.opponentClaim?.replace(/[。；;.]$/,'')
   const unknownOpponentQuote=result.opponentClaim && !sourcedOpponentClaim && (!opponentWords || !dialogue.includes(opponentWords))
   if (playerClaim && !claimQuote(text,playerClaim)) throw new ModelError('output','player_claim_quote')
   if (unknownOpponentQuote) throw new ModelError('output','opponent_claim_quote')
-  if (!validQuestion || (dialogue.match(/[？?]/g)?.length??0)>1) throw new ModelError('output','question_quote')
 
   const normalized = (s:string)=>s.replace(/[\s，。？！、?!.]/g,'')
   const opponents=opponentTargets(game)

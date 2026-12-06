@@ -7,7 +7,7 @@ registerHooks({resolve(specifier,context,next) {
   return next(specifier,context)
 }})
 const {begin,opponentTargets,applyMove,activeTargets,editClaim,decide,finishOpening,advance} = await import('../lib/game.ts')
-const {buildDebateContext} = await import('../lib/debate-context.ts')
+const {buildDebateContext,debateRequest} = await import('../lib/debate-context.ts')
 const {POST} = await import('../app/api/debate/route.ts')
 const card = {id:'c1',title:'模拟证物',summary:'示例',type:'案例',source:'demo',relevance:'仅限示例'}
 const game = {...begin('正方',''),cards:[card]}
@@ -59,7 +59,10 @@ test('follow-ups after deepening recall the matching old phrase, evidence or cla
     dialogue=response
     question=pending
     const input={game:current,action:'追问',target:opponentTargets(current)[0].id,text,cardIds:[]}
-    const result=await POST(request(input))
+    const projected=debateRequest(input)
+    const modelInput=value=>JSON.stringify(buildDebateContext(value),(key,field)=>key==='sourceLine'?undefined:field)
+    assert.equal(modelInput(projected),modelInput(input))
+    const result=await POST(request(projected))
     assert.equal(result.status,200)
     const context=contexts.at(-1)
     assert.equal(context.topic,proposal.question)
@@ -78,6 +81,20 @@ test('follow-ups after deepening recall the matching old phrase, evidence or cla
   assert.equal(current.lines.find(line=>line.evidence).evidence.target.text,stance.text)
   assert.equal(current.lines.filter(line=>line.evidence).length,1)
   assert.equal(current.claims.find(claim=>claim.id===stance.id).status,'已修正')
+})
+
+test('court requests omit unused cards and old exchanges without changing the current source', async()=>{
+  const {claimSource}=await import('../lib/game.ts')
+  const opening=game.lines[0]
+  const older={...opening,topic:'很久以前的话题',text:'旧笔录'.repeat(3000)}
+  const oldCard={...card,id:'unused',excerpt:'无关摘录'.repeat(1000)}
+  const long={...game,lines:[older,opening],claims:game.claims.map(c=>({...c,sourceLine:1})),cards:[...game.cards,oldCard]}
+  const input={...turn,game:long}
+  const requestBody=debateRequest(input)
+  assert.ok(JSON.stringify(requestBody).length<JSON.stringify(input).length/2)
+  assert.deepEqual(requestBody.game.cards,[card])
+  assert.equal(claimSource(requestBody.game,opponentTargets(requestBody.game)[0]),opening.text)
+  assert.equal(long.lines.length,2)
 })
 
 test('scope clarification keeps the pending question until the player answers or changes issue', async t => {
@@ -122,7 +139,7 @@ test('scope clarification keeps the pending question until the player answers or
       inputs.push(JSON.parse(user.content))
       const content=system.content.startsWith('你是认知庭审的中立裁判')
         ? {reason:'可以按训练方式比较。',support:'无需裁定',basisCardIds:[],sustained:false,events:[],proposal:null}
-        : {dialogue,question,emotion:'neutral',playerClaim:null,opponentClaim:null,change:null}
+        : {dialogue,question:'模型另写了一句对白中没有的问题？',emotion:'neutral',playerClaim:null,opponentClaim:null,change:null}
       return Response.json({choices:[{message:{content:JSON.stringify(content)}}]})
     })
     const input={...move,game:resumed,action,text}

@@ -16,8 +16,8 @@ import wallStyles from './investigation-evidence-wall.module.css'
 
 const goals={archive:'要搜索的材料或主题',witness:'想了解哪类人的经历？',counterexample:'要检验的论点原句',forum:'想比较哪个具体问题？'}
 
-async function request(body:unknown,signal:AbortSignal){
-  const response=await fetch('/api/investigate',{method:'POST',headers:{'Content-Type':'application/json'},signal,body:JSON.stringify(body)})
+async function request(body:unknown,signal:AbortSignal,operation?:string,attempt=1){
+  const response=await fetch('/api/investigate',{method:'POST',headers:{'Content-Type':'application/json',...(operation&&{'x-zhiyou-operation':operation,'x-zhiyou-attempt':String(attempt)})},signal,body:JSON.stringify(body)})
   const data=await response.json()
   if(!response.ok)throw new Error(data.error||'服务暂不可用，请重试。')
   return data
@@ -42,6 +42,8 @@ export default function InvestigationView({state,dispatch}:ViewProps){
   const witness=candidate&&(area.witnessSources?.[candidate.id]??candidate)
   const [busy,setBusy]=useState('')
   const pending=useRef<AbortController|null>(null)
+  const searchRetry=useRef<{key:string;stamp:ReturnType<typeof searchStamp>;attempt:number}|null>(null)
+  const analysisAttempts=useRef<{id:string;attempt:number}|null>(null)
   useEffect(()=>()=>{pending.current?.abort();pending.current=null},[])
   const scope:SearchScope={
     topic,goal,keywords:keywords.trim(),issue:draftScope.issue,argument:picked?.text||selected?.text||guide.focus,
@@ -78,22 +80,30 @@ export default function InvestigationView({state,dispatch}:ViewProps){
   }
   async function analyze(search:SearchScope,previous:InquiryResult,stamp:ReturnType<typeof searchStamp>,signal:AbortSignal){
     setBusy('正在整理')
+    const last=analysisAttempts.current
+    const attempt=last?.id===stamp.id?last.attempt+1:1
+    analysisAttempts.current={id:stamp.id,attempt}
     const next=investigationResultSchema.parse(await request({...search,place,operation:'analyze',sources:previous.sources,
-      breakdown:previous.breakdown,query:previous.query},signal))
+      breakdown:previous.breakdown,query:previous.query},signal,stamp.id,attempt))
     signal.throwIfAborted()
     patch({result:next});record(search,stamp,next)
   }
   function search(){
     void run('正在检索',async signal=>{
-      const stamp=searchStamp()
+      const key=JSON.stringify([place,scope])
+      const last=searchRetry.current
+      const trace=last?.key===key?{...last,attempt:last.attempt+1}:{key,stamp:searchStamp(),attempt:1}
+      searchRetry.current=trace
+      const {stamp}=trace
       let found:InquiryResult
       try{
-        found=investigationResultSchema.parse(await request({...scope,place,operation:'search',searchOnly:true},signal))
+        found=investigationResultSchema.parse(await request({...scope,place,operation:'search',searchOnly:true},signal,stamp.id,trace.attempt))
       }catch(error){
-        if(pending.current&&!pending.current.signal.aborted)record(scope,stamp,undefined,error instanceof Error?error.message:'调查失败')
+        if(!signal.aborted||signal.reason?.name==='TimeoutError')record(scope,stamp,undefined,error instanceof Error?error.message:'调查失败')
         throw error
       }
       signal.throwIfAborted()
+      searchRetry.current=null
       patch({result:found,scope,stamp,selectedCard:'',selectedSource:'',turns:{},question:'',witnessDrafts:{},witnessSources:{}});record(scope,stamp,found);show('results')
       if(found.status==='unprocessed')await analyze(scope,found,stamp,signal)
     })

@@ -1,3 +1,4 @@
+import { debateRequest } from '../../lib/debate-context';
 import { useState } from 'react';
 import { AssetSlot, GameDialog, PreviewTag, type ViewProps } from './components';
 import { evidenceAssets } from './assets';
@@ -19,11 +20,11 @@ export default function ActionComposer({ state, dispatch, evidenceOpen = false,o
   function submit(){
     if(!game||!draft.text.trim())return;
     const move={...draft,action:state.action,target:target?.id??'',text:draft.text.trim()};
-    void run<Reply>('debate',{game,...move},reply=>{
+    void run<Reply>('debate',debateRequest({game,...move}),reply=>{
       setGame(applyMove(game,move,reply));setDraft(emptyMove);
       dispatch({type:'close-compose'});dispatch({type:'court-speaker',speaker:'opponent'});
       if(reply.reversal)onReversal(String(game.lines.length));
-    })
+    },JSON.stringify([game.lines.length,move]))
   }
   const [showEvidence, setShowEvidence] = useState(evidenceOpen);
   const [reading, setReading] = useState<string | null>(state.selectedEvidenceId);
@@ -59,7 +60,7 @@ export default function ActionComposer({ state, dispatch, evidenceOpen = false,o
         <button type="button" className={styles.textButton} onClick={pause}>保存并返回大厅</button>
         <button className={styles.primary} type="submit" disabled={busy||!state.draft.trim()||((state.action!=='回应'||!!evidence)&&!target)}>{busy?'等待回应…':'提交'+state.action}{evidence ? '（附证）' : ''} →</button>
       </div>
-      <p role="status">{error}</p><p className={styles.microcopy}>{busy?'正在等待裁定和对手发言。':'提交后将写入本场笔录。'}{evidence && ' 可以在同一份陈述中说明材料的适用范围。'}</p>
+      <p role="status">{error && `${error} 草稿和选证已保留，可以重新提交。`}</p><p className={styles.microcopy}>{busy?'正在等待裁定和对手发言。':'提交后将写入本场笔录。'}{evidence && ' 可以在同一份陈述中说明材料的适用范围。'}</p>
     </form>
   </GameDialog>;
 }

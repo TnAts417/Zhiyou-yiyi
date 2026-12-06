@@ -1,3 +1,4 @@
+import {traceRequest} from '../../../lib/runtime-trace'
 import {z} from 'zod'
 import {serviceError,modelSignal} from '../../../lib/ai'
 import {actions,debate,reframeOpening} from '../../../lib/debate'
@@ -13,7 +14,11 @@ const input = z.object({
 })
 const invalid = (error:string)=>Response.json({error},{status:400})
 
-export async function POST(request:Request) {
+export function POST(request:Request) {
+  return traceRequest('debate',request,()=>handle(request))
+}
+
+async function handle(request:Request) {
   const signal=modelSignal(request.signal)
   const body=await request.json().catch(()=>null)
   if(body?.opening===true) {
