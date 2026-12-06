@@ -1,0 +1,59 @@
+[
+  {
+    "source": "D:\\College\\Zhihu\\素材v2.0\\菜单.png",
+    "sha256": "dbbfe0b107706f888aa61189660a77b40613f525ce674bcb0e2dbd05172a2807",
+    "size": [
+      1122,
+      1402
+    ],
+    "ratio": 0.8002853067047075,
+    "mode": "RGBA",
+    "sourceAlpha": [
+      0,
+      255
+    ],
+    "outputAlpha": [
+      0,
+      255
+    ],
+    "output": "/assets/court-overlay/menu-cover.webp",
+    "outputSha256": "ed46d6f6a157f1b3ca429c852788917db932952c47cfbd2da10f659c5bc883ae",
+    "removedGreenPixels": 355,
+    "resized": false,
+    "cropped": false
+  },
+  {
+    "source": "D:\\College\\Zhihu\\素材v2.0\\结案文书.png",
+    "sha256": "7982ad521eb10787d2350e20425e414db1c18b0b2086ca0863d652b3940b2490",
+    "size": [
+      1536,
+      1024
+    ],
+    "ratio": 1.5,
+    "mode": "RGBA",
+    "sourceAlpha": [
+      0,
+      254
+    ],
+    "outputAlpha": [
+      0,
+      255
+    ],
+    "output": "/assets/court-overlay/closing-document.webp",
+    "outputSha256": "f739e906ff4e2790611b89f07c7a3a4f5519de0832f099211327cab4ad199a51",
+    "removedGreenPixels": 0,
+    "resized": false,
+    "cropped": false
+  },
+  {
+    "source": "D:\\College\\Zhihu\\素材v2.0\\手记新.png",
+    "size": [
+      1535,
+      864
+    ],
+    "ratio": 1.7766203703703705,
+    "output": "/assets/hall-v31/case-notebook-v2.webp",
+    "reused": true,
+    "outputSha256": "d74c67922053d8b54ac728c7787d23f5e86909f08e67cc5fc12d879a40d5eb5b"
+  }
+]

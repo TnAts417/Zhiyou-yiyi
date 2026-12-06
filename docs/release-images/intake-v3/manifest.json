@@ -1,0 +1,146 @@
+[
+  {
+    "name": "actual-error-1280",
+    "file": "actual-error-1280.webp",
+    "source": "outputs\\intake-v3\\actual-error-1280.png",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "actual-error-1440",
+    "file": "actual-error-1440.webp",
+    "source": "outputs\\intake-v3\\actual-error-1440.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "name": "actual-error-1920",
+    "file": "actual-error-1920.webp",
+    "source": "outputs\\intake-v3\\actual-error-1920.png",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "name": "before-1440",
+    "file": "before-1440.webp",
+    "source": "outputs\\intake-v3\\before-1440.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "name": "confirmation-1280",
+    "file": "confirmation-1280.webp",
+    "source": "outputs\\intake-v3\\confirmation-1280.png",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "confirmation-1440",
+    "file": "confirmation-1440.webp",
+    "source": "outputs\\intake-v3\\confirmation-1440.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "name": "confirmation-1920",
+    "file": "confirmation-1920.webp",
+    "source": "outputs\\intake-v3\\confirmation-1920.png",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "name": "default-1280",
+    "file": "default-1280.webp",
+    "source": "outputs\\intake-v3\\default-1280.png",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "default-1440",
+    "file": "default-1440.webp",
+    "source": "outputs\\intake-v3\\default-1440.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "name": "default-1920",
+    "file": "default-1920.webp",
+    "source": "outputs\\intake-v3\\default-1920.png",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "name": "filled-1280",
+    "file": "filled-1280.webp",
+    "source": "outputs\\intake-v3\\filled-1280.png",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "filled-1440",
+    "file": "filled-1440.webp",
+    "source": "outputs\\intake-v3\\filled-1440.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "name": "filled-1920",
+    "file": "filled-1920.webp",
+    "source": "outputs\\intake-v3\\filled-1920.png",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "name": "waiting-1280",
+    "file": "waiting-1280.webp",
+    "source": "outputs\\intake-v3\\waiting-1280.png",
+    "size": [
+      1280,
+      720
+    ]
+  },
+  {
+    "name": "waiting-1440",
+    "file": "waiting-1440.webp",
+    "source": "outputs\\intake-v3\\waiting-1440.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "name": "waiting-1920",
+    "file": "waiting-1920.webp",
+    "source": "outputs\\intake-v3\\waiting-1920.png",
+    "size": [
+      1920,
+      1080
+    ]
+  }
+]

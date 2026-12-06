@@ -1,0 +1,266 @@
+[
+  {
+    "phase": "before",
+    "name": "record-1440x900",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "before/record-1440x900.webp",
+    "original": "outputs\\court-overlay-v11\\before\\record-1440x900.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "before",
+    "name": "closing-1440x900",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "before/closing-1440x900.webp",
+    "original": "outputs\\court-overlay-v11\\before\\closing-1440x900.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "before",
+    "name": "menu-1440x900",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "before/menu-1440x900.webp",
+    "original": "outputs\\court-overlay-v11\\before\\menu-1440x900.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "record-1440x900",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/record-1440x900.webp",
+    "original": "outputs\\court-overlay-v11\\after\\record-1440x900.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "closing-1440x900",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/closing-1440x900.webp",
+    "original": "outputs\\court-overlay-v11\\after\\closing-1440x900.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "menu-1440x900",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/menu-1440x900.webp",
+    "original": "outputs\\court-overlay-v11\\after\\menu-1440x900.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "record-empty",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/record-empty.webp",
+    "original": "outputs\\court-overlay-v11\\after\\record-empty.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "record-player-con",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/record-player-con.webp",
+    "original": "outputs\\court-overlay-v11\\after\\record-player-con.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "record-claim-edit",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/record-claim-edit.webp",
+    "original": "outputs\\court-overlay-v11\\after\\record-claim-edit.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "closing-filled",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/closing-filled.webp",
+    "original": "outputs\\court-overlay-v11\\after\\closing-filled.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "record-long-1280x800",
+    "size": [
+      1280,
+      800
+    ],
+    "file": "after/record-long-1280x800.webp",
+    "original": "outputs\\court-overlay-v11\\after\\record-long-1280x800.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "record-long-bottom-390x844",
+    "size": [
+      390,
+      844
+    ],
+    "file": "after/record-long-bottom-390x844.webp",
+    "original": "outputs\\court-overlay-v11\\after\\record-long-bottom-390x844.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "closing-long-390x844",
+    "size": [
+      390,
+      844
+    ],
+    "file": "after/closing-long-390x844.webp",
+    "original": "outputs\\court-overlay-v11\\after\\closing-long-390x844.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "closing-long-844x390",
+    "size": [
+      844,
+      390
+    ],
+    "file": "after/closing-long-844x390.webp",
+    "original": "outputs\\court-overlay-v11\\after\\closing-long-844x390.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "menu-long-320x640",
+    "size": [
+      320,
+      640
+    ],
+    "file": "after/menu-long-320x640.webp",
+    "original": "outputs\\court-overlay-v11\\after\\menu-long-320x640.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "menu-long-844x390",
+    "size": [
+      844,
+      390
+    ],
+    "file": "after/menu-long-844x390.webp",
+    "original": "outputs\\court-overlay-v11\\after\\menu-long-844x390.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "menu-save-failed",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/menu-save-failed.webp",
+    "original": "outputs\\court-overlay-v11\\after\\menu-save-failed.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "new-case-overwrite-warning",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/new-case-overwrite-warning.webp",
+    "original": "outputs\\court-overlay-v11\\after\\new-case-overwrite-warning.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "saved-at-gate",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/saved-at-gate.webp",
+    "original": "outputs\\court-overlay-v11\\after\\saved-at-gate.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "restored-court",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/restored-court.webp",
+    "original": "outputs\\court-overlay-v11\\after\\restored-court.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "archive-error",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/archive-error.webp",
+    "original": "outputs\\court-overlay-v11\\after\\archive-error.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "concede-error",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/concede-error.webp",
+    "original": "outputs\\court-overlay-v11\\after\\concede-error.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "archived-verdict",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/archived-verdict.webp",
+    "original": "outputs\\court-overlay-v11\\after\\archived-verdict.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  },
+  {
+    "phase": "after",
+    "name": "conceded-verdict",
+    "size": [
+      1440,
+      900
+    ],
+    "file": "after/conceded-verdict.webp",
+    "original": "outputs\\court-overlay-v11\\after\\conceded-verdict.png",
+    "conversion": "Lossless WebP, no resizing or retouching"
+  }
+]

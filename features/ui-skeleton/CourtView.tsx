@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { GameDialog, type ViewProps } from './components';
+import { type ViewProps } from './components';
+import CourtOverlay from './CourtOverlay';
+import overlay from './court-overlay.module.css';
 import ActionComposer from './ActionComposer';
 import {useCourtSubmission} from './use-court-submission';
 import {CardSources} from './EvidenceSource';
@@ -14,7 +16,6 @@ import {courtResultEvents} from './court-fx';
 import {CourtFXLayer,CourtFXSettings,useCourtFX} from './CourtFX';
 import { actionSemantic, newCourtMessage, submittedEvidence } from './court-presentation';
 import type { CourtAction, PreviewMessage } from './state';
-import styles from './ui-skeleton.module.css';
 import layout from './court-layout.module.css';
 import { ArchiveAction, ArchiveTool } from './archive-ui/ArchiveAction';
 import { ArchiveDialogue } from './archive-ui/ArchiveDialogue';
@@ -32,6 +33,7 @@ export default function CourtView({ state, dispatch, closing, suspended=false, o
     const frozen = game.phase === 'closing' ? game : closeCase(game, final, conceding);
     setGame(frozen);
     void run<Verdict>('verdict', { game: frozen, finalView: frozen.finalView }, verdict => {
+      try { sessionStorage.setItem('zhiyou-verdict-ceremony', '1'); } catch {}
       setGame({ ...frozen, phase: 'verdict', verdict }); go('verdict');
     });
   }
@@ -61,7 +63,6 @@ export default function CourtView({ state, dispatch, closing, suspended=false, o
   const showOpponent = !performance && (state.courtSpeaker !== 'player' || !hasCurrentMessage);
   const reversal = hasCurrentMessage && state.reversals.find(event => event.messageId === lastMessage?.id);
   const breakthrough = Boolean(reversal);
-  const ruling = game?.lines.findLast(line => line.speaker === 'judge' && line.topic === game.topic && line.round === game.round);
   const dialogueId = [showOpponent ? 'opponent' : 'player', game?.lines.findLastIndex(line => line.speaker === (showOpponent ? 'opponent' : 'user'))].join('-');
   const [readId, setReadId] = useState('');
   const dialogue = !showOpponent && lastMessage ? lastMessage.text : state.reply ?? (reversal ? reversal.concession : state.target.text);
@@ -120,7 +121,6 @@ export default function CourtView({ state, dispatch, closing, suspended=false, o
             {game?.phase === 'court' && game.topic === game.case.question && !!game.case.issues[game.issueIndex + 1] && <ArchiveTool icon="speech" disabled={!canAct} onClick={() => { skip(); setGame(advance(game)); }}>进入下一争议</ArchiveTool>}
             {game?.opening && <ArchiveTool icon="speech" disabled={busy} onClick={() => run<{ text: string;mode?:string }>('debate', { game, opening: true }, result => setGame(finishOpening(game, result.text,result.mode)))}>重试新题开场</ArchiveTool>}
           </>}/>
-        {ruling && <details><summary>查看裁定 · {ruling.assessment?.support}</summary>{ruling.text}</details>}
         {error && !state.composing && <p role="status">{error}</p>}
         <div className={layout.actions} aria-label="庭审主要行动">
           {actions.map(action => <ArchiveAction key={action} label={action} hint={hints[action]} icon={icons[action]} tone={action === '异议' ? 'red' : 'blue'} data-action={action} disabled={!canAct} aria-pressed={state.composing && state.action === action} onClick={() => { skip(); dispatch({ type: 'compose', action }); }}/>) }
@@ -130,12 +130,20 @@ export default function CourtView({ state, dispatch, closing, suspended=false, o
     </div>
     {state.composing && <ActionComposer state={state} dispatch={dispatch} exiting={submission.phase==='exiting'} error={submission.error} onSubmit={submission.submit} onExited={submission.exited} onClose={()=>{submission.cancel();dispatch({type:'close-compose'})}} />}
     {state.activeReversalId && state.reversals.some(event => event.id === state.activeReversalId) && !state.composing && <ReversalFeedback state={state} dispatch={dispatch} animated={false} />}
-    {(closing || game?.phase === 'closing') && <GameDialog title="结束本场探索" subtitle="认知判决书" onClose={onCloseClosing}>
-      <label className={styles.fieldLabel} htmlFor="final-view">你现在怎么看？<small>选填</small></label>
-      <textarea id="final-view" rows={3} disabled={game?.phase === 'closing'} value={final} onChange={event => setFinal(event.target.value)} placeholder="写下现在的看法，或保留判断。" />
-      {state.pendingDeepening && <p className={styles.microcopy}>仍有待深化问题：{state.pendingDeepening.question}</p>}
-      {state.draft.trim() && <p className={styles.microcopy}>未提交的草稿会保存在本地，判决书依据已记入的庭审记录。</p>}
-      <div className={styles.composerBottom}>{game?.phase !== 'closing' && <button className={styles.secondary} onClick={onCloseClosing}>继续庭审</button>}<button className={styles.primary} disabled={busy} onClick={() => finish(false)}>{game?.phase === 'closing' ? (game.conceded ? '重新生成认输判决书' : '重新生成判决书') : '归档并查看判决书 →'}</button>{game?.phase !== 'closing' && <button className={styles.secondary} disabled={busy} onClick={() => finish(true)}>认输并结案</button>}<p role="status">{busy ? '正在归档…' : error}</p></div>
-    </GameDialog>}
+    {(closing || game?.phase === 'closing') && <CourtOverlay kind="closing" title="申请结案" subtitle={`案卷 ${state.activeCase.number} ／ ${state.activeCase.title}`} onClose={onCloseClosing} locked={game?.phase === 'closing'} footer={close=><>
+      <p className={overlay.status} role="status" aria-live="polite">{busy ? '正在归档，请稍候…' : error || (game?.phase==='closing'?'本案已确认结案，正在等待生成判决书。':'')}</p>
+      <div className={overlay.closingActions}>
+        <ArchiveAction className={`${overlay.compactAction} ${overlay.primaryAction}`} aria-label={game?.phase === 'closing' ? (game.conceded ? '重新生成认输判决书' : '重新生成判决书') : '归档并查看判决书'} label={game?.phase === 'closing' ? (game.conceded ? '重新生成认输判决书' : '重新生成判决书') : '归档并查看判决书'} hint="" icon="folder" tone="blue" disabled={busy} onClick={() => finish(false)}/>
+        {game?.phase !== 'closing' && <div className={overlay.secondaryActions}>
+          <ArchiveAction className={overlay.compactAction} aria-label="继续庭审" label="继续庭审" hint="" icon="back" tone="charcoal" onClick={close}/>
+          <ArchiveAction className={overlay.compactAction} aria-label="认输并结案" label="认输并结案" hint="" icon="gavel" tone="red" disabled={busy} onClick={() => finish(true)}/>
+        </div>}
+      </div>
+    </>}>
+      <label className={overlay.finalLabel} htmlFor="final-view">最后的想法（选填）</label>
+      <textarea className={overlay.finalInput} id="final-view" rows={5} disabled={game?.phase === 'closing'} value={final} onChange={event => setFinal(event.target.value)} placeholder="写下此刻的看法或仍存的疑问，也可以留空。" />
+      {state.pendingDeepening && <p className={overlay.guidance}>仍有待深化问题：{state.pendingDeepening.question}</p>}
+      {state.draft.trim() && <p className={overlay.guidance}>未提交的草稿会保存在本地，判决书依据已记入的庭审记录。</p>}
+    </CourtOverlay>}
   </section>;
 }

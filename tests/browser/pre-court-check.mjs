@@ -178,7 +178,7 @@ try {
         assert.deepEqual(current.map(c=>c.box),originalBoxes,'selection never changes card position or dimensions');
       }
       pass('双方中性默认与悬停、正方灰蓝/反方暗朱红、双向恢复、无跳动、固定开庭主题');
-      await p.getByRole('button',{name:'菜单',exact:true}).click();await p.getByRole('dialog').waitFor();await p.keyboard.press('Escape');
+      await p.getByRole('button',{name:'菜单',exact:true}).click();await p.getByRole('dialog').waitFor();await p.keyboard.press('Escape');await p.getByRole('dialog').waitFor({state:'detached'});
       await input.fill('');
       await p.locator('#ui-initial').focus();
       await p.locator('#ui-initial').dispatchEvent('compositionstart',{data:''});

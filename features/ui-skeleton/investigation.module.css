@@ -1,0 +1,1579 @@
+/* ============================================================================
+   《知有异议》Investigation V2.0 · Soft Noir × Archival Editorial
+   - Main scene: balanced left scene rail + enlarged right parchment brief
+   - Prepare Investigation modal: true-ratio 1448x1086 evidence-paper card
+   ============================================================================ */
+
+.stage {
+  --paper-ink: #3b3329;
+  --paper-body: #43392e;
+  --paper-muted: #5f4e3b;
+  --paper-annotation: #853e35;
+  --paper-rule: rgba(128, 109, 83, 0.44);
+  --paper-well: rgba(246, 237, 218, 0.44);
+  --paper-well-hover: rgba(250, 243, 228, 0.64);
+  --paper-well-focus: rgba(252, 246, 234, 0.84);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--archive-ink, #15191d);
+  color: var(--archive-paper, #e5d7bc);
+  font-family: var(--archive-body);
+}
+
+/* Scene artwork & soft targeted corner scrims */
+.sceneLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  animation: sceneCrossfade 220ms ease-out both;
+}
+
+.sceneBackdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.sceneBackdrop > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Gentle left/bottom contrast scrims — center & upper architecture stay clear */
+.sceneScrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(13, 17, 22, 0.72) 0%, rgba(13, 17, 22, 0.42) 26%, rgba(13, 17, 22, 0.04) 48%, transparent 66%),
+    linear-gradient(180deg, rgba(13, 17, 22, 0.24) 0%, transparent 16%, transparent 78%, rgba(12, 16, 21, 0.42) 100%);
+}
+
+/* ============================================================================
+   Main Investigation Layout: Unified Safe Margins + Left Rail & Right Brief
+   Reference at 1920x1080: L/R ~96px, Top ~48px, Bottom ~56px
+   ============================================================================ */
+.layout {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding:
+    clamp(26px, 4.4dvh, 52px)
+    clamp(36px, 5vw, 100px)
+    max(clamp(30px, 5.2dvh, 60px), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: clamp(280px, 18.4vw, 356px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 72px);
+}
+
+/* Left Rail: Unified Scene Header + 4-Location Nav + Return to Hall */
+.leftRail {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(20px, 3dvh, 34px);
+  min-width: 0;
+  max-height: 100%;
+}
+
+.sceneHeading {
+  animation: textReveal 200ms ease-out both;
+}
+
+.statusRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #d6bc8a;
+  font: 550 clamp(13.5px, 0.84vw, 16px)/1.4 var(--archive-body);
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 8px rgba(8, 12, 16, 0.92);
+}
+
+.statusRule {
+  display: inline-block;
+  width: 48px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(185, 154, 96, 0.85), transparent);
+}
+
+.sceneHeading h1 {
+  margin: 8px 0 10px;
+  font: 750 clamp(34px, 2.5vw, 48px)/1.2 var(--archive-display);
+  letter-spacing: 0.06em;
+  color: #f6ecd7;
+  text-shadow: 0 2px 16px rgba(8, 12, 16, 0.9), 0 1px 2px rgba(8, 12, 16, 0.95);
+}
+
+.sceneHeading p {
+  margin: 0;
+  font: 450 clamp(15.5px, 1.04vw, 20px)/1.6 var(--archive-body);
+  color: #e6dcc7;
+  text-shadow: 0 1px 10px rgba(8, 12, 16, 0.94);
+}
+
+/* 4-Location Navigation System */
+.sceneMovement {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.directoryCaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: #cfb584;
+  font: 550 clamp(12.5px, 0.78vw, 14px)/1.4 var(--archive-body);
+  letter-spacing: 0.2em;
+  text-shadow: 0 1px 6px rgba(8, 12, 16, 0.88);
+}
+
+.directoryCaption::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(185, 154, 96, 0.55), transparent);
+}
+
+.locationList {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 0.95dvh, 11px);
+}
+
+.locationItem.locationItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: clamp(58px, 6.5dvh, 74px);
+  padding: 10px 16px 10px 15px;
+  border: 1px solid rgba(185, 154, 96, 0.26);
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(120deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 5px),
+    rgba(20, 25, 31, 0.76);
+  color: #dfd4be;
+  text-align: left;
+  box-shadow: 0 3px 10px rgba(6, 10, 14, 0.28);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.locationItem svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #c4a974;
+  transition: color 180ms ease;
+}
+
+.locationCopy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.locationCopy strong {
+  display: block;
+  font: 650 clamp(19px, 1.22vw, 24px)/1.28 var(--archive-display);
+  letter-spacing: 0.045em;
+  color: inherit;
+}
+
+.locationCopy em {
+  display: block;
+  font-style: normal;
+  font: 450 clamp(13.5px, 0.84vw, 15.5px)/1.4 var(--archive-body);
+  color: #c5baa4;
+  transition: color 180ms ease;
+}
+
+.locationMark {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+  border: 1px solid rgba(216, 184, 122, 0.35);
+  background: transparent;
+  opacity: 0.35;
+  transition: opacity 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.locationItem.locationItem:hover:not(:disabled):not([aria-pressed='true']) {
+  background:
+    repeating-linear-gradient(120deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 5px),
+    rgba(34, 45, 55, 0.88);
+  border-color: rgba(212, 182, 126, 0.58);
+  color: #f6ebd5;
+}
+
+.locationItem.locationItem:hover:not(:disabled):not([aria-pressed='true']) svg {
+  color: #e0c48b;
+}
+
+.locationItem.locationItem:hover:not(:disabled):not([aria-pressed='true']) em {
+  color: #dfd3bc;
+}
+
+.locationItem.locationItem:hover:not(:disabled):not([aria-pressed='true']) .locationMark {
+  opacity: 0.7;
+  border-color: #d8b87a;
+}
+
+.locationItem.locationItem[aria-pressed='true'],
+.locationItem.locationItem[aria-pressed='true']:hover:not(:disabled) {
+  background:
+    linear-gradient(110deg, rgba(53, 72, 85, 0.95), rgba(36, 49, 59, 0.94));
+  border-color: #cfa967;
+  box-shadow:
+    inset 3px 0 0 #d9b879,
+    inset 0 0 0 1px rgba(217, 184, 121, 0.28),
+    0 5px 16px rgba(6, 10, 14, 0.42);
+  color: #fcf2dd;
+}
+
+.locationItem.locationItem[aria-pressed='true'] svg {
+  color: #edd29b;
+}
+
+.locationItem.locationItem[aria-pressed='true'] em {
+  color: #e9dec8;
+}
+
+.locationItem.locationItem[aria-pressed='true'] .locationMark {
+  opacity: 1;
+  background: #e2c283;
+  border-color: #f1d9a4;
+  transform: scale(1.05);
+}
+
+.locationItem.locationItem:active:not(:disabled) {
+  translate: none;
+}
+
+/* Return to Hall — clearly separated scene exit, not a 5th location */
+.returnHallWrap {
+  margin-top: clamp(14px, 1.8dvh, 20px);
+  padding-top: clamp(12px, 1.5dvh, 16px);
+  border-top: 1px solid rgba(185, 154, 96, 0.34);
+}
+
+.returnHall.returnHall {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: rgba(16, 21, 27, 0.42);
+  color: #e2d6be;
+  font: 550 clamp(15px, 0.94vw, 17px)/1.4 var(--archive-body);
+  letter-spacing: 0.06em;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+
+.returnHall svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  color: #cfa967;
+  transition: transform 180ms ease, color 180ms ease;
+}
+
+.returnHall.returnHall:hover:not(:disabled) {
+  color: #fcf1dc;
+  background: rgba(34, 44, 53, 0.72);
+  border-color: rgba(185, 154, 96, 0.42);
+}
+
+.returnHall.returnHall:hover:not(:disabled) svg {
+  color: #ecd19a;
+  transform: translateX(-3px);
+}
+
+.returnHall.returnHall:active:not(:disabled) {
+  translate: none;
+}
+
+/* ============================================================================
+   Parchment Nine-Slice System for 调查手记 (手记新.png / case-notebook-v2.webp)
+   ============================================================================ */
+.paperArt {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  border: var(--paper-frame, 30px) solid transparent;
+  border-image: url('/assets/hall-v31/case-notebook-v2.webp') 100 / 1 stretch;
+}
+
+.paperArt::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: url('/assets/hall-v31/case-notebook-v2.webp') center / 116% 300% no-repeat;
+}
+
+.paperEdges {
+  position: absolute;
+  inset: 0 calc(-1 * var(--paper-frame, 30px));
+}
+
+.paperEdges::before,
+.paperEdges::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--paper-frame, 30px);
+  background-image: url('/assets/hall-v31/case-notebook-v2.webp');
+  background-repeat: no-repeat;
+  background-size: calc(var(--paper-frame, 30px) * 15.35) 300%;
+}
+
+.paperEdges::before {
+  left: 0;
+  background-position: left center;
+}
+
+.paperEdges::after {
+  right: 0;
+  background-position: right center;
+}
+
+.paperBlend {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.paperBlend::before,
+.paperBlend::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: calc(var(--paper-frame, 30px) * 0.72);
+  background-image: url('/assets/hall-v31/case-notebook-v2.webp');
+  background-repeat: no-repeat;
+  mask-image:
+    linear-gradient(to bottom, #000, transparent),
+    linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  mask-composite: intersect;
+}
+
+.paperBlend::before {
+  top: 0;
+  background-size: 116% 1234.286%;
+  background-position: center 12.594%;
+}
+
+.paperBlend::after {
+  bottom: 0;
+  background-size: 116% 1350%;
+  background-position: center 87.5%;
+  mask-image:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+}
+
+/* ============================================================================
+   Right Column: Enlarged Parchment 调查手记 (+18% W, +22% H vs V1.1)
+   ============================================================================ */
+.briefPaper {
+  --paper-frame: clamp(24px, 2.2vw, 38px);
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: clamp(500px, 47vw, 870px);
+  max-width: 100%;
+  min-height: clamp(390px, 50dvh, 560px);
+  max-height: 100%;
+  padding:
+    clamp(28px, 3dvh, 44px)
+    clamp(32px, 3.2vw, 54px)
+    clamp(28px, 3dvh, 42px);
+  color: var(--paper-ink);
+  filter: drop-shadow(0 18px 34px rgba(6, 10, 15, 0.56));
+  animation: paperEnter 220ms ease-out both;
+}
+
+.briefHeader {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+
+.briefHeader h2 {
+  margin: 0;
+  font: 750 clamp(26px, 1.75vw, 34px)/1.25 var(--archive-display);
+  letter-spacing: 0.09em;
+  color: var(--paper-ink);
+}
+
+.briefMeta {
+  flex: none;
+  font: 550 clamp(13.5px, 0.84vw, 15.5px)/1.4 var(--archive-body);
+  color: var(--paper-muted);
+  letter-spacing: 0.08em;
+}
+
+.briefBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 6px 6px 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(13px, 1.6dvh, 18px);
+  scrollbar-width: thin;
+  scrollbar-color: #8c7554 transparent;
+}
+
+.briefSummary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.briefField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.briefLabel {
+  display: block;
+  font: 650 clamp(13.5px, 0.84vw, 15px)/1.4 var(--archive-display);
+  letter-spacing: 0.08em;
+  color: var(--paper-muted);
+}
+
+.briefTopic {
+  margin: 0;
+  font: 650 clamp(18px, 1.18vw, 22px)/1.55 var(--archive-display);
+  color: var(--paper-ink);
+  overflow-wrap: anywhere;
+}
+
+.briefText {
+  margin: 0;
+  font: 480 clamp(16px, 1.02vw, 19.5px)/1.65 var(--archive-body);
+  color: var(--paper-body);
+  overflow-wrap: anywhere;
+}
+
+/* 待证问题: Highest priority archival annotation (NOT a web error alert) */
+.briefQuestionBox {
+  padding: 12px 16px 13px 18px;
+  background: rgba(168, 138, 92, 0.13);
+  border-top: 1px solid rgba(128, 109, 83, 0.34);
+  border-bottom: 1px solid rgba(128, 109, 83, 0.34);
+  border-left: 4px solid var(--paper-annotation);
+}
+
+.briefQuestionLabel {
+  display: block;
+  font: 700 clamp(14px, 0.88vw, 16px)/1.4 var(--archive-display);
+  letter-spacing: 0.1em;
+  color: var(--paper-annotation);
+}
+
+.briefQuestionText {
+  margin: 5px 0 0;
+  font: 650 clamp(18.5px, 1.2vw, 23px)/1.58 var(--archive-display);
+  color: #2b2219;
+  overflow-wrap: anywhere;
+}
+
+/* Recommended Investigation Location — dedicated mini guidance block */
+.briefRecommendation {
+  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.recommendHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  font: 550 clamp(14.5px, 0.92vw, 17px)/1.45 var(--archive-body);
+  color: var(--paper-muted);
+}
+
+.recommendMarker {
+  color: #8b6a3e;
+  font-size: 12px;
+}
+
+.recommendPlace {
+  font: 700 clamp(16px, 1.02vw, 19px)/1.4 var(--archive-display);
+  color: var(--paper-ink);
+}
+
+.recommendCurrentNote {
+  font: 500 clamp(13.5px, 0.82vw, 15px)/1.4 var(--archive-body);
+  color: var(--paper-muted);
+}
+
+.recommendReason {
+  margin: 0;
+  padding-left: 18px;
+  font: 460 clamp(14.5px, 0.9vw, 17px)/1.6 var(--archive-body);
+  color: var(--paper-body);
+  overflow-wrap: anywhere;
+}
+
+.recommendActionRow {
+  padding-left: 18px;
+  margin-top: 3px;
+}
+
+.recommendJump.recommendJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 14px;
+  border: 1px solid rgba(128, 106, 71, 0.62);
+  border-radius: 0;
+  background: rgba(173, 149, 99, 0.16);
+  color: var(--paper-ink);
+  box-shadow: inset 0 0 0 2px rgba(178, 152, 100, 0.16);
+  font: 600 clamp(14px, 0.88vw, 16px)/1.35 var(--archive-display);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.recommendJump.recommendJump:hover:not(:disabled) {
+  background: rgba(148, 115, 60, 0.26);
+  border-color: #776040;
+}
+
+.recommendJump.recommendJump:active:not(:disabled) {
+  translate: none;
+}
+
+.briefFooter {
+  flex: none;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--paper-rule);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   Unified Archive Paper Buttons (调查手记 & 准备调查弹窗共享同一组件规范)
+   Identical height, double-border frame, serif typography & icon sizing
+   ============================================================================ */
+.paperSecondary.paperSecondary,
+.paperPrimary.paperPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: clamp(46px, 4.8dvh, 54px);
+  padding: 10px 22px;
+  border-radius: 0;
+  font: 650 clamp(16.5px, 1.08vw, 21px)/1.3 var(--archive-display);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, filter 150ms ease;
+}
+
+.paperSecondary svg,
+.paperPrimary svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.paperSecondary.paperSecondary {
+  min-width: 148px;
+  border: 1px solid #806a47;
+  background: rgba(173, 149, 99, 0.16);
+  color: var(--paper-ink);
+  box-shadow:
+    inset 0 0 0 3px rgba(235, 224, 202, 0.55),
+    inset 0 0 0 4px rgba(128, 106, 71, 0.36);
+}
+
+.paperSecondary svg {
+  color: #5e4b34;
+}
+
+.paperSecondary.paperSecondary:hover:not(:disabled) {
+  background: rgba(148, 115, 60, 0.26);
+  border-color: #6b5536;
+  color: #261f16;
+}
+
+.paperSecondary.paperSecondary:active:not(:disabled) {
+  translate: none;
+  filter: brightness(0.96);
+}
+
+.paperPrimary.paperPrimary {
+  min-width: 178px;
+  padding-inline: 28px;
+  border: 1px solid #b99a60;
+  background: #293842;
+  color: #f4e7ce;
+  box-shadow:
+    inset 0 0 0 3px #293842,
+    inset 0 0 0 4px rgba(185, 154, 96, 0.55),
+    0 3px 10px rgba(20, 24, 28, 0.24);
+}
+
+.paperPrimary svg {
+  color: #e4c890;
+}
+
+.paperPrimary.paperPrimary:hover:not(:disabled) {
+  background: #354a56;
+  color: #fff5df;
+}
+
+.paperPrimary.paperPrimary:active:not(:disabled) {
+  translate: none;
+  background: #212e37;
+}
+
+.paperPrimary.paperPrimary:disabled {
+  opacity: 0.56;
+  cursor: not-allowed;
+}
+
+.briefPaper :is(button, a, textarea, input, select):focus-visible,
+.queryDialog :is(button, a, textarea, input, select):focus-visible,
+.queryBody:focus-visible,
+.briefBody:focus-visible {
+  outline: 2px solid #71583d !important;
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   Prepare Investigation Modal / 准备调查 — Evidence Card (1448x1086, 4:3)
+   Desktop uses true 4:3 ratio with zero stretching; compact viewports switch
+   to corner-preserving nine-slice (slice 108) keeping all 4 arcs intact.
+   ============================================================================ */
+.queryDialog {
+  --paper-ink: #3b3329;
+  --paper-body: #43392e;
+  --paper-muted: #5f4e3b;
+  --paper-annotation: #853e35;
+  --paper-rule: rgba(128, 109, 83, 0.44);
+  --paper-well: rgba(246, 237, 218, 0.46);
+  --paper-well-hover: rgba(250, 243, 228, 0.66);
+  --paper-well-focus: rgba(252, 246, 234, 0.86);
+  position: fixed;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: min(1000px, calc(100vw - 48px), calc((100dvh - 44px) * 1448 / 1086));
+  aspect-ratio: 1448 / 1086;
+  background: transparent;
+  color: var(--paper-ink);
+  overflow: visible;
+  font-family: var(--archive-body);
+  opacity: 0;
+}
+
+.queryDialog[open] {
+  display: block;
+  animation: paperEnter 200ms ease-out both;
+}
+
+.queryDialog::backdrop {
+  background: rgba(12, 16, 22, 0.66);
+  animation: backdropIn 200ms ease-out both;
+}
+
+.queryDialog[data-closing='true'] {
+  animation: paperExit 170ms ease-in both;
+}
+
+.queryDialog[data-closing='true']::backdrop {
+  animation: backdropIn 170ms ease-in reverse both;
+}
+
+.queryCard {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  /* Safe zone clears outer border (35px), double hairline (53px) & corner arcs (95px/1448=6.6%, 95px/1086=8.7%) */
+  padding:
+    clamp(36px, 6.8%, 62px)
+    clamp(42px, 7.6%, 76px)
+    clamp(34px, 6.6%, 60px);
+  filter: drop-shadow(0 24px 44px rgba(6, 10, 15, 0.62));
+}
+
+.evidenceCardArt {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url('/assets/ui/evidence-paper.png');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+.evidenceCardImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.queryHeader {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--paper-rule);
+}
+
+.queryEyebrow {
+  display: block;
+  font: 550 clamp(13.5px, 0.9vw, 15.5px)/1.4 var(--archive-body);
+  letter-spacing: 0.12em;
+  color: var(--paper-muted);
+}
+
+.queryHeader h2 {
+  margin: 5px 0 0;
+  font: 750 clamp(28px, 2.05vw, 38px)/1.25 var(--archive-display);
+  letter-spacing: 0.09em;
+  color: var(--paper-ink);
+}
+
+.closePaper.closePaper {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(119, 99, 71, 0.56);
+  border-radius: 0;
+  background: rgba(173, 149, 99, 0.16);
+  color: var(--paper-ink);
+  font: 400 30px/1 Georgia, serif;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.closePaper.closePaper:hover:not(:disabled) {
+  background: rgba(133, 103, 65, 0.26);
+  border-color: #6b5536;
+}
+
+.closePaper.closePaper:active:not(:disabled) {
+  translate: none;
+}
+
+.queryForm {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.queryBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 6px 6px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #8c7554 transparent;
+}
+
+.queryFieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.35dvh, 15px);
+}
+
+.formSection {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.formLabelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.formLabel {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font: 700 clamp(16.5px, 1.08vw, 20px)/1.4 var(--archive-display);
+  letter-spacing: 0.04em;
+  color: var(--paper-ink);
+}
+
+.formLabel small {
+  font: 460 clamp(13.5px, 0.84vw, 15px)/1.45 var(--archive-body);
+  letter-spacing: 0.01em;
+  color: var(--paper-muted);
+}
+
+/* Custom Archival Select Wrapper */
+.selectWrap {
+  position: relative;
+  width: 100%;
+}
+
+.selectChevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  color: #5e4c37;
+}
+
+/* Archival Writing Controls (high specificity overrides legacy .root rules) */
+.queryDialog textarea.paperTextarea.paperTextarea,
+.queryDialog input.paperInput.paperInput,
+.queryDialog select.paperSelect.paperSelect {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 15px;
+  border: 1px solid rgba(128, 109, 83, 0.58);
+  border-radius: 0;
+  background-color: var(--paper-well);
+  color: var(--paper-body);
+  font: 460 clamp(16px, 1.04vw, 19px)/1.65 var(--archive-body);
+  box-shadow: inset 0 1px 2px rgba(72, 57, 38, 0.07);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.queryDialog select.paperSelect.paperSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.queryDialog textarea.paperTextarea.paperTextarea {
+  min-height: clamp(64px, 8.2dvh, 88px);
+  max-height: 150px;
+  resize: none;
+}
+
+.queryDialog textarea.paperTextarea.paperTextarea::placeholder,
+.queryDialog input.paperInput.paperInput::placeholder {
+  color: #6b5a45;
+  opacity: 1;
+}
+
+.queryDialog textarea.paperTextarea.paperTextarea:hover:not(:disabled),
+.queryDialog input.paperInput.paperInput:hover:not(:disabled),
+.queryDialog select.paperSelect.paperSelect:hover:not(:disabled) {
+  border-color: rgba(105, 81, 55, 0.86);
+  background-color: var(--paper-well-hover);
+}
+
+.queryDialog textarea.paperTextarea.paperTextarea:focus,
+.queryDialog input.paperInput.paperInput:focus,
+.queryDialog select.paperSelect.paperSelect:focus {
+  border-color: #6f5539;
+  background-color: var(--paper-well-focus);
+}
+
+/* Inline AI Assist Secondary Button */
+.aiAssistButton.aiAssistButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 5px 13px;
+  border: 1px solid rgba(128, 106, 71, 0.62);
+  border-radius: 0;
+  background: rgba(173, 149, 99, 0.16);
+  color: var(--paper-ink);
+  box-shadow: inset 0 0 0 2px rgba(178, 152, 100, 0.14);
+  font: 600 clamp(13.5px, 0.84vw, 15px)/1.35 var(--archive-display);
+  letter-spacing: 0.04em;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.aiAssistButton svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #745732;
+}
+
+.aiAssistButton.aiAssistButton:hover:not(:disabled) {
+  background: rgba(148, 115, 60, 0.26);
+  border-color: #6d5738;
+  color: #241d15;
+}
+
+.aiAssistButton.aiAssistButton:active:not(:disabled) {
+  translate: none;
+}
+
+/* Non-overwrite AI Proposal Strip */
+.aiProposal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(128, 109, 83, 0.48);
+  border-left: 3px solid #7b5d34;
+  background: rgba(232, 218, 190, 0.72);
+  font: 480 15px/1.55 var(--archive-body);
+  color: var(--paper-ink);
+}
+
+.aiProposalCopy {
+  flex: 1;
+  min-width: 190px;
+}
+
+.aiProposalCopy strong {
+  font-weight: 700;
+  color: #4f3a20;
+}
+
+.aiProposalActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aiProposalApply.aiProposalApply,
+.aiProposalDismiss.aiProposalDismiss {
+  padding: 5px 12px;
+  min-height: 34px;
+  border-radius: 0;
+  font: 600 13.5px/1.3 var(--archive-display);
+}
+
+.aiProposalApply.aiProposalApply {
+  border: 1px solid #b99a60;
+  background: #293842;
+  color: #f4e7ce;
+}
+
+.aiProposalApply.aiProposalApply:hover:not(:disabled) {
+  background: #354a56;
+}
+
+.aiProposalDismiss.aiProposalDismiss {
+  border: 1px solid rgba(128, 106, 71, 0.56);
+  background: rgba(173, 149, 99, 0.16);
+  color: var(--paper-ink);
+}
+
+.aiNote {
+  margin: 0;
+  font: 480 14px/1.5 var(--archive-body);
+  color: var(--paper-muted);
+}
+
+/* Archival Index Slips for 建议检索词 (NO modern rounded pills) */
+.recommendedBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.recommendedLabel {
+  font: 650 clamp(14px, 0.86vw, 15.5px)/1.4 var(--archive-display);
+  letter-spacing: 0.06em;
+  color: var(--paper-muted);
+}
+
+.keywordIndexList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.keywordIndexTag.keywordIndexTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 13px;
+  border: 1px solid rgba(128, 109, 83, 0.52);
+  border-left: 2.5px solid rgba(128, 109, 83, 0.82);
+  border-radius: 0;
+  background: rgba(235, 223, 198, 0.68);
+  color: var(--paper-body);
+  font: 500 clamp(14px, 0.88vw, 16px)/1.4 var(--archive-body);
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.keywordIndexTag.keywordIndexTag:hover:not(:disabled) {
+  background: rgba(220, 202, 166, 0.86);
+  border-color: #745d3f;
+  color: #241d15;
+}
+
+.keywordIndexTag.keywordIndexTag[aria-pressed='true'] {
+  background: rgba(185, 154, 96, 0.34);
+  border-color: #7d623c;
+  border-left-color: var(--paper-annotation);
+  color: #241d15;
+  font-weight: 700;
+}
+
+.keywordIndexTag.keywordIndexTag:active:not(:disabled) {
+  translate: none;
+}
+
+.tagDot {
+  flex: none;
+  width: 5.5px;
+  height: 5.5px;
+  rotate: 45deg;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.keywordIndexTag[aria-pressed='true'] .tagDot {
+  background: var(--paper-annotation);
+  opacity: 1;
+}
+
+.queryFeedback {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.statusText {
+  margin: 0;
+  font: 550 15px/1.5 var(--archive-body);
+  color: #54422e;
+}
+
+.errorText {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--paper-annotation);
+  background: rgba(133, 62, 53, 0.11);
+  font: 550 15px/1.5 var(--archive-body);
+  color: var(--paper-annotation);
+}
+
+.queryFooter {
+  flex: none;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--paper-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Keyframes */
+@keyframes sceneCrossfade {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+@keyframes textReveal {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes paperEnter {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes paperExit {
+  from { opacity: 1; translate: 0 0; }
+  to { opacity: 0; translate: 0 4px; }
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ============================================================================
+   Responsive Breakpoints
+   ============================================================================ */
+@media (max-width: 1320px) {
+  .layout {
+    padding: 24px clamp(26px, 3.6vw, 56px) max(26px, env(safe-area-inset-bottom));
+    grid-template-columns: clamp(256px, 21vw, 310px) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .briefPaper {
+    width: clamp(460px, 52vw, 720px);
+    min-height: clamp(360px, 48dvh, 500px);
+  }
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
+    overflow: hidden;
+  }
+
+  .leftRail {
+    gap: 8px;
+  }
+
+  .sceneHeading h1 {
+    font-size: clamp(24px, 5.6vw, 32px);
+    margin: 2px 0 3px;
+  }
+
+  .sceneHeading p {
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  .directoryCaption {
+    margin-bottom: 5px;
+    font-size: 11.5px;
+  }
+
+  .locationList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .locationItem.locationItem {
+    min-height: 48px;
+    padding: 6px 9px;
+    gap: 8px;
+  }
+
+  .locationItem svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .locationCopy strong {
+    font-size: 15.5px;
+  }
+
+  .locationCopy em {
+    font-size: 11.5px;
+  }
+
+  .returnHallWrap {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .returnHall.returnHall {
+    min-height: 34px;
+    padding: 4px 10px 4px 6px;
+    font-size: 14px;
+  }
+
+  .briefPaper {
+    --paper-frame: 18px;
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    min-height: 0;
+    max-height: 100%;
+    justify-self: stretch;
+    align-self: stretch;
+    padding: 18px 20px;
+  }
+
+  .briefHeader {
+    padding-bottom: 8px;
+  }
+
+  .briefHeader h2 {
+    font-size: 22px;
+  }
+
+  .briefBody {
+    padding-top: 10px;
+    gap: 10px;
+  }
+
+  .briefSummary {
+    gap: 8px;
+  }
+
+  .briefTopic {
+    font-size: 16.5px;
+  }
+
+  .briefText {
+    font-size: 14.5px;
+  }
+
+  .briefQuestionBox {
+    padding: 9px 12px;
+  }
+
+  .briefQuestionText {
+    font-size: 16.5px;
+  }
+
+  .briefFooter {
+    margin-top: 10px;
+    padding-top: 10px;
+    gap: 10px;
+  }
+
+  .paperSecondary.paperSecondary,
+  .paperPrimary.paperPrimary {
+    min-height: 42px;
+    padding: 7px 16px;
+    font-size: 15.5px;
+    min-width: 0;
+  }
+}
+
+/* Portrait Mobile & Narrow Screens: Nine-slice evidence-paper card */
+@media (max-width: 720px) {
+  .queryDialog {
+    width: calc(100vw - 18px);
+    height: min(92dvh, 760px);
+    aspect-ratio: auto;
+  }
+
+  .queryCard {
+    padding: 34px 28px 30px;
+  }
+
+  .evidenceCardArt {
+    background-image: none;
+    border: 30px solid transparent;
+    border-image: url('/assets/ui/evidence-paper.png') 108 fill / 30px stretch;
+  }
+
+  .evidenceCardImg {
+    display: none;
+  }
+
+  .queryHeader {
+    padding-bottom: 10px;
+  }
+
+  .queryHeader h2 {
+    font-size: 26px;
+  }
+
+  .closePaper.closePaper {
+    width: 34px;
+    height: 34px;
+    font-size: 26px;
+  }
+
+  .formLabel {
+    font-size: 16px;
+  }
+
+  .queryDialog textarea.paperTextarea.paperTextarea,
+  .queryDialog input.paperInput.paperInput,
+  .queryDialog select.paperSelect.paperSelect {
+    font-size: 16px;
+    padding: 9px 12px;
+  }
+
+  .queryFooter {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .queryFooter > button {
+    width: 100%;
+  }
+}
+
+/* Short Landscape Viewports (e.g. 844x390 phone landscape) */
+@media (max-height: 580px) and (min-width: 701px) {
+  .layout {
+    padding: 12px 24px 14px;
+    grid-template-columns: minmax(215px, 250px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  .leftRail {
+    grid-column: 1;
+    grid-row: 1;
+    gap: 8px;
+    justify-content: space-between;
+  }
+
+  .sceneHeading h1 {
+    font-size: 24px;
+    margin: 2px 0 3px;
+  }
+
+  .sceneHeading p {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .directoryCaption {
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .locationList {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .locationItem.locationItem {
+    min-height: 35px;
+    padding: 4px 10px;
+    gap: 9px;
+  }
+
+  .locationItem svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .locationCopy strong {
+    font-size: 15px;
+  }
+
+  .locationCopy em {
+    display: none;
+  }
+
+  .returnHallWrap {
+    margin-top: 5px;
+    padding-top: 5px;
+  }
+
+  .returnHall.returnHall {
+    min-height: 30px;
+    padding: 4px 10px 4px 6px;
+    font-size: 13px;
+  }
+
+  .briefPaper {
+    --paper-frame: 18px;
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-height: 0;
+    max-height: 100%;
+    align-self: stretch;
+    justify-self: stretch;
+    padding: 15px 24px;
+  }
+
+  .briefHeader {
+    padding-bottom: 6px;
+  }
+
+  .briefHeader h2 {
+    font-size: 21px;
+  }
+
+  .briefBody {
+    padding-top: 8px;
+    gap: 8px;
+  }
+
+  .briefSummary {
+    gap: 6px;
+  }
+
+  .briefTopic {
+    font-size: 15.5px;
+  }
+
+  .briefText {
+    font-size: 14px;
+  }
+
+  .briefQuestionBox {
+    padding: 7px 12px;
+  }
+
+  .briefQuestionText {
+    font-size: 15.5px;
+  }
+
+  .briefFooter {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .paperSecondary.paperSecondary,
+  .paperPrimary.paperPrimary {
+    min-height: 38px;
+    padding: 6px 16px;
+    font-size: 15px;
+    min-width: 120px;
+  }
+
+  .queryDialog {
+    width: min(800px, calc(100vw - 24px));
+    height: calc(100dvh - 18px);
+    aspect-ratio: auto;
+  }
+
+  .queryCard {
+    padding: 24px 36px 22px;
+  }
+
+  .evidenceCardArt {
+    background-image: none;
+    border: 26px solid transparent;
+    border-image: url('/assets/ui/evidence-paper.png') 108 fill / 26px stretch;
+  }
+
+  .evidenceCardImg {
+    display: none;
+  }
+
+  .queryHeader {
+    padding-bottom: 8px;
+  }
+
+  .queryHeader h2 {
+    font-size: 23px;
+    margin-top: 2px;
+  }
+
+  .closePaper.closePaper {
+    width: 32px;
+    height: 32px;
+    font-size: 24px;
+  }
+
+  .queryBody {
+    padding-top: 10px;
+  }
+
+  .queryFieldset {
+    gap: 10px;
+  }
+
+  .queryDialog textarea.paperTextarea.paperTextarea {
+    min-height: 52px;
+    padding: 7px 11px;
+    font-size: 15px;
+  }
+
+  .queryDialog input.paperInput.paperInput,
+  .queryDialog select.paperSelect.paperSelect {
+    padding: 7px 11px;
+    font-size: 15px;
+  }
+
+  .queryFooter {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sceneLayer,
+  .sceneHeading,
+  .briefPaper,
+  .queryDialog[open],
+  .queryDialog[data-closing='true'],
+  .queryDialog::backdrop,
+  .queryDialog[data-closing='true']::backdrop {
+    animation: none !important;
+    translate: none !important;
+  }
+
+  .queryDialog[open] {
+    opacity: 1;
+  }
+
+  .locationItem,
+  .locationItem svg,
+  .locationMark,
+  .returnHall,
+  .returnHall svg,
+  .paperPrimary,
+  .paperSecondary,
+  .keywordIndexTag,
+  .aiAssistButton,
+  .recommendJump {
+    transition: none !important;
+  }
+}

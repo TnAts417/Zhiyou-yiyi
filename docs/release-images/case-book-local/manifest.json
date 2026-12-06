@@ -1,0 +1,172 @@
+[
+  {
+    "phase": "before",
+    "name": "default-1440x900",
+    "file": "before/default-1440x900.webp",
+    "source": "outputs\\case-document-v10\\before\\default-1440x900.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "phase": "before",
+    "name": "long-case-1440x900",
+    "file": "before/long-case-1440x900.webp",
+    "source": "outputs\\case-document-v10\\before\\long-case-1440x900.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "phase": "before",
+    "name": "positions-390x844",
+    "file": "before/positions-390x844.webp",
+    "source": "outputs\\case-document-v10\\before\\positions-390x844.png",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "default-1440x900",
+    "file": "after/default-1440x900.webp",
+    "source": "outputs\\case-document-v10\\after\\default-1440x900.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "default-1920x1080",
+    "file": "after/default-1920x1080.webp",
+    "source": "outputs\\case-document-v10\\after\\default-1920x1080.png",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "default-1280x800",
+    "file": "after/default-1280x800.webp",
+    "source": "outputs\\case-document-v10\\after\\default-1280x800.png",
+    "size": [
+      1280,
+      800
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "default-390x844",
+    "file": "after/default-390x844.webp",
+    "source": "outputs\\case-document-v10\\after\\default-390x844.png",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "positions-390x844",
+    "file": "after/positions-390x844.webp",
+    "source": "outputs\\case-document-v10\\after\\positions-390x844.png",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "default-320x640",
+    "file": "after/default-320x640.webp",
+    "source": "outputs\\case-document-v10\\after\\default-320x640.png",
+    "size": [
+      320,
+      640
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "positions-320x640",
+    "file": "after/positions-320x640.webp",
+    "source": "outputs\\case-document-v10\\after\\positions-320x640.png",
+    "size": [
+      320,
+      640
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "default-844x390",
+    "file": "after/default-844x390.webp",
+    "source": "outputs\\case-document-v10\\after\\default-844x390.png",
+    "size": [
+      844,
+      390
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "long-case-1440x900",
+    "file": "after/long-case-1440x900.webp",
+    "source": "outputs\\case-document-v10\\after\\long-case-1440x900.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "long-case-390x844",
+    "file": "after/long-case-390x844.webp",
+    "source": "outputs\\case-document-v10\\after\\long-case-390x844.png",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "long-body-end-1440x900",
+    "file": "after/long-body-end-1440x900.webp",
+    "source": "outputs\\case-document-v10\\after\\long-body-end-1440x900.png",
+    "size": [
+      1440,
+      900
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "long-body-end-390x844",
+    "file": "after/long-body-end-390x844.webp",
+    "source": "outputs\\case-document-v10\\after\\long-body-end-390x844.png",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "long-positions-end-390x844",
+    "file": "after/long-positions-end-390x844.webp",
+    "source": "outputs\\case-document-v10\\after\\long-positions-end-390x844.png",
+    "size": [
+      390,
+      844
+    ]
+  },
+  {
+    "phase": "after",
+    "name": "overwrite-confirmation",
+    "file": "after/overwrite-confirmation.webp",
+    "source": "outputs\\case-document-v10\\after\\overwrite-confirmation.png",
+    "size": [
+      1440,
+      900
+    ]
+  }
+]

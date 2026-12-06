@@ -1,7 +1,7 @@
 @font-face { font-family:'Archive Serif SC'; src:url('/assets/fonts/archive-serif/archive-serif-sc-variable.woff2') format('woff2'); font-weight:200 900; font-style:normal; font-display:swap; }
 .theme {
   --archive-ink:#15191d; --archive-charcoal:#202428; --archive-blue:#293842; --archive-red:#713b38; --archive-gold:#b99a60; --archive-paper:#e5d7bc; --archive-green:#626b58;
-  --archive-display:'Archive Serif SC','Noto Serif CJK SC','SimSun',serif; --archive-body:'Archive Serif SC','SimSun',serif; --archive-aux:'Microsoft YaHei','PingFang SC',sans-serif;
+  --archive-display:'Archive Serif SC','Noto Serif CJK SC','SimSun',serif; --archive-body:'Archive Serif SC','SimSun',serif; --archive-aux:'Noto Sans SC','Source Han Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
   --archive-cut:14px; --archive-focus:#f3d49b; --archive-safe-bottom:clamp(24px,3.34dvh,40px); --serif:var(--archive-display);
 }
 .plaque { display:flex; align-items:center; gap:18px; width:100%; height:100%; min-width:244px; min-height:100px; padding:16px clamp(20px,1.7vw,32px); border:1px solid transparent; color:var(--archive-paper); background:repeating-linear-gradient(120deg,#ffffff03 0 1px,transparent 1px 5px),#202428f5; transition:background-color 180ms,filter 180ms; }

@@ -1,0 +1,122 @@
+[
+  {
+    "name": "record-1440x900",
+    "source": "outputs\\court-overlay-v12\\record-1440x900.png",
+    "file": "record-1440x900.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "closing-1440x900",
+    "source": "outputs\\court-overlay-v12\\closing-1440x900.png",
+    "file": "closing-1440x900.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "menu-1440x900",
+    "source": "outputs\\court-overlay-v12\\menu-1440x900.png",
+    "file": "menu-1440x900.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "record-1920x1080",
+    "source": "outputs\\court-overlay-v12\\record-1920x1080.png",
+    "file": "record-1920x1080.webp",
+    "size": [
+      1920,
+      1080
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "record-bottom-390x844",
+    "source": "outputs\\court-overlay-v12\\record-bottom-390x844.png",
+    "file": "record-bottom-390x844.webp",
+    "size": [
+      390,
+      844
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "closing-filled-1440x900",
+    "source": "outputs\\court-overlay-v12\\closing-filled-1440x900.png",
+    "file": "closing-filled-1440x900.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "closing-390x844",
+    "source": "outputs\\court-overlay-v12\\closing-390x844.png",
+    "file": "closing-390x844.webp",
+    "size": [
+      390,
+      844
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "closing-844x390",
+    "source": "outputs\\court-overlay-v12\\closing-844x390.png",
+    "file": "closing-844x390.webp",
+    "size": [
+      844,
+      390
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "menu-320x640",
+    "source": "outputs\\court-overlay-v12\\menu-320x640.png",
+    "file": "menu-320x640.webp",
+    "size": [
+      320,
+      640
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "menu-844x390",
+    "source": "outputs\\court-overlay-v12\\menu-844x390.png",
+    "file": "menu-844x390.webp",
+    "size": [
+      844,
+      390
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "menu-error-320x640",
+    "source": "outputs\\court-overlay-v12\\menu-error-320x640.png",
+    "file": "menu-error-320x640.webp",
+    "size": [
+      320,
+      640
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  },
+  {
+    "name": "menu-error-844x390",
+    "source": "outputs\\court-overlay-v12\\menu-error-844x390.png",
+    "file": "menu-error-844x390.webp",
+    "size": [
+      844,
+      390
+    ],
+    "conversion": "lossless, original dimensions, no retouching"
+  }
+]

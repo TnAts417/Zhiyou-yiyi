@@ -69,10 +69,15 @@ export function useSession(mode:string){
     }catch{setNotice('无法读取上一次探索，可以从大门开始新案。')}
     setLoaded(true)
   },[])
+  function saveCheckpoint(returningToEntrance=false){
+    try{
+      localStorage.setItem(key,JSON.stringify({game,draft,final,searchHistory:history,workspace,investigationWorkspace,room:view.screen==='evidence-room',view,prepared,preCards,atEntrance:returningToEntrance||atEntrance,inIntake}))
+      setNotice('');return true
+    }catch{setNotice('本机无法保存，当前进度保留在页面中。请允许浏览器存储或释放空间后重试。');return false}
+  }
   useEffect(()=>{
     if(!loaded||(!game&&!view.hasSession&&view.screen==='entrance'&&!view.intake.topic))return
-    try{localStorage.setItem(key,JSON.stringify({game,draft,final,searchHistory:history,workspace,investigationWorkspace,room:view.screen==='evidence-room',view,prepared,preCards,atEntrance,inIntake}))}
-    catch{setNotice('本机无法保存，当前进度保留在页面中。')}
+    saveCheckpoint()
   },[loaded,game,draft,final,history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake])
   const cards=game?.cards??preCards
   const definition=game?.case??prepared?.definition
@@ -173,6 +178,6 @@ export function useSession(mode:string){
       }
     }
   }
-  return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,atEntrance,setAtEntrance,inIntake,
+  return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,saveCheckpoint,atEntrance,setAtEntrance,inIntake,
     live:{mode,requests,requestBusy,cancelRequests,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,investigationWorkspace,setInvestigationWorkspace,collectCard,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
 }

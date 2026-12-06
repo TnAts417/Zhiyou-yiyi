@@ -44,7 +44,7 @@ try {
     const context = await browser.newContext({viewport:{width,height}});
     await seed(context);
     const page = await context.newPage();
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(Number(option('--timeout', '12000')));
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
     await ready(page);
@@ -149,7 +149,7 @@ try {
     check('推进正式争议并清除上一轮展示');
     await button('申请结案').click();
     await page.locator('#final-view').fill('我现在认为应结合目标、反馈频率与机会成本比较两条路径。');
-    await button('归档并查看判决书 →').click();
+    await button('归档并查看判决书').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.phase === 'verdict');
     await page.screenshot({path:resolve(out,'verdict.png'),fullPage:true});
     await page.reload();

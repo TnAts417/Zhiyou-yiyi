@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { GameDialog, PreviewTag, type ViewProps } from './components';
-import { CaseDossier } from './EntranceView';
+import { PreviewTag, type ViewProps } from './components';
+import CaseDocument from './CaseDocument';
 import CaseNotebook from './CaseNotebook';
 import { skeletonAssets } from './assets';
 import { ArchiveIcon, ArchivePlaque } from './archive-ui';
@@ -108,13 +108,11 @@ export default function CaseHubView({ state, dispatch, guideDismissed, onDismiss
       {!state.courtHasOpened && !guideDismissed && <button onClick={onDismissGuide} aria-label="收起首次开庭提示">知道了</button>}
     </div>
     {panel === 'notes' && <CaseNotebook state={state} courtStatus={courtStatus} nextStep={nextStep} latestChange={latestChange(state)} onClose={closeNotes} onExpand={() => setPanel('file')}/>}
-    {panel === 'file' && <GameDialog title={current.title} subtitle={`案卷 ${current.number} / 案前参考`} onClose={closeNotes} className={hub.notebookDialog} wide>
-      <CaseDossier current={current} />
+    {panel === 'file' && <CaseDocument current={current} onClose={closeNotes} footer={<button className={styles.textButton} onClick={() => setPanel('notes')}>← 回到本案手记</button>}>
       <section className={hub.priorSources}><h3>案前参考</h3>{prior.length ? prior.map(record => <article key={record.id}>
         <PreviewTag>案前搜索</PreviewTag><p>{record.goal} · {record.keywords}</p>
         {state.evidenceCards.filter(card => record.evidenceIds.includes(card.id)).map(card => <details key={card.id}><summary>{card.title}</summary><p>{card.summary}</p><p>{card.limit}</p><button className={styles.secondary} disabled={state.collectedIds.includes(card.id)} onClick={() => dispatch({ type: 'collect', id: card.id })}>{state.collectedIds.includes(card.id) ? '已收录' : '收录材料'}</button></details>)}
       </article>) : <p>本案没有案前搜索记录。</p>}</section>
-      <button className={styles.secondary} onClick={() => setPanel('notes')}>← 回到本案手记</button>
-    </GameDialog>}
+    </CaseDocument>}
   </section>;
 }

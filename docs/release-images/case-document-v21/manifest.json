@@ -1,0 +1,110 @@
+[
+  {
+    "name": "default-1440x900",
+    "file": "default-1440x900.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "source": "outputs\\case-document-v21\\default-1440x900.png"
+  },
+  {
+    "name": "default-1920x1080",
+    "file": "default-1920x1080.webp",
+    "size": [
+      1920,
+      1080
+    ],
+    "source": "outputs\\case-document-v21\\default-1920x1080.png"
+  },
+  {
+    "name": "default-390x844",
+    "file": "default-390x844.webp",
+    "size": [
+      390,
+      844
+    ],
+    "source": "outputs\\case-document-v21\\default-390x844.png"
+  },
+  {
+    "name": "positions-390x844",
+    "file": "positions-390x844.webp",
+    "size": [
+      390,
+      844
+    ],
+    "source": "outputs\\case-document-v21\\positions-390x844.png"
+  },
+  {
+    "name": "default-320x640",
+    "file": "default-320x640.webp",
+    "size": [
+      320,
+      640
+    ],
+    "source": "outputs\\case-document-v21\\default-320x640.png"
+  },
+  {
+    "name": "positions-320x640",
+    "file": "positions-320x640.webp",
+    "size": [
+      320,
+      640
+    ],
+    "source": "outputs\\case-document-v21\\positions-320x640.png"
+  },
+  {
+    "name": "default-844x390",
+    "file": "default-844x390.webp",
+    "size": [
+      844,
+      390
+    ],
+    "source": "outputs\\case-document-v21\\default-844x390.png"
+  },
+  {
+    "name": "overwrite-confirmation",
+    "file": "overwrite-confirmation.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "source": "outputs\\case-document-v21\\overwrite-confirmation.png"
+  },
+  {
+    "name": "hall-case-details",
+    "file": "hall-case-details.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "source": "outputs\\case-document-v21\\hall-case-details.png"
+  },
+  {
+    "name": "long-case-1440x900",
+    "file": "long-case-1440x900.webp",
+    "size": [
+      1440,
+      900
+    ],
+    "source": "outputs\\case-document-v21\\long-case-1440x900.png"
+  },
+  {
+    "name": "long-case-390x844",
+    "file": "long-case-390x844.webp",
+    "size": [
+      390,
+      844
+    ],
+    "source": "outputs\\case-document-v21\\long-case-390x844.png"
+  },
+  {
+    "name": "long-positions-390x844",
+    "file": "long-positions-390x844.webp",
+    "size": [
+      390,
+      844
+    ],
+    "source": "outputs\\case-document-v21\\long-positions-390x844.png"
+  }
+]
