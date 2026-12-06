@@ -1,5 +1,8 @@
 import type { Witness } from './interview.types';
 
+// One query produces this whole demo result set; it does not change with the selected witness.
+export const demoSearchKeywords = ['读研三年', '科研训练', '系统分析能力', '直接工作'];
+
 // All dialogue below is invented preview material. No Zhihu author or source is implied.
 export const witnesses: Witness[] = [
   {
