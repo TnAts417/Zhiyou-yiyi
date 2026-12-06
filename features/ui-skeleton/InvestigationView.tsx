@@ -205,7 +205,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         <button className={styles.primary} onClick={pause}>返回大厅 →</button>
       </div>
     </GameDialog>}
-    {dialog==='interview'&&witness&&<WitnessInterview key={witness.id} witness={witness} turns={area.turns[witness.id]??[]}
+    {dialog==='interview'&&witness&&<WitnessInterview key={witness.id} witness={witness} suggestions={result?.witnessQuestions?.[witness.id]??[]} turns={area.turns[witness.id]??[]}
       draft={area.witnessDrafts?.[witness.id]??''} busy={busy} error={area.error} closed={state.closed}
       onBack={()=>close('results')} onDraft={value=>patch({witnessDrafts:{...area.witnessDrafts,[witness.id]:value}})}
       onSend={question=>ask([witness],witness.id,question)} onCollect={quote=>testimony(witness,quote)}

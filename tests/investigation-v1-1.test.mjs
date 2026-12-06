@@ -141,3 +141,20 @@ test('证人混合回复保留可核验原话，角色推演不能写入证言�
   assert.ok(verifySource(card))
   await assert.rejects(handleInvestigation({...input,operation:'testimony',quote:imagined}),/来源/)
 })
+
+test('证人开场问题由模型按案例给出，只采用本案例原文能支持的问题',async()=>{
+  const input={...base,operation:'analyze',place:'witness',sources:[first,second]}
+  const good='你当时具体是怎样在项目中练习数据分析的？'
+  let calls=0
+  const result=await handleInvestigation(input,undefined,{model:async()=>{
+    calls++
+    return {candidateIds:[first.id,second.id],starters:[
+      {sourceId:first.id,quote:first.excerpt,question:good},
+      {sourceId:first.id,quote:second.excerpt,question:'你读研时怎样做研究？'},
+      {sourceId:second.id,quote:'材料未提到收入',question:'你当时的收入是多少？'}
+    ]}
+  }})
+  assert.equal(calls,1)
+  assert.deepEqual(result.witnessQuestions,{[first.id]:[good]})
+  assert.equal(result.candidates.length,2)
+})

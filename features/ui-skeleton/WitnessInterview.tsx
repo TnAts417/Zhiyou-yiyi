@@ -6,6 +6,7 @@ import styles from './ui-skeleton.module.css'
 
 type Props={
   witness:SourceCard
+  suggestions:string[]
   turns:InquiryTurn[]
   draft:string
   busy:string
@@ -16,14 +17,6 @@ type Props={
   onSend:(question:string)=>void
   onCollect:(quote:string)=>void
   isCollected:(quote:string)=>boolean
-}
-
-function openingQuestions(witness:SourceCard){
-  const text=witness.title+' '+witness.summary
-  if(/转行|换工作|换岗/.test(text))return ['你是在什么情况下决定换方向的？','你之前的经历对转行有什么帮助？']
-  if(/导师|论文|读研|研究生/.test(text))return ['读研期间，哪段经历最影响你的选择？','你当时获得了哪些指导或支持？']
-  if(/项目|岗位|入职|工作/.test(text))return ['你当时具体负责哪些工作？','这段工作经历给你带来了哪些变化？']
-  return ['这段经历是从什么情况开始的？','文中哪些条件影响了你的选择？']
 }
 
 function TestimonyActions({turn,witness,busy,closed,onCollect,isCollected}:Pick<Props,'witness'|'busy'|'closed'|'onCollect'|'isCollected'>&{turn:InquiryTurn}){
@@ -59,7 +52,7 @@ function TestimonyActions({turn,witness,busy,closed,onCollect,isCollected}:Pick<
   </div>
 }
 
-export default function WitnessInterview({witness,turns,draft,busy,error,closed,onBack,onDraft,onSend,onCollect,isCollected}:Props){
+export default function WitnessInterview({witness,suggestions,turns,draft,busy,error,closed,onBack,onDraft,onSend,onCollect,isCollected}:Props){
   const modal=useRef<HTMLDialogElement>(null)
   const timeline=useRef<HTMLDivElement>(null)
   const [sent,setSent]=useState('')
@@ -106,8 +99,8 @@ export default function WitnessInterview({witness,turns,draft,busy,error,closed,
       </div>
     </header>
     <div ref={timeline} className={styles.interviewLog} role="log" aria-label="访谈聊天记录">
-      {!length&&!awaiting&&<div className={styles.interviewStarter}><p>从这段经历开始聊</p>
-        {openingQuestions(witness).map(question=><button key={question} disabled={!!busy||closed} onClick={()=>onDraft(question)}>{question} ↗</button>)}
+      {!length&&!awaiting&&suggestions.length>0&&<div className={styles.interviewStarter}><p>从这段经历开始聊</p>
+        {suggestions.map(question=><button key={question} disabled={!!busy||closed} onClick={()=>onDraft(question)}>{question} ↗</button>)}
       </div>}
       {turns.map((turn,index)=><div className={styles.interviewExchange} key={index}>
         <p className={styles.interviewQuestion}>{turn.question}</p>

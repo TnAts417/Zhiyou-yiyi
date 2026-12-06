@@ -10,7 +10,8 @@ import {searchInvestigation,ZhihuSearchError} from './zhihu'
 const brief=z.string().trim().min(1).max(600)
 const preparation=z.object({query:z.string().trim().min(1).max(160),breakdown:z.object({claim:brief,premise:brief,scope:brief}).optional()})
 const research=z.object({cards:z.array(z.object({id:z.string(),summary:brief,courtUse:brief,limitation:brief.nullable()}))})
-const witnesses=z.object({candidateIds:z.array(z.string())})
+const witnessStarter=quoteSchema.extend({question:z.string().trim().min(1).max(90)})
+const witnesses=z.object({candidateIds:z.array(z.string()),starters:z.array(z.unknown()).catch([])})
 const optionalNote=brief.nullish()
 const counterexample=z.object({example:quoteSchema.extend({summary:brief,conflict:brief,question:brief,limit:brief}).nullable(),reason:optionalNote})
 const side=quoteSchema.extend({claim:brief,basis:brief,conditions:brief,values:brief})
@@ -112,9 +113,21 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
       return cards.length?{...result,cards,status:'ready' as const}:{...result,status:'analysis_error' as const,reason:'材料已找到，本次整理未完成。'}
     }
     if(place==='witness'){
-      const draft=witnesses.parse(await groundedModel('挑选具有具体作者自述经历、信息足够支持追问的案例。JSON {"candidateIds":["来源id"]}。'))
+      const draft=witnesses.parse(await groundedModel(
+        '挑选具有具体作者自述经历、足够开展访谈的案例。标题可能是提问者的话，候选以作者写的摘录为准。'+
+        '为每个入选案例提供最多两个玩家可以点选的开场问题。问作者写到的具体经历、观察或选择，尽量关联本次调查，避免通用套话及原文没有的前提。每个问题附一段本案例支持它的逐字摘录，缺少具体依据就少给或不给。'+
+        '返回 JSON {"candidateIds":["来源id"],"starters":[{"sourceId":"来源id","quote":"原句","question":"开场问题？"}]}。'))
       const candidates=signed.filter(card=>draft.candidateIds.includes(card.id)).slice(0,4)
-      return candidates.length?{...result,candidates,status:'ready' as const}:insufficient('找到了一些讨论，现有材料不足以开展访谈。')
+      if(!candidates.length)return insufficient('找到了一些讨论，现有材料不足以开展访谈。')
+      const suggestions=draft.starters.flatMap(item=>{
+        const parsed=witnessStarter.safeParse(item)
+        return parsed.success&&support(candidates,parsed.data)?[parsed.data]:[]
+      })
+      const witnessQuestions=Object.fromEntries(candidates.flatMap(card=>{
+        const questions=[...new Set(suggestions.filter(item=>item.sourceId===card.id).map(item=>item.question))].slice(0,2)
+        return questions.length?[[card.id,questions]]:[]
+      }))
+      return {...result,candidates,witnessQuestions,status:'ready' as const}
     }
     if(place==='counterexample'){
       const draft=counterexample.parse(await groundedModel('判断与目标句子是否存在实质冲突。考虑对象、前提和适用范围。个案不能否定平均或多数，统计主张缺少对应数据时返回 example:null 并解释。JSON {"example":{"sourceId":"id","quote":"原句","summary":"案例","conflict":"冲突点","question":"质询建议","limit":"反驳边界"},"reason":"无可用反例时的原因"}。',{拆解:breakdown}))

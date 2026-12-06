@@ -22,7 +22,8 @@ export const investigationRequest=z.object({
 export const investigationResultSchema=z.object({
   mode:z.enum(['zhihu','demo']),place,query:z.string(),sources:z.array(sourceCardSchema),cards:z.array(cardSchema),
   status:z.enum(['unprocessed','ready','empty','insufficient','analysis_error']),
-  reason:z.string().optional(),breakdown:profile.optional(),candidates:z.array(sourceCardSchema).optional()
+  reason:z.string().optional(),breakdown:profile.optional(),candidates:z.array(sourceCardSchema).optional(),
+  witnessQuestions:z.record(z.string(),z.array(z.string()).max(2)).optional()
 })
 export type InvestigationInput=z.infer<typeof investigationRequest>
 export type InvestigationProfile=z.infer<typeof profile>
