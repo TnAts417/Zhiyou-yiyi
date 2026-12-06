@@ -1,13 +1,13 @@
 import {recordSearch,searchStamp,type SearchWorkspace} from '../../lib/search-history';
 import {useLive} from './live-context';
 import {depthsByMode} from './live-evidence';
-import EvidenceSource from './EvidenceSource';
 import { useEffect, useRef, useState } from 'react';
 import { AssetSlot, GameDialog, PreviewTag, Scene, type ViewProps } from './components';
-import { evidenceAssets } from './assets';
+import InvestigationEvidenceWall from './InvestigationEvidenceWall';
 import { getSearchGuide, places } from './fixtures';
 import type { InvestigationMode } from './state';
 import styles from './ui-skeleton.module.css';
+import wallStyles from './investigation-evidence-wall.module.css';
 
 const modes: InvestigationMode[] = ['快速调查', '自主调查', '深度调查'];
 const modeHelp = {
@@ -25,8 +25,6 @@ export default function InvestigationView({ state, dispatch }: ViewProps) {
   const currentPlace = places.find(item => item.id === place)!;
   const record = state.searchHistory.find(item => item.id === currentRecordId);
   const cards = state.evidenceCards.filter(card => record?.evidenceIds.includes(card.id));
-  const card = cards.find(item => item.id === selectedId) ?? cards[0];
-  const saved = Boolean(card && state.collectedIds.includes(card.id));
   const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
   function closeDialog() {
     request.current?.abort(); request.current=null;
@@ -98,20 +96,18 @@ export default function InvestigationView({ state, dispatch }: ViewProps) {
         <p className={styles.microcopy} role="status">{searching ? '正在查找材料。' : '关键词将写入本地记录。每张材料都标有出处。'}</p>
       </form>
     </GameDialog>}
-    {dialog === 'results' && <GameDialog title="调查所得" subtitle={(places.find(item => item.id === record?.place)?.title ?? currentPlace.title) + ' / 结果'} onClose={closeDialog} wide>
-      {history?.records.find(r=>r.id===record?.id)?.error && <p role="alert">{history.records.find(r=>r.id===record?.id)?.error}</p>}<p className={styles.queryContext}>本次关键词 · {record?.keywords || '未填写'}</p>
-      {card ? <div className={styles.bookLayout}>
-        <div className={styles.evidenceTiles} aria-label="调查所得的材料">{cards.map(item => <button key={item.id} aria-pressed={card.id === item.id} onClick={() => dispatch({ type: 'research', patch: { selectedId: item.id } })}>
-          <small>{state.collectedIds.includes(item.id) ? '已收录' : item.type}</small><AssetSlot name={evidenceAssets[item.id] ?? 'evidenceTime'} /><strong>{item.title}</strong>
-        </button>)}</div>
-        <article className={styles.evidenceDetail}>
-          <AssetSlot name="evidencePaper" className={styles.paperTexture} />
-          <PreviewTag>{card.type}</PreviewTag><h3>{card.title}</h3><p>{card.summary}</p><EvidenceSource id={card.id}/><h4>适用范围</h4><p>{card.limit}</p>
-          {!state.closed && <button className={saved ? styles.secondary : styles.primary} disabled={saved} onClick={() => dispatch({ type: 'collect', id: card.id })}>{saved ? '已收入卷宗 ✓' : '收录这件证物 ＋'}</button>}
-          <p className={styles.collectionNotice} role="status">{saved ? '已收录。你可以在庭审行动中选择附证。' : '未收录的结果也会保存在搜索记录中。'}</p>
-        </article>
-      </div> : <div className={styles.emptyBook} role={record?.outcome === 'error' ? 'alert' : 'status'}><h3>{record?.outcome === 'error' ? '调查暂未完成' : '本次没有相关结果'}</h3><p>{record?.outcome === 'error' ? '调查未完成。目标与检索词已保留，可重试。' : '本次没有返回材料。可换词、换地点或返回大厅。'}</p></div>}
-      <div className={styles.resultsBottom}>{!state.closed && <button className={styles.textButton} onClick={() => { dispatch({ type: 'research', patch: { dialog: 'query' } }); }}>{record?.outcome === 'error' ? '重新调查' : '继续调查'}</button>}<button className={styles.primary} onClick={pause}>返回大厅 →</button></div>
+    {dialog === 'results' && <GameDialog title="调查所得" subtitle={(places.find(item => item.id === record?.place)?.title ?? currentPlace.title) + ' / 结果'} onClose={closeDialog} className={wallStyles.dialog}>
+      <InvestigationEvidenceWall
+        cards={cards} selectedId={selectedId} collectedIds={state.collectedIds}
+        argument={state.courtHasOpened ? state.target.text : state.activeCase.question}
+        query={record?.keywords || '未填写'} error={history?.records.find(r=>r.id===record?.id)?.error || (record?.outcome === 'error' ? '调查未完成。目标与检索词已保留，可重试。' : undefined)}
+        closed={state.closed}
+        onSelect={id => dispatch({ type: 'research', patch: { selectedId: id } })}
+        onCollect={id => dispatch({ type: 'collect', id })}
+        onUncollect={id => dispatch({ type: 'uncollect', id })}
+        onContinue={() => dispatch({ type: 'research', patch: { dialog: 'query' } })}
+        onReturn={pause}
+      />
     </GameDialog>}
   </section>;
 }

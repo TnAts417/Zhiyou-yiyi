@@ -91,11 +91,22 @@ try {
     await page.locator('[data-door="investigation"]').click();
     await button('调查此处 →').click();
     await button('开始调查 →').click();
-    await button('收录这件证物 ＋').waitFor();
+    await button('收录证物 ＋').waitFor();
     const collectedBefore = (await readSave(page)).game.cards.length;
-    await button('收录这件证物 ＋').click();
+    await button('收录证物 ＋').click();
     await page.waitForFunction(n => JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.cards.length > n, collectedBefore);
+    await button('取消收录').click();
+    await button('收录证物 ＋').waitFor();
+    assert.equal((await readSave(page)).game.cards.length, collectedBefore);
+    await button('收录证物 ＋').click();
+    await button('取消收录').waitFor();
+    const collectedTitle = (await readSave(page)).game.cards.at(-1).title;
     await button('返回大厅 →').click();
+    await page.locator('[data-door="evidence-room"]').click();
+    await page.getByRole('button', {name:/已收集证物/}).click();
+    await page.getByRole('button').filter({has:page.getByText(collectedTitle,{exact:true})}).first().waitFor();
+    await button('← 返回来处').click();
+    check('调查证据墙取消与重新收录，返回大厅后可在证物管理室回看同一证物');
     await page.locator('[data-door="court"]').click();
     await ready(page);
     assert.equal(await page.locator('[data-presented-evidence]').count(),0);
@@ -127,6 +138,18 @@ try {
     await page.reload();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.phase === 'verdict');
     check('调用正式结案接口并保存判决');
+    await page.getByRole('img', {name: '探索归档'}).waitFor();
+    await button('探索记录').click();
+    await page.waitForFunction(() => {
+      const images = document.querySelectorAll('img[src*="/assets/achievements/"]');
+      return images.length === 5 && [...images].every(image => image.complete && image.naturalWidth > 0);
+    });
+    const earned = await page.locator('[data-earned=true] strong').allTextContents();
+    const session = await readSave(page);
+    for (const title of ['发现者','求证者','自省者','开放思考者']) {
+      assert.equal(earned.includes(title), session.game.events.some(event => event.name === title));
+    }
+    check('判决书归档章与四枚成就图加载，达成状态对应本场记录');
     await context.close();
   }
   assert.deepEqual(errors, []);

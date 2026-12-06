@@ -50,7 +50,7 @@ export function VerdictView({ state, dispatch }: ViewProps) {
     <Scene name="evidenceRoom" />
     <article className={styles.verdictPaper}>
       <AssetSlot name="verdictPaper" className={styles.verdictArtwork} />
-      <header className={styles.verdictHeader}><small>思辨法庭 · 案卷 {current.number} · 本地记录</small><h1>认知判决书</h1><span>{current.title}</span><div className={styles.documentMark}>归档</div></header>
+      <header className={styles.verdictHeader}><small>思辨法庭 · 案卷 {current.number} · 本地记录</small><h1>认知判决书</h1><span>{current.title}</span><img className={styles.documentMark} src="/assets/achievements/探索归档.webp" alt="探索归档" /></header>
       <nav className={styles.reportTabs} aria-label="判决书章节">{['议题与立场', '本场发现', '探索记录'].map((title, i) => <button key={title} aria-current={page === i ? 'page' : undefined} onClick={() => setPage(i)}>{title}</button>)}</nav>
       <div className={styles.reportContent} key={page}>
         {page === 0 && <>
@@ -108,7 +108,13 @@ export function VerdictView({ state, dispatch }: ViewProps) {
           {state.deepeningRecords.map((record,i) => <article key={record.id} className={styles.reportEntry}><strong>{decisions[record.decision]}</strong><p>原题 · {game?.history[i]?.from??current.question}</p><p>新问题 · {record.question}</p><p>依据 · {record.basis}</p></article>)}
           {state.pendingDeepening && <p>尚待决定 · {state.pendingDeepening.question}</p>}
           {!state.deepeningRecords.length && !state.pendingDeepening && <p>本场没有深化问题建议。</p>}
-          <h2>探索成就</h2><div className={styles.achievementGrid}>{achievementPreviews.map(([title, description], index) => <div key={title}><strong>{title}</strong><small>{description}</small><em>{game?.events.find(e=>e.name===title)?.reason??'本场未达成'}</em></div>)}</div>
+          <h2>探索成就</h2><div className={styles.achievementGrid}>{achievementPreviews.map(([title, description]) => {
+            const earned = game?.events.find(event => event.name === title);
+            return <div key={title} data-earned={Boolean(earned)}>
+              <img src={`/assets/achievements/${title}.webp`} alt="" width="88" height="88" />
+              <strong>{title}</strong><small>{description}</small><em>{earned?.reason ?? '本场未达成'}</em>
+            </div>;
+          })}</div>
         </>}
       </div>
       <footer className={styles.reportFooter}>

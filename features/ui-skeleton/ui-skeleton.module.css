@@ -260,7 +260,7 @@
 .verdictHeader>small { font-size:10px; color:#8d7958; letter-spacing:.12em; }
 .verdictHeader h1 { font-size:32px; letter-spacing:.2em; margin:6px 0; }
 .verdictHeader>span { font-size:11px; color:#77745d; }
-.documentMark { position:absolute; right:30px; top:24px; width:60px; height:60px; display:grid; place-items:center; color:#a85b47; border:3px double #a85b47; font:20px var(--serif); transform:rotate(12deg); opacity:.75; }
+.documentMark { position:absolute; right:22px; top:12px; width:80px; height:80px; object-fit:contain; }
 .reportTabs { display:flex; flex-shrink:0; border-bottom:1px solid #b9ac8c; margin:0 30px; }
 .reportTabs>button { flex:1; font-size:12px; padding:12px; border-bottom:2px solid transparent; }
 .reportTabs>button[aria-current=page] { border-color:#8d483a; color:#8d483a; }
@@ -278,6 +278,8 @@
 .reportFooter .primary { padding:9px 16px; font-size:12px; }
 .achievementGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
 .achievementGrid>div { padding:10px; border:1px solid #baaf91; }
+.achievementGrid img { display:block; width:min(88px,100%); height:auto; margin:0 auto 8px; }
+.achievementGrid [data-earned=false] img { filter:grayscale(1); opacity:.52; }
 .achievementGrid strong { display:block; font-size:12px; color:#7f7357; }
 .achievementGrid small { display:block; font-size:9px; color:#8b8772; margin:6px 0; }
 .achievementGrid em { font-size:9px; color:#9b917a; font-style:normal; }

@@ -66,10 +66,18 @@ try {
     const c=await browser.newContext({viewport:{width:1920,height:1080}}),p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);
     await p.getByRole('button',{name:/选择已有案件/}).click();await p.getByRole('button',{name:/进入本案/}).click();
     await p.getByRole('button',{name:/跳过开门动画/}).waitFor();
-    assert.equal(await p.locator('[data-asset-slot="caseHall"] img').getAttribute('src'),'/assets/backgrounds/case-hall.png');
+    const gateArt = await p.locator('[data-gate-stage]').evaluate(el => new URL(getComputedStyle(el).backgroundImage.slice(5,-2)).href);
+    assert.ok(decodeURI(gateArt).endsWith('/assets/hall-v3/01案件大厅最最新.webp'));
     await shot(p,'opening-preserved');await ready(p);assert.equal(await p.locator('[data-overlay="opening"]').count(),0);await shot(p,'first-hall');
+    assert.equal(await p.locator('[data-hall-world] img').first().evaluate(el => el.src), gateArt);
+    await p.getByRole('button',{name:'菜单',exact:true}).click();
+    await p.getByRole('button',{name:'保存并返回大门'}).click();
+    await p.getByRole('button',{name:'入场音效静音'}).click();
+    await p.getByRole('button',{name:/继续本案/}).click();
+    await p.getByRole('button',{name:/跳过开门动画/}).click();
+    await ready(p);
     await p.locator('[data-door="court"] [data-archive-plaque]').click();await p.getByText('选择你要探索的一方',{exact:true}).waitFor();
-    await c.close();pass('原大门资源与自然开门动画保留，新版仅用于内部大厅，首次进入立场选择');
+    await c.close();pass('双扇门与大厅共用底图，自然入场、重进跳过和首次立场选择');
   }
   // Restore official sessions rather than the obsolete demo UI save format.
   for(const [index,side] of [[0,'正方'],[1,'反方']]) {
@@ -95,9 +103,9 @@ try {
     await p.reload();await ready(p);assert.equal((await save(p)).draft.text,'保留的追问草稿');
     await p.locator('[data-door="court"] [data-archive-plaque]').click();await p.locator('[data-court-stage]').waitFor();
     await p.getByRole('button',{name:'← 返回大厅',exact:true}).click();await ready(p);assert.equal(await p.locator('[data-overlay="opening"]').count(),0);
-    await p.locator('[data-door="investigation"] [data-archive-plaque]').click();await p.getByRole('button',{name:'调查此处 →',exact:true}).click();await p.getByRole('button',{name:'开始调查 →',exact:true}).click();await p.getByRole('button',{name:'收录这件证物 ＋',exact:true}).waitFor();
+    await p.locator('[data-door="investigation"] [data-archive-plaque]').click();await p.getByRole('button',{name:'调查此处 →',exact:true}).click();await p.getByRole('button',{name:'开始调查 →',exact:true}).click();await p.getByRole('button',{name:'收录证物 ＋',exact:true}).waitFor();
     assert.equal((await save(p)).game.cards.length,0);await p.getByRole('button',{name:'返回大厅 →',exact:true}).click();await ready(p);assert.ok((await p.locator('[data-door="evidence-room"]').innerText()).includes('已收录 0 件'));
-    await p.locator('[data-door="investigation"] [data-archive-plaque]').click();await p.getByRole('button',{name:'收录这件证物 ＋',exact:true}).click();
+    await p.locator('[data-door="investigation"] [data-archive-plaque]').click();await p.getByRole('button',{name:'收录证物 ＋',exact:true}).click();
     await p.waitForFunction(()=>JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.cards.length===1);await p.getByRole('button',{name:'返回大厅 →',exact:true}).click();await ready(p);
     assert.ok((await p.locator('[data-door="evidence-room"]').innerText()).includes('已收录 1 件'));await shot(p,'collected-draft-status');
     await c.close();pass('正式草稿跨刷新恢复、回庭不重播、搜索未收录计数不变、主动收录同步计数');
