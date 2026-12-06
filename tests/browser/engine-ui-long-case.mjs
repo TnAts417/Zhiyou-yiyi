@@ -24,7 +24,7 @@ try {
   page.setDefaultTimeout(10000);
   await page.addInitScript(save=>{
     if(!localStorage.getItem('zhiyou-court-v2')) localStorage.setItem('zhiyou-court-v2',JSON.stringify(save));
-  },{game,draft:{...emptyMove,cardIds:[card.id]},view:{screen:'court',hasSession:true},atEntrance:false});
+  },{game,draft:emptyMove,view:{screen:'court',hasSession:true},atEntrance:false});
   const click=name=>page.getByRole('button',{name}).first().click();
   const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('zhiyou-court-v2')).game);
   await page.route('**/api/debate',async route=>{
@@ -47,6 +47,12 @@ try {
   const act=async(action,text)=>{
     await page.locator('[data-action="'+action+'"]').click();
     await page.locator('#ui-draft').fill(text);
+    if(text===evidenceText){
+      await click(/^附加证物/);
+      await page.getByLabel('选择已收录的证物').selectOption(card.id);
+      assert.equal(await page.locator('#ui-draft').inputValue(),text);
+      assert.ok(await page.locator('#ui-draft').isVisible());
+    }
     await click(new RegExp('^提交'+action));
     await page.waitForFunction(t=>JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.lines.some(l=>l.text===t),text);
   };

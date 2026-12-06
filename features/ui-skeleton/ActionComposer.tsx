@@ -12,8 +12,10 @@ export default function ActionComposer({state,dispatch,exiting,error,onSubmit,on
   const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLTextAreaElement>(null);
   const completed=useRef(false),callbacks=useRef({onExited,onClose});
   callbacks.current={onExited,onClose};
-  const titleId=useId(),guideId=useId();
+  const titleId=useId(),guideId=useId(),attachmentId=useId();
   const [changingTarget,setChangingTarget]=useState(false),[guideOpen,setGuideOpen]=useState(false);
+  const [pickingEvidence,setPickingEvidence]=useState(false);
+  const availableCards=game?.cards.filter(card=>!card.lead)??[];
   const opponents=game?opponentTargets(game):[];
   const targets=game&&state.action==='回应'?[...opponents,...activeTargets(game).filter(c=>c.owner==='user')]:opponents;
   const target=targets.find(c=>c.id===draft.target)??(!draft.target?targets[0]:undefined);
@@ -65,8 +67,23 @@ export default function ActionComposer({state,dispatch,exiting,error,onSubmit,on
           </div>
           <section className={panel.attachment} aria-label="行动内的可选证据">
             <div className={panel.supportBar} data-action-toolbar>
-              <button type="button" disabled={exiting} className={panel.attach} title="经大厅前往证物室选证" onClick={()=>dispatch({type:'open-room',mode:'select'})}><ArchiveIcon name="folder"/><span>{evidence?'更换证物（1/1）':'附加证物（0/1）'}</span></button>
+              <button type="button" disabled={exiting} className={panel.attach} aria-expanded={pickingEvidence} aria-controls={attachmentId} onClick={()=>setPickingEvidence(open=>!open)}><ArchiveIcon name="folder"/><span>{evidence?'更换证物（1/1）':'附加证物（0/1）'}</span></button>
               <button type="button" disabled={exiting} className={panel.guideToggle} aria-expanded={guideOpen} aria-controls={guideId} onClick={()=>setGuideOpen(v=>!v)}><ArchiveIcon name="search"/><span>调查提示</span><svg className={panel.chevron} viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+            </div>
+            <div id={attachmentId} className={panel.guideContent} hidden={!pickingEvidence}>
+              {availableCards.length ? <>
+                <label htmlFor={attachmentId+'-choice'}>选择已收录的证物</label>
+                <select id={attachmentId+'-choice'} disabled={exiting} value={draft.cardIds[0]??''}
+                  onChange={event=>{
+                    dispatch({type:'select-evidence',id:event.target.value||null});
+                    setPickingEvidence(false);
+                  }}>
+                  <option value="">不附加证物</option>
+                  {availableCards.map(card=><option key={card.id} value={card.id}>{card.title}</option>)}
+                </select>
+              </> : <p>还没有收录证物。可以先查证，收录后再回庭附加。</p>}
+              <button type="button" className={panel.inline} disabled={exiting}
+                onClick={()=>dispatch({type:'open-room',mode:'select'})}>经大厅前往证物管理室</button>
             </div>
             {evidence&&<div className={panel.selected}><strong>{evidence.title}</strong><button className={panel.inline} type="button" disabled={exiting} onClick={()=>dispatch({type:'select-evidence',id:null})}>移除附件</button></div>}
             <section id={guideId} className={panel.guideContent} hidden={!guideOpen} aria-label="调查方向详情">
