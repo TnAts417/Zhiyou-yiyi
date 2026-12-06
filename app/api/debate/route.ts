@@ -35,7 +35,8 @@ export async function POST(request:Request) {
   }
   try {
     const attachment=turn.game.cards.find(card=>turn.cardIds.includes(card.id))
-    if(attachment&&(attachment.source!=='demo'||attachment.receipt||attachment.id.startsWith('zhihu-'))&&!verifySource(attachment)) return invalid(sourceRetryMessage)
+    if(attachment?.lead)return invalid("请在调查中完成查证后再附证。");
+    if(attachment&&(attachment.source!=='demo'||attachment.investigation||attachment.receipt||attachment.id.startsWith('zhihu-'))&&!verifySource(attachment)) return invalid(sourceRetryMessage)
     return Response.json(await debate({...turn,game:evidenceRecord(turn.game)},signal))
   } catch(error) {
     if (error instanceof ContextTooLong) return invalid(error.message)

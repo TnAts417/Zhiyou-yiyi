@@ -3,11 +3,23 @@ import type {DiscussionContext} from './lib/intake-types'
 
 export type ArgumentRole = '待判断' | '可能支持' | '可能质疑' | '可能限定'
 
-export interface Card {
+export interface SourceCard {
   id:string; title:string; summary:string; type:string; source:string; relevance:string; url?:string; author?:string
   sourceType?:string; materialType?:string; argumentRole?:ArgumentRole; readScope?:string; updatedAt?:string
   courtUse?:string; limitation?:string|null; excerpt?:string; fetchedAt?:string; receipt?:string
 }
+export interface InvestigationEvidence {
+  kind:'counterexample'|'comparison'|'testimony'
+  goal:string
+  details:string[]
+  target?:{id:string;text:string}
+  sources:{card:SourceCard;quote:string}[]
+}
+export interface Card extends SourceCard {
+  investigation?:InvestigationEvidence
+  lead?:boolean
+}
+
 export interface Claim {
   id:string; text:string; status:string; topic:string; reason?:string; previousId?:string
   owner?:'user'|'opponent'; round?:number; issue?:string; sourceLine?:number

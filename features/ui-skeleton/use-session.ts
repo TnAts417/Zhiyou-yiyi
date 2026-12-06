@@ -8,6 +8,7 @@ import type {Prepared} from './live-context'
 import {dossierCase,displayCase} from './live-case'
 import {projectCourt} from './live-court'
 import {projectEvidence,resolveCard,modesByDepth} from './live-evidence'
+import {investigationWorkspaceSchema,type InvestigationWorkspace} from './investigation-workspace'
 
 const key='zhiyou-court-v2'
 const freshView={
@@ -21,6 +22,7 @@ export function useSession(mode:string){
   const [game,setGame]=useState<Game|null>(null),[draft,setDraft]=useState<Move>(emptyMove)
   const [prepared,setPrepared]=useState<Prepared|null>(null),[preCards,setPreCards]=useState<Card[]>([])
   const [history,setHistory]=useState<SearchHistory>(),[workspace,setWorkspace]=useState<SearchWorkspace>()
+  const [investigationWorkspace,setInvestigationWorkspace]=useState<InvestigationWorkspace>({})
   const [final,setFinal]=useState(''),[loaded,setLoaded]=useState(false),[notice,setNotice]=useState('')
   const [atEntrance,setAtEntrance]=useState(false),[inIntake,setInIntake]=useState(false)
   useEffect(()=>{
@@ -47,6 +49,7 @@ export function useSession(mode:string){
         setDraft({...move,cardIds:move.cardIds.slice(0,1)});setFinal(save.final??'')
         setHistory(storedHistory)
         setWorkspace(storedWorkspace)
+        setInvestigationWorkspace(investigationWorkspaceSchema.safeParse(save.investigationWorkspace).data??{})
         setAtEntrance(save.atEntrance??!save.view);setInIntake(!!save.inIntake)
       }
     }catch{setNotice('无法读取上一次探索，可以从大门开始新案。')}
@@ -54,9 +57,9 @@ export function useSession(mode:string){
   },[])
   useEffect(()=>{
     if(!loaded||(!game&&!view.hasSession&&view.screen==='entrance'&&!view.intake.topic))return
-    try{localStorage.setItem(key,JSON.stringify({game,draft,final,searchHistory:history,workspace,room:view.screen==='evidence-room',view,prepared,preCards,atEntrance,inIntake}))}
+    try{localStorage.setItem(key,JSON.stringify({game,draft,final,searchHistory:history,workspace,investigationWorkspace,room:view.screen==='evidence-room',view,prepared,preCards,atEntrance,inIntake}))}
     catch{setNotice('本机无法保存，当前进度保留在页面中。')}
-  },[loaded,game,draft,final,history,workspace,view,prepared,preCards,atEntrance,inIntake])
+  },[loaded,game,draft,final,history,workspace,investigationWorkspace,view,prepared,preCards,atEntrance,inIntake])
   const cards=game?.cards??preCards
   const definition=game?.case??prepared?.definition
   const base:SkeletonState={...initialState,...view,activeCase:definition?displayCase(definition,game?.discussion?.personal??prepared?.discussion.personal??''):mvpCase,
@@ -78,9 +81,20 @@ export function useSession(mode:string){
   function newCase(screen:Screen){
     if(screen==='intake'){setAtEntrance(false);setInIntake(true);return}
     setInIntake(false)
-    setGame(null);setPrepared(null);setPreCards([]);setHistory(undefined);setWorkspace(undefined);setFinal('');setDraft(emptyMove)
+    setGame(null);setPrepared(null);setPreCards([]);setHistory(undefined);setWorkspace(undefined);setInvestigationWorkspace({});setFinal('');setDraft(emptyMove)
     setAtEntrance(false);setView({...freshView,screen,hasSession:screen==='hub'})
   }
+  function collectCard(card:Card){
+    if(card.lead||state.closed)return
+    const update=(list:Card[])=>{
+      const old=list.find(item=>item.id===card.id)
+      if(old&&game?.lines.some(line=>!line.evidence&&line.cardIds?.includes(card.id)))return list
+      return [...list.filter(item=>item.id!==card.id),card]
+    }
+    if(game)setGame(g=>g?{...g,cards:update(g.cards)}:g)
+    else setPreCards(update)
+  }
+
   function dispatch(event:SkeletonEvent){
     switch(event.type){
       case 'navigate': return go(event.screen==='court'?(game?(state.closed?'verdict':'court'):'stance'):event.screen)
@@ -121,18 +135,21 @@ export function useSession(mode:string){
       case 'preview-intake':setView(v=>({...v,intake:{...v.intake,status:event.status}}));return
       case 'evidence-note':setView(v=>({...v,evidenceNotes:{...v.evidenceNotes,[event.id]:event.value}}));return
       case 'select-evidence':setDraft(d=>({...d,cardIds:event.id&&cards.some(c=>c.id===event.id)?[event.id]:[]}));return
-      case 'collect':
-      case 'uncollect':{
+      case 'collect':{
         const card=resolveCard(event.id,cards,history)
-        const legacyUse=game?.lines.some(line=>!line.evidence&&line.cardIds?.includes(card?.id??event.id))
-        if(legacyUse && (event.type==='uncollect'||cards.some(c=>c.id===card?.id)))return
-        const update=(list:Card[])=>event.type==='uncollect'?list.filter(c=>c.id!==event.id):card?[...list.filter(c=>c.id!==card.id),card]:list
-        if(game)setGame(g=>g?{...g,cards:update(g.cards)}:g);else setPreCards(update)
-        if(event.type==='uncollect')setDraft(d=>({...d,cardIds:d.cardIds.filter(id=>id!==event.id)}))
+        if(card)collectCard(card)
+        return
+      }
+      case 'uncollect':{
+        if(game?.lines.some(line=>!line.evidence&&line.cardIds?.includes(event.id)))return
+        const remove=(list:Card[])=>list.filter(card=>card.id!==event.id)
+        if(game)setGame(g=>g?{...g,cards:remove(g.cards)}:g)
+        else setPreCards(remove)
+        setDraft(d=>({...d,cardIds:d.cardIds.filter(id=>id!==event.id)}))
         return
       }
     }
   }
   return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,atEntrance,setAtEntrance,inIntake,
-    live:{mode,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
+    live:{mode,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,investigationWorkspace,setInvestigationWorkspace,collectCard,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {CardSources} from './EvidenceSource';
 import { AssetSlot, PreviewTag, Scene, type ViewProps } from './components';
 import { achievementPreviews } from './fixtures';
 import {useLive} from './live-context';
@@ -97,8 +98,8 @@ export function VerdictView({ state, dispatch }: ViewProps) {
             return <article key={i} className={styles.reportEntry}><small>{line.topic} · 第 {line.round} 轮 · {line.action}</small>
               <p>当时的论点 · {original}</p><p>举证说明 · {line.evidence?.explanation??line.text}</p>
               {cards.map(card=><section key={card.id}><h3>{card.title}</h3>
-                {unverified?<small>历史来源未核验</small>:card.url&&<a href={card.url} target="_blank" rel="noreferrer">查看原文</a>}
-                <p>{card.excerpt??card.summary}</p></section>)}</article>
+                {unverified?<small>历史来源未核验</small>:<CardSources card={card} label="查看原文"/>}
+                <p>{unverified?"":card.investigation?card.summary:card.excerpt??card.summary}</p></section>)}</article>
           })}{!game?.lines.some(line=>line.cardIds?.length)&&<p>本场未随行动提交证物。</p>}
           <h2>陈述与所附材料</h2>
           {state.messages.length ? state.messages.map(message => <article key={message.id} className={styles.reportEntry}><small>{message.action} · {message.deepened ? '深化后' : '原辩题'} · {message.source === 'scripted-demo' ? '预写示例' : '自由输入'}{message.evidenceId && ' · 附证'}</small><p>{message.text}</p><small>目标 · {message.target.text}</small></article>) : <p>尚未留下陈述。</p>}

@@ -668,3 +668,17 @@
   .verdictScreen { min-height:480px; }
   .reportTwoColumns { gap:12px; }
 }
+
+.inquiryResults { display:grid; gap:14px; }
+.inquiryResults dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 14px; }
+.inquiryResults dd { margin:0; }
+.inquiryResults h3,.inquiryResults h4 { margin-bottom:8px; }
+.inquiryVersus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+.inquiryPaper { padding:14px; border:1px solid #c5a47455; background:#ffffff06; overflow-wrap:anywhere; }
+.inquiryPaper p,.inquiryPaper details { margin:8px 0; }
+.inquiryPaper small { color:var(--gold); }
+.inquiryResults summary { cursor:pointer; color:var(--gold); }
+.inquiryResults a { color:var(--cream); }
+.inquiryResults blockquote { margin:8px 0; padding-left:10px; border-left:2px solid var(--gold); }
+.inquiryResults form input { margin-bottom:8px; }
+@media(max-width:540px) { .inquiryVersus { grid-template-columns:1fr; } }

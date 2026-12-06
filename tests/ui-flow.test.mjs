@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 
 registerHooks({resolve(path,context,next){
-  if(['./state','./case','../../lib/game'].includes(path))return next(path+'.ts',context)
+  if(path.startsWith('.') && !/\.[a-z]+$/i.test(path) && context.parentURL?.startsWith(new URL('../',import.meta.url).href) && !context.parentURL.includes('/node_modules/'))return next(path+'.ts',context)
   return next(path,context)
 }})
 const {dossierCase}=await import('../features/ui-skeleton/live-case.ts')

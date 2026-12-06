@@ -299,3 +299,32 @@ test('调查区分无结果、配额、超时、取消和整理失败', async t 
   assert.equal(fallback.cards[0].excerpt,item.ContentText)
   assert.ok(fallback.cards[0].receipt)
 })
+test('对照卡保留两份已核验的摘录，改写任一片段后无法通过核验', async () => {
+  const {evidenceRecord,signSource,signInvestigationCard,verifySource}=await import('../lib/source-receipt.ts')
+  const {cardSchema}=await import('../lib/game-input.ts')
+  const previous=process.env.SOURCE_RECEIPT_SECRET
+  const secret=process.env.SOURCE_RECEIPT_SECRET='comparison-test'
+  try {
+    const first=signSource({id:'zhihu-1',title:'材料甲',type:'回答',source:'zhihu',url:'https://www.zhihu.com/question/1',excerpt:'作者分享培训经历。',summary:'培训经历',relevance:''},secret)
+    const second=signSource({...first,id:'zhihu-2',title:'材料乙',url:'https://www.zhihu.com/question/2',excerpt:'作者优先考虑收入。'},secret)
+    const card=signInvestigationCard({id:'zhihu-comparison-1',title:'比较标准',type:'对照卡',source:'zhihu',summary:'培训和收入是两个维度。',relevance:'',
+      investigation:{kind:'comparison',goal:'三年怎么比较？',details:['培训和收入是两个维度。'],sources:[{card:first,quote:first.excerpt},{card:second,quote:second.excerpt}]}},secret)
+    const saved=cardSchema.parse(JSON.parse(JSON.stringify(card)))
+    assert.equal(verifySource(saved),true)
+    assert.equal(saved.investigation.sources.length,2)
+    const {begin,applyMove,opponentTargets}=await import('../lib/game.ts')
+    const {gameInput}=await import('../lib/game-input.ts')
+    const game={...begin('正方',''),cards:[saved]}
+    const move={action:'追问',target:opponentTargets(game)[0].id,text:'两条材料衡量的是同一件事吗？',cardIds:[saved.id]}
+    const used=applyMove(game,move,{reason:'记录',dialogue:'可以分别比较。',support:'部分支持',sustained:false,basisCardIds:[saved.id],emotion:'neutral',events:[],proposal:null})
+    const restored=gameInput.parse(JSON.parse(JSON.stringify({...used,cards:[]})))
+    const modelCard=evidenceRecord(restored).lines[1].evidence.cards[0]
+    assert.deepEqual(modelCard.investigation.sources.map(({card})=>card.url),[first.url,second.url])
+    assert.ok(modelCard.summary.includes(first.excerpt)&&modelCard.summary.includes(second.excerpt))
+    saved.investigation.sources[1].quote='并不存在的原话。'
+    assert.equal(verifySource(saved),false)
+  }finally{
+    if(previous===undefined)delete process.env.SOURCE_RECEIPT_SECRET
+    else process.env.SOURCE_RECEIPT_SECRET=previous
+  }
+})

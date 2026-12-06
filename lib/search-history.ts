@@ -23,16 +23,20 @@ export function searchStamp(){
   return {id:crypto.randomUUID(),time:new Date().toISOString()}
 }
 
+export function searchCardKey(card:Card) {
+  return JSON.stringify(card.lead?[card.id,card.receipt??card.summary,"lead"]:[card.id,card.receipt??card.summary])
+}
+
 export function recordSearch(history:SearchHistory|undefined, query:z.infer<typeof querySchema>, cards:Card[], stamp:ReturnType<typeof searchStamp>, error?:string):SearchHistory {
   const stored={...history?.cards}
   const cardKeys=cards.map(card=>{
-    const key=JSON.stringify([card.id,card.receipt??card.summary])
+    const key=searchCardKey(card)
     stored[key]=card
     return key
   })
   return {
     cards:stored,
-    records:[...history?.records??[],{
+    records:[...(history?.records??[]).filter(record=>record.id!==stamp.id),{
       ...query,...stamp,
       status:error?'error':cards.length?'success':'empty',error,cardKeys
     }]

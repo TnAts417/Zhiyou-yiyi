@@ -14,7 +14,7 @@ export interface InvestigationRequest {
 }
 
 export interface SearchProvider {
-  search: (query: string, place: Place, precise: boolean, signal?:AbortSignal) => Promise<Card[]>;
+  search: (query: string, place: Place, precise: boolean, signal?:AbortSignal, limit?:number) => Promise<Card[]>;
 }
 
 export class ZhihuSearchError extends Error {
@@ -79,7 +79,7 @@ const evidencePrompt = `你是庭审证据卡整理员。输入只有知乎搜�
 
 function sentenceCount(value: string) { return value.match(/[。！？!?]/g)?.length ?? 0; }
 
-async function prepareEvidenceCards(cards: Card[], argument: string, signal:AbortSignal) {
+export async function prepareEvidenceCards(cards: Card[], argument: string, signal:AbortSignal) {
   const zhihuCards = cards.filter(card => card.source === "zhihu");
   let drafts = new Map<string, z.infer<typeof evidenceDraft>["cards"][number]>();
   const organize=zhihuCards.length>0&&modelConfig().mode==='ready';
@@ -105,7 +105,7 @@ async function prepareEvidenceCards(cards: Card[], argument: string, signal:Abor
 }
 
 const zhihuProvider: SearchProvider = {
-  async search(query,_place,_precise,signal) {
+  async search(query,_place,_precise,signal,limit=4) {
     const secret = process.env.ZHIHU_ACCESS_SECRET?.trim();
     if (!secret) throw new ZhihuSearchError("未配置知乎 Access Secret。", 503);
     const receiptSecret=process.env.SOURCE_RECEIPT_SECRET?.trim();
@@ -161,9 +161,10 @@ const zhihuProvider: SearchProvider = {
       if (parsed.protocol !== "https:" || !(parsed.hostname === "zhihu.com" || parsed.hostname.endsWith(".zhihu.com"))) continue;
       const id = `zhihu-${item.ContentType}-${item.ContentID}`;
       if (seen.has(id)) continue;
-      seen.add(id);
+;
       const excerpt = String(item.ContentText).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1600);
       if (!excerpt) continue;
+      seen.add(id);
       const summary = shortSummary(excerpt);
       const sourceType = ({Article:"文章", Answer:"回答", Question:"问题"} as Record<string,string>)[String(item.ContentType)] || String(item.ContentType);
       const editTime = Number(item.EditTime);
@@ -176,11 +177,16 @@ const zhihuProvider: SearchProvider = {
         source: "zhihu", relevance: "", excerpt,
         url: link, author: typeof item.AuthorName === "string" ? item.AuthorName : undefined,
       },receiptSecret));
-      if (cards.length === 4) break;
+      if (cards.length === limit) break;
     }
     return cards;
   },
 };
+
+export async function searchInvestigation(query:string,place:Place,signal:AbortSignal) {
+  const provider=process.env.ZHIHU_ACCESS_SECRET?.trim()?zhihuProvider:demoProvider;
+  return provider.search(query,place,true,signal,10);
+}
 
 export async function searchTopic(query:string,topic:string,signal:AbortSignal) {
   const cards=await zhihuProvider.search(query,'forum',true,signal);

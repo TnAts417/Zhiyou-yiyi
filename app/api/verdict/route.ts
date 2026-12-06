@@ -20,7 +20,7 @@ function verdictRecord(game:Game, finalView:string) {
     开庭看法:game.initial, 结案看法:finalView, 本场情况:game.discussion,
     笔录:game.lines.map(l=>({轮次:l.round,辩题:l.topic,发言人:roles[l.speaker],发言:readable(l.text),目标论点:l.target ? l.evidence?.target.text??targetText(game,l.target) : undefined,裁定:l.assessment,出示证物:l.evidence?.cards.map(c=>c.title)??l.cardIds?.map(id=>titles.get(id)??id)})),
     实际举证:game.lines.filter(l=>l.cardIds?.length).map(l=>({说明:l.evidence?.explanation??l.text,目标:l.target?(l.evidence?.target.text??targetText(game,l.target)):undefined,
-      证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':c.source==='zhihu'?'知乎':'历史来源未核验',类型:c.type,读取范围:c.readScope,作者:c.author,更新日期:c.updatedAt,原文链接:c.url,材料:c.summary}))})),
+      证物:(l.evidence?.cards??game.cards.filter(c=>l.cardIds?.includes(c.id))).map(c=>({标题:c.title,来源:c.source==='demo'?'演示材料':c.source==='zhihu'?'知乎':'历史来源未核验',类型:c.type,读取范围:c.readScope,作者:c.author,更新日期:c.updatedAt,原文链接:c.url,材料:c.summary,查证来源:c.investigation?.sources.map(({card,quote})=>({标题:card.title,原文链接:card.url,支持片段:quote}))}))})),
     双方观点:game.claims.map(c=>({归属:roles[c.owner??'user'],观点:c.text,辩题:c.topic,争议:c.issue,状态:c.status,变更理由:c.reason})),
     探索印记:game.events.map(e=>({名称:e.name,轮次:e.round,理由:readable(e.reason)})),
     逆转突破:game.lines.flatMap(l=>l.reversal?[{行动:l.action,目标:l.reversal.target.text,理由:l.reversal.reason,依据:l.reversal.quote,让步:l.reversal.concession,证物:l.reversal.basisCardIds.map(id=>titles.get(id)??id)}]:[]),

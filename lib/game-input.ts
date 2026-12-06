@@ -13,10 +13,17 @@ const proposal = z.object({discovery:text, question:text, quote:text, cardId:tex
 const claim=z.object({id:text,text,status:text,topic:text,reason:text.optional(),previousId:text.optional(),
   owner:z.enum(['user','opponent']).optional(),round:z.number().int().positive().optional(),issue:text.optional(),
   sourceLine:z.number().int().min(-1).optional()})
-export const cardSchema=z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional(),
+export const sourceCardSchema=z.object({id:text,title:text,summary:text,type:text,source:text,relevance:text,url:text.optional(),author:text.optional(),
   sourceType:text.optional(),materialType:text.optional(),argumentRole:z.enum(['待判断','可能支持','可能质疑','可能限定']).optional(),
   readScope:text.optional(),updatedAt:text.optional(),courtUse:text.optional(),limitation:text.nullable().optional(),
   excerpt:text.optional(),fetchedAt:text.optional(),receipt:text.optional()})
+const investigation=z.object({
+  kind:z.enum(['counterexample','comparison','testimony']),goal:text,details:z.array(text),
+  target:z.object({id:text,text}).optional(),
+  sources:z.array(z.object({card:sourceCardSchema,quote:text.min(1)})).min(1).max(2)
+})
+export const cardSchema=sourceCardSchema.extend({investigation:investigation.optional(),lead:z.boolean().optional()})
+
 const assessment=z.object({support:z.enum(supportLevels),sustained:z.boolean(),basisCardIds:z.array(text)})
 const evidence=z.object({target:claim,cards:z.array(cardSchema),explanation:text})
 const reversal=z.object({target:claim,reason:text,quote:text,concession:text,basisCardIds:z.array(text)})
