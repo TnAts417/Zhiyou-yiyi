@@ -121,11 +121,13 @@ async function timed<T>(stage:string,run:()=>T|Promise<T>):Promise<T> {
 
 export async function debate(input: Turn, signal=modelSignal()) {
   const config=modelConfig()
-  const clarification=config.mode==='ready'&&input.action==='追问'&&input.cardIds.length===0
+  const simpleClarification=config.mode==='ready'&&input.action==='追问'&&input.cardIds.length===0
     && /^(?:请问[，,\s]*)?(?:你(?:刚才)?(?:指|说的|提到的)|这里的)[^。！？!?；;]{1,70}[？?]$/.test(input.text)
     && /包括|包含|是什么意思|指什么|指的是什么|还是/.test(input.text)
     && !/凭什么|为什么|依据|证据|证明|更值得|撤回|收窄|反例|限定|应该/.test(input.text)
-  const context=buildDebateContext(input,clarification)
+  let context=buildDebateContext(input,simpleClarification)
+  const clarification=simpleClarification&&!context.references.length
+  if(simpleClarification&&!clarification) context=buildDebateContext(input)
   let result: z.infer<typeof ruling> & z.infer<typeof reply>
   if (config.mode==='demo') result = demoTurn(input)
   else if(clarification){

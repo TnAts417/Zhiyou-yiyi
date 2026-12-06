@@ -6,7 +6,7 @@ registerHooks({resolve(specifier,context,next) {
   if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier) && !context.parentURL?.includes('/node_modules/') && context.parentURL?.startsWith(projectRoot)) return next(specifier+'.ts',context)
   return next(specifier,context)
 }})
-const {begin,opponentTargets,applyMove} = await import('../lib/game.ts')
+const {begin,opponentTargets,applyMove,activeTargets,editClaim,decide,finishOpening} = await import('../lib/game.ts')
 const {buildDebateContext} = await import('../lib/debate-context.ts')
 const {POST} = await import('../app/api/debate/route.ts')
 const card = {id:'c1',title:'模拟证物',summary:'示例',type:'案例',source:'demo',relevance:'仅限示例'}
@@ -23,6 +23,61 @@ test('context preserves current input and only includes evidence actually submit
   const longGame={...game,lines:[...game.lines,...Array.from({length:300},()=>({...game.lines[0],speaker:'user',text:'长'.repeat(300)}))]}
   assert.ok(JSON.stringify(buildDebateContext({...turn,game:longGame})).length<=16000)
   assert.throws(()=>buildDebateContext({...turn,text:'字'.repeat(17000)}),/过长/)
+})
+
+test('follow-ups after deepening recall the matching old phrase, evidence or claim version', async t => {
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const previous=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['test','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined) delete process.env[key];else process.env[key]=previous[i]}))
+  const old=begin('正方','我支持混合办公，只要导师能定期答疑。')
+  const stance=activeTargets(old).find(c=>c.owner==='user')
+  const move={action:'回应',target:stance.id,cardIds:[card.id],text:'这张材料只说明有导师值班的情况。'}
+  const proposal={question:'哪些带教任务必须现场观察？',discovery:'分任务比较',quote:move.text}
+  const ruling={reason:'这轮只澄清指代。',support:'无需裁定',sustained:false,basisCardIds:[],events:[],proposal:null}
+  const answer={dialogue:'我当时的条件是导师固定在岗。',emotion:'neutral',playerClaim:null,opponentClaim:null,question:null,change:null}
+  const attached=applyMove({...old,cards:[card]},move,{...ruling,...answer})
+  const revised=editClaim(attached,{action:'修正',target:stance.id,text:'按任务调整。',replacement:'我支持固定到岗日带教。'})
+  let current=JSON.parse(JSON.stringify(finishOpening(decide(revised,proposal,'接受深化问题'),'高风险操作需要现场观察。')))
+  let dialogue, question
+  const envelope=data=>Response.json({choices:[{message:{content:JSON.stringify(data)}}]})
+  const contexts=[]
+  t.mock.method(globalThis,'fetch',async(_url,options)=>{
+    const [system,user]=JSON.parse(options.body).messages
+    if(system.content.startsWith('你是认知庭审的中立裁判')) return envelope(ruling)
+    contexts.push(JSON.parse(user.content))
+    return envelope({...answer,dialogue,question})
+  })
+  for(const [text,kinds,response,pending] of [
+    ['你刚才说的那个条件，换到现在还成立吗？',['对席原话'],'导师固定在岗仍有助于现场观察。',null],
+    ['上一题那张证，是不是也能说明这一点？',['历史举证'],'这份材料只覆盖有导师值班的情况。',null],
+    ['我改观点之前说的那句，你现在还反对吗？',['修正前的玩家观点'],'你之前强调定期答疑，现在改为固定到岗日带教。',null],
+    ['刚才那个还算数吗？',['对席原话','历史举证','修正前的玩家观点'],'你指导师在岗这个条件，还是那份值班材料？','你指导师在岗这个条件，还是那份值班材料？'],
+    ['我指的是模拟证物。',['历史举证'],'这份材料可用来讨论值班，适用范围有限。',null],
+    ['带教期多久再转混合办公合适？',[],'可以在能独立完成操作后再转。',null],
+  ]){
+    dialogue=response
+    question=pending
+    const input={game:current,action:'追问',target:opponentTargets(current)[0].id,text,cardIds:[]}
+    const result=await POST(request(input))
+    assert.equal(result.status,200)
+    const context=contexts.at(-1)
+    assert.equal(context.topic,proposal.question)
+    assert.deepEqual(context.references.map(ref=>ref.kind),kinds)
+    assert.deepEqual(context.current.evidence,[])
+    assert.ok(JSON.stringify(buildDebateContext(input)).length<=16000)
+    if(kinds.length===1&&kinds[0]==='历史举证'){
+      assert.equal(context.references[0].target,stance.text)
+      assert.equal(context.references[0].cards[0].title,card.title)
+    }
+    const count=current.lines.length
+    current=applyMove(current,input,await result.json())
+    assert.equal(current.lines.length,count+3)
+    assert.equal(current.question,pending)
+  }
+  assert.equal(current.lines.find(line=>line.evidence).evidence.target.text,stance.text)
+  assert.equal(current.lines.filter(line=>line.evidence).length,1)
+  assert.equal(current.claims.find(claim=>claim.id===stance.id).status,'已修正')
 })
 
 test('unattached scope clarification uses one reply without changing claims', async t => {
