@@ -19,7 +19,7 @@ const base = option('--url', 'http://127.0.0.1:3216');
 const out = resolve('outputs/court-live-integration');
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({headless:true, executablePath:option('--browser','C:/Program Files/Google/Chrome/Application/chrome.exe')});
-const checks = [], errors = [];
+const checks = [], errors = [], investigationReceipts=[];
 const check = name => { checks.push(name); console.log('PASS ' + name); };
 const readSave = page => page.evaluate(() => JSON.parse(localStorage.getItem('zhiyou-court-v2')));
 async function seed(context) {
@@ -94,15 +94,34 @@ try {
     await page.locator('[data-door="investigation"]').click();
     await button('调查此处 →').click();
     await button('开始调查 →').click();
-    await button('收录这件证物 ＋').waitFor();
+    await page.waitForFunction(()=>{const result=JSON.parse(localStorage.getItem('zhiyou-court-v2')).investigationWorkspace?.archive?.result;return result&&result.status!=='unprocessed'});
+    const inquiry=(await readSave(page)).investigationWorkspace.archive.result;
+    investigationReceipts.push({status:inquiry.status,mode:inquiry.mode,controlledAnalysisRetry:false});
+    if(inquiry.status!=='ready'){
+      // Real search/analysis can correctly stop at uncollectable leads without an external model.
+      assert.equal(inquiry.status,'analysis_error');assert.equal(inquiry.cards.length,0);
+      assert.equal(await button('收录资料卡').count(),0);assert.ok(inquiry.sources.length>0);
+      const cardsBeforeRetry=(await readSave(page)).game.cards.length;
+      assert.ok((await readSave(page)).searchHistory.records.at(-1).cardKeys.length>0);
+      // Explicit isolated transport fixture covers the successful retry/collection UI;
+      // it is not reported as a real model analysis result.
+      await page.route('**/api/investigate',async route=>{
+        const request=route.request().postDataJSON();if(request.operation!=='analyze')return route.continue();
+        await route.fulfill({json:{...inquiry,status:'ready',cards:[{...inquiry.sources[0],title:'隔离回归整理资料卡',summary:'仅供回归：比较实际反馈条件。',courtUse:'隔离测试收录与附证分离'}]}});
+      });
+      investigationReceipts.at(-1).controlledAnalysisRetry=true;
+      await button('重新整理').click();await button('收录资料卡').waitFor();
+      assert.equal((await readSave(page)).game.cards.length,cardsBeforeRetry);
+    }
+    await button('收录资料卡').waitFor();
     const collectedBefore = (await readSave(page)).game.cards.length;
-    await button('收录这件证物 ＋').click();
+    await button('收录资料卡').click();
     await page.waitForFunction(n => JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.cards.length > n, collectedBefore);
     await button('返回大厅 →').click();
     await page.locator('[data-door="court"]').click();
     await ready(page);
     assert.equal(await page.locator('[data-presented-evidence]').count(),0);
-    check('正式调查接口、主动收录与回庭，收录不等于正式举证');
+    check('实际调查回执与未整理线索保护、收录/回庭分离（无模型时成功整理重试用隔离夹具）');
 
     await page.locator('[data-archive-action]').last().click();
     await page.getByRole('heading',{name:'证物管理室'}).waitFor();
@@ -139,8 +158,8 @@ try {
     await context.close();
   }
   assert.deepEqual(errors, []);
-  await writeFile(resolve(out,'report.json'),JSON.stringify({checks,errors},null,2));
+  await writeFile(resolve(out,'report.json'),JSON.stringify({checks,errors,investigationReceipts},null,2));
 } catch (error) {
-  await writeFile(resolve(out,'report.json'),JSON.stringify({checks,errors,failure:String(error)},null,2));
+  await writeFile(resolve(out,'report.json'),JSON.stringify({checks,errors,investigationReceipts,failure:String(error)},null,2));
   throw error;
 } finally { await browser.close(); }

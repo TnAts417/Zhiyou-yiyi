@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {registerHooks} from 'node:module'
 
 registerHooks({resolve(path,context,next){
-  if(['./state','./case','../../lib/game'].includes(path))return next(path+'.ts',context)
+  if(path.startsWith('.') && !/\.[a-z]+$/i.test(path) && context.parentURL?.startsWith(new URL('../',import.meta.url).href) && !context.parentURL.includes('/node_modules/'))return next(path+'.ts',context)
   return next(path,context)
 }})
 const {dossierCase}=await import('../features/ui-skeleton/live-case.ts')
@@ -40,4 +40,47 @@ test('同一知乎内容的两次检索保留各自来源，编辑观点后仍�
   const record=projectCourt({...revised,cards:[newer]},initialState).messages[0]
   assert.equal(record.target.text,'我支持系统训练。')
   assert.equal(revised.lines.find(l=>l.evidence).evidence.cards[0].receipt,'old')
+})
+
+test('证人访谈按案例保存未发送草稿，并能读取旧调查存档',async()=>{
+  const {emptyPlaceWorkspace,investigationWorkspaceSchema}=await import('../features/ui-skeleton/investigation-workspace.ts')
+  const old={witness:{...emptyPlaceWorkspace,selectedSource:'a',question:'旧草稿'}}
+  const restored=investigationWorkspaceSchema.parse(old)
+  assert.equal(restored.witness.witnessDrafts.a,'旧草稿')
+  const updated={witness:{...restored.witness,witnessDrafts:{a:'问 A 的经历',b:'问 B 的经历'}}}
+  const reload=investigationWorkspaceSchema.parse(JSON.parse(JSON.stringify(updated)))
+  assert.deepEqual(reload.witness.witnessDrafts,{a:'问 A 的经历',b:'问 B 的经历'})
+})
+
+test('查证建议随开庭、追问和深化同步，忽略展示案占位论点',async()=>{
+  const {getSearchGuide}=await import('../features/ui-skeleton/fixtures.ts')
+  const topic='晚餐吃三明治是否有助于减脂？'
+  const directions=['三明治 配料 份量 热量']
+  const state={...initialState,activeCase:{...mvpCase,origin:'custom',question:topic}}
+  const opening=getSearchGuide(state,{directions})
+  assert.match(opening.goal,/三明治/)
+  assert.equal(opening.keywords[0],directions[0])
+  const pending='不同份量的晚餐如何影响总能量摄入？'
+  const queried=getSearchGuide({...state,courtHasOpened:true,pendingQuestion:pending})
+  assert.equal(queried.goal,pending)
+  assert.equal(queried.keywords[0],pending)
+  const selected='只看晚餐这一餐就能判断减脂效果。'
+  assert.match(getSearchGuide({...state,courtHasOpened:true},{target:selected}).goal,/只看晚餐/)
+  const deepened='同等总热量时，晚餐的饱腹感有何差异？'
+  const next=getSearchGuide({...state,courtHasOpened:true,deepenedQuestion:deepened},{directions})
+  assert.equal(next.topic,deepened)
+  assert.equal(next.keywords[0],deepened)
+  assert.doesNotMatch(next.goal,/三年|三明治/)
+})
+
+test('调查编辑按辩题和争议保留，重新进入可拿回原稿',async()=>{
+  const {saveInvestigationDraft,findInvestigationDraft,investigationWorkspaceSchema,emptyPlaceWorkspace}=await import('../features/ui-skeleton/investigation-workspace.ts')
+  const first={topic:'晚餐吃三明治是否有助于减脂？',issue:'配料与热量'}
+  const next={topic:first.topic,issue:'份量与饱腹感'}
+  const area=saveInvestigationDraft(emptyPlaceWorkspace,first,{goal:'手填目标',keywords:'手填词'})
+  assert.equal(findInvestigationDraft(area,next),undefined)
+  const saved={archive:saveInvestigationDraft(area,next,{keywords:'份量 饱腹感'})}
+  const restored=investigationWorkspaceSchema.parse(JSON.parse(JSON.stringify(saved))).archive
+  assert.equal(findInvestigationDraft(restored,first).keywords,'手填词')
+  assert.equal(findInvestigationDraft(restored,next).keywords,'份量 饱腹感')
 })

@@ -141,6 +141,11 @@ export function editClaim(game:Game,m:Move):Game {
   return {...game,claims,events,lines:[...game.lines,{round:game.round,topic:game.topic,speaker:'user',text:detail}]}
 }
 
+export function zhihuAttachment(game:Game,cardIds:string[]){
+  return game.cards.find(card=>card.source==='zhihu'&&cardIds.includes(card.id)&&
+    (card.url||card.investigation?.sources.some(ref=>ref.card.source==='zhihu'&&ref.card.url)))
+}
+
 export function applyMove(game:Game,m:Move,r:Reply):Game {
   if(m.id&&game.lines.some(line=>line.actionId===m.id))return game
   const {round,topic}=game
@@ -154,13 +159,20 @@ export function applyMove(game:Game,m:Move,r:Reply):Game {
   if (r.playerClaim) claims.push(version(game,'user',r.playerClaim,index))
   if (r.opponentClaim) claims.push(version(game,'opponent',r.opponentClaim,index+2))
   if (change?.quote && original) claims.push({...version(game,'opponent',change.quote,index+2),previousId:original.id})
-  const awards=[...new Set(r.events)].filter(name=>!game.events.some(e=>e.name===name)
-    && name!=='自省者' && (name!=='求证者'||game.cards.some(c=>c.source==='zhihu'&&c.url&&cardIds.includes(c.id))))
+  const attached=zhihuAttachment(game,cardIds)
+  const repeated=game.lines.some(line=>line.speaker==='user'&&line.topic===topic&&line.round===round
+    &&line.action===m.action&&line.target===(m.target||undefined)&&line.text.trim()===m.text.trim()
+    &&(line.cardIds??[]).length===cardIds.length&&cardIds.every(id=>line.cardIds?.includes(id)))
+  const awards=(repeated?[]:[...new Set(r.events)]).filter(name=>!game.events.some(e=>e.name===name)
+    && name!=='自省者' && (name!=='求证者'||attached))
+  const action=m.action==='追问'?'追问了':'指出了'
+  const statement=m.text.trim().replace(/\s+/g,' ')
+  const detail=statement.length>120?statement.slice(0,120)+'…':statement
   const proposed=r.proposal?{...r.proposal,sourceLine:r.proposal.sourceLine??index}:null
   const pending=proposed&&proposed.question!==topic&&!game.history.some(h=>h.proposal.question===proposed.question||h.proposal.discovery===proposed.discovery)?proposed:game.pending
   const assessment={support:r.support,sustained:r.sustained,basisCardIds:r.basisCardIds}
   return {...game,claims,question:r.question??null,emotion:r.emotion,pending,
-    events:[...game.events,...awards.map(name=>({name,round,reason:r.reason+' · '+m.text}))],
+    events:[...game.events,...awards.map(name=>({name,round,reason:name==='求证者'&&attached?'你用《'+attached.title+'》说明「'+detail+'」。':'你'+action+'「'+detail+'」'}))],
     lines:[...game.lines,{round,topic,speaker:'user',text:m.text,cardIds,target:m.target||undefined,evidence,action:m.action,reversal:r.reversal??undefined,actionId:m.id??r.actionId,mode:r.mode},
       {round,topic,speaker:'judge',text:r.reason,assessment,mode:r.mode},{round,topic,speaker:'opponent',text:r.dialogue,mode:r.mode}]}
 }

@@ -486,3 +486,45 @@ test('V2 actions attach evidence to one turn and keep reversal separate from ref
   assert.equal(next.claims.at(-1).topic,proposal.question)
   assert.equal(next.claims[0].topic,game.topic)
 })
+
+test('清楚追问可在快速庭审获成就，重复提名只记录一次',async t=>{
+  const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
+  const previous=keys.map(key=>process.env[key])
+  keys.forEach((key,i)=>process.env[key]=['test','mock','https://example.invalid/v1'][i])
+  t.after(()=>keys.forEach((key,i)=>{if(previous[i]===undefined)delete process.env[key];else process.env[key]=previous[i]}))
+  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify({
+    dialogue:'我也包括职业经验。',events:['发现者','开放思考者','求证者']
+  })}}]}))
+  const move={...turn,cardIds:[]}
+  const result=await (await POST(request(move))).json()
+  assert.equal(fetch.mock.callCount(),1)
+  assert.equal(result.support,'无需裁定')
+  assert.deepEqual(result.events,['发现者','开放思考者'])
+  const saved=applyMove(game,move,result)
+  assert.deepEqual(applyMove(saved,move,result).events,saved.events)
+  const discovered=applyMove(game,move,{...result,events:['发现者']})
+  assert.deepEqual(applyMove(discovered,move,result).events,discovered.events)
+  assert.match(saved.events[0].reason,/你追问了.*职业经验/)
+})
+
+test('核验通过的证言卡可获得求证者，仅收录不算',async t=>{
+  const {signSource,signInvestigationCard}=await import('../lib/source-receipt.ts')
+  const env={LLM_API_KEY:'test',LLM_MODEL:'mock',LLM_BASE_URL:'https://example.invalid/v1',SOURCE_RECEIPT_SECRET:'test'}
+  const previous=Object.fromEntries(Object.keys(env).map(key=>[key,process.env[key]]))
+  Object.assign(process.env,env)
+  t.after(()=>Object.entries(previous).forEach(([key,value])=>{if(value===undefined)delete process.env[key];else process.env[key]=value}))
+  const source=signSource({id:'zhihu-1',title:'岗位见闻',source:'zhihu',type:'回答',url:'https://www.zhihu.com/question/1',excerpt:'我在岗位中得到带教。',summary:'带教',relevance:''},'test')
+  const testimony=signInvestigationCard({id:'zhihu-testimony-1',title:'岗位见闻',source:'zhihu',type:'证言卡',summary:source.excerpt,relevance:'',
+    investigation:{kind:'testimony',goal:'了解带教',details:[],sources:[{card:source,quote:source.excerpt}]}},'test')
+  const hearing={...game,cards:[testimony]}
+  let requests=0
+  t.mock.method(globalThis,'fetch',async()=>Response.json({choices:[{message:{content:JSON.stringify(requests++%2===0?
+    {reason:'材料补充了带教情况。',support:'无需裁定',events:['求证者'],proposal:null,sustained:false,basisCardIds:[]}:
+    {dialogue:'确实可以比较带教安排。',emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:null})}}]}))
+  const move={...turn,game:hearing,action:'回应',text:'这段证言提供了一个有带教的岗位例子。',cardIds:[testimony.id]}
+  const attached=await (await POST(request(move))).json()
+  assert.deepEqual(applyMove(hearing,move,attached).events.map(e=>e.name),['求证者'])
+  const without={...move,cardIds:[],text:'有道理。'}
+  const unattached=await (await POST(request(without))).json()
+  assert.deepEqual(applyMove(hearing,without,unattached).events,[])
+})

@@ -3,18 +3,19 @@ import {buildDebateContext,type Turn} from './debate-context'
 import {clarificationPrompt,judgePrompt,opponentPrompt} from './debate-prompts'
 import type {Game} from '../types'
 import {supportLevels} from '../types'
-import {openingClaim,claimQuote,claimSource,explicitStance,findQuestion,isStance,opponentTargets} from './game'
+import {openingClaim,claimQuote,claimSource,explicitStance,findQuestion,isStance,opponentTargets,zhihuAttachment} from './game'
 import { modelJson, modelConfig, modelSignal, ModelError } from './ai'
 
 export const actions = ['追问','异议','回应'] as const
 const eventName = z.enum(['发现者','求证者','自省者','开放思考者'])
 const modelEvent=z.union([eventName,z.object({type:eventName}).transform(event=>event.type)])
-const proposal = z.object({discovery:z.string().min(1).max(300), question:z.string().min(1).max(250), quote:z.string().min(1).max(6000), cardId:z.string().optional()})
-const ruling = z.object({
-  reason:z.string().min(1).max(300), events:z.array(z.unknown()).catch([]).transform(events=>events.flatMap(event=>{
+const achievementNames=z.array(z.unknown()).catch([]).transform(events=>events.flatMap(event=>{
     const parsed=modelEvent.safeParse(event)
     return parsed.success?[parsed.data]:[]
-  })), proposal:proposal.nullable().catch(null),
+  }))
+const proposal = z.object({discovery:z.string().min(1).max(300), question:z.string().min(1).max(250), quote:z.string().min(1).max(6000), cardId:z.string().optional()})
+const ruling = z.object({
+  reason:z.string().min(1).max(300), events:achievementNames, proposal:proposal.nullable().catch(null),
   support:z.enum(supportLevels),basisCardIds:z.array(z.string()),sustained:z.boolean()
 })
 const quote=z.string().trim().min(1).max(6000)
@@ -128,14 +129,15 @@ export async function debate(input: Turn, signal=modelSignal()) {
   let result: z.infer<typeof ruling> & z.infer<typeof reply>
   if (config.mode==='demo') result = demoTurn(input)
   else if(clarification){
-    const dialogue=await timed('对手调用',async()=>{
-      const parsed=z.object({dialogue:z.string().trim().min(1).max(350)}).safeParse(
+    const answer=await timed('对手调用',async()=>{
+      const parsed=z.object({dialogue:z.string().trim().min(1).max(350),events:achievementNames}).safeParse(
         await modelJson(clarificationPrompt,context,signal,config,{onTiming:timing=>console.info({stage:'对手传输',...timing})}))
       if(!parsed.success) throw new ModelError('output','opponent_fields')
-      return parsed.data.dialogue
+      return parsed.data
     })
+    const {dialogue,events}=answer
     result={dialogue,emotion:'thoughtful',reason:'仅澄清当前论点的含义或范围。',support:'无需裁定',
-      basisCardIds:[],sustained:false,events:[],proposal:null,change:null,reversal:null,
+      basisCardIds:[],sustained:false,events,proposal:null,change:null,reversal:null,
       playerClaim:null,opponentClaim:null,question:findQuestion(dialogue)}
   }
   else {
@@ -218,7 +220,7 @@ function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof 
      && normalized(c.text) && activeText.includes(normalized(c.text)))) throw new ModelError('output','retired_claim')
 
   const events = [...new Set(result.events)].filter(name=>!game.events.some(e=>e.name===name))
-    .filter(name=>name!=='求证者' || (game.cards.some(c=>input.cardIds.includes(c.id) && c.source!=='demo' && !!c.url && /^https?:\/\//.test(c.url))))
+    .filter(name=>name!=='求证者'||zhihuAttachment(game,input.cardIds))
     .filter(name=>name!=='自省者' || ['修正','撤回'].includes(action))
   const p = result.proposal
   const sourceCard=p?.cardId&&game.cards.find(item=>input.cardIds.includes(item.id)&&item.id===p.cardId)

@@ -260,7 +260,7 @@
 .verdictHeader>small { font-size:10px; color:#8d7958; letter-spacing:.12em; }
 .verdictHeader h1 { font-size:32px; letter-spacing:.2em; margin:6px 0; }
 .verdictHeader>span { font-size:11px; color:#77745d; }
-.documentMark { position:absolute; right:30px; top:24px; width:60px; height:60px; display:grid; place-items:center; color:#a85b47; border:3px double #a85b47; font:20px var(--serif); transform:rotate(12deg); opacity:.75; }
+.documentMark { position:absolute; right:22px; top:12px; width:80px; height:80px; object-fit:contain; }
 .reportTabs { display:flex; flex-shrink:0; border-bottom:1px solid #b9ac8c; margin:0 30px; }
 .reportTabs>button { flex:1; font-size:12px; padding:12px; border-bottom:2px solid transparent; }
 .reportTabs>button[aria-current=page] { border-color:#8d483a; color:#8d483a; }
@@ -278,6 +278,8 @@
 .reportFooter .primary { padding:9px 16px; font-size:12px; }
 .achievementGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
 .achievementGrid>div { padding:10px; border:1px solid #baaf91; }
+.achievementGrid img { display:block; width:min(88px,100%); height:auto; margin:0 auto 8px; }
+.achievementGrid [data-earned=false] img { filter:grayscale(1); opacity:.52; }
 .achievementGrid strong { display:block; font-size:12px; color:#7f7357; }
 .achievementGrid small { display:block; font-size:9px; color:#8b8772; margin:6px 0; }
 .achievementGrid em { font-size:9px; color:#9b917a; font-style:normal; }
@@ -668,3 +670,64 @@
   .verdictScreen { min-height:480px; }
   .reportTwoColumns { gap:12px; }
 }
+
+.inquiryResults { display:grid; gap:14px; }
+.inquiryResults dl { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 14px; }
+.inquiryResults dd { margin:0; }
+.inquiryResults h3,.inquiryResults h4 { margin-bottom:8px; }
+.inquiryVersus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:14px; }
+.inquiryPaper { padding:14px; border:1px solid #c5a47455; background:#ffffff06; overflow-wrap:anywhere; }
+.inquiryPaper p,.inquiryPaper details { margin:8px 0; }
+.inquiryPaper small { color:var(--gold); }
+.inquiryResults summary { cursor:pointer; color:var(--gold); }
+.inquiryResults a { color:var(--cream); }
+.inquiryResults blockquote { margin:8px 0; padding-left:10px; border-left:2px solid var(--gold); }
+.inquiryResults form input { margin-bottom:8px; }
+@media(max-width:540px) { .inquiryVersus { grid-template-columns:1fr; } }
+
+.witnessCases { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:12px; }
+.witnessCase { display:grid; align-content:start; gap:9px; padding:16px; border:1px solid #c5a47455; background:linear-gradient(150deg,#223d49,#172e39); overflow-wrap:anywhere; }
+.witnessCase p { color:#d0d7d4; }
+.witnessCase button { justify-self:start; }
+
+.root .interviewDialog { width:min(740px,calc(100vw - 40px)); height:min(720px,calc(var(--interview-viewport,100dvh) - 40px)); max-height:none; }
+.root .interviewDialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+.interviewHeader { padding:12px 20px; background:#10222d; border-bottom:1px solid #c5a47455; }
+.interviewIdentity { display:grid; gap:4px; padding:6px 10px; }
+.interviewIdentity h2 { font-size:clamp(16px,2.6vw,25px); line-height:1.32; overflow-wrap:anywhere; }
+.interviewIdentity a,.interviewBadge { color:var(--gold); font-size:12px; }
+.interviewLog { min-height:0; overflow:auto; overscroll-behavior:contain; padding:20px; background:radial-gradient(ellipse at top,#254552,#142c38 75%); }
+.interviewExchange { display:grid; gap:12px; margin-bottom:18px; }
+.interviewQuestion,.interviewBubble { width:fit-content; max-width:min(87%,52ch); padding:10px 14px; line-height:1.65; overflow-wrap:anywhere; white-space:pre-wrap; }
+.interviewExchange .interviewQuestion { justify-self:end; background:#ddc392; color:#1d2a2e; border-radius:12px 12px 3px 12px; }
+.interviewWitness { display:flex; align-items:flex-start; gap:8px; min-width:0; }
+.interviewAvatar { display:grid; place-items:center; width:32px; height:32px; flex:none; color:var(--gold); background:#122733; border:1px solid #c5a47466; border-radius:8px; }
+.interviewAvatar svg { width:21px; height:21px; }
+.interviewBubble { max-width:min(calc(100% - 40px),52ch); background:#0f222e; border:1px solid #c5a47444; border-radius:3px 12px 12px 12px; }
+.interviewBubble small,.interviewBubble summary { color:var(--gold); font-size:12px; }
+.interviewBubble details { margin-top:6px; }
+.interviewBubble summary { cursor:pointer; }
+.interviewBubble blockquote { margin:6px 0; border-left:2px solid var(--gold); padding:2px 8px; }
+.interviewStarter { display:grid; gap:8px; margin:auto; max-width:54ch; }
+.interviewStarter p { color:var(--gold); text-align:center; }
+.root .interviewStarter button { border:1px solid #c5a47455; background:#10222d; text-align:left; border-radius:8px; }
+.interviewComposer { background:#10222d; border-top:1px solid #c5a47455; padding:12px 18px max(12px,env(safe-area-inset-bottom)); }
+.interviewComposer [role=alert] { margin-bottom:7px; color:#ffd1ae; }
+.interviewInput { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
+.root .interviewInput textarea { min-height:44px; max-height:96px; font-size:16px; }
+.root .interviewInput button { min-height:44px; white-space:nowrap; }
+
+@media(max-width:540px){
+  .root .interviewDialog { position:fixed; inset:var(--interview-offset,0px) 0 auto; margin:0; width:100%; height:var(--interview-viewport,100dvh); }
+  .interviewHeader { padding:6px 10px; }
+  .interviewLog { padding:12px; }
+  .interviewComposer { padding-inline:10px; }
+}
+
+.testimonyControls { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; }
+.testimonyControls details[open] { flex-basis:100%; }
+.testimonyPreview { margin-top:8px; padding:10px; border:1px solid #c5a47466; border-radius:6px; background:#132d38; }
+.testimonyPreview fieldset { display:grid; gap:6px; margin:6px 0; padding:8px; border:1px solid #c5a47455; }
+.testimonyPreview label { display:flex; align-items:baseline; gap:6px; cursor:pointer; }
+.testimonyPreview a { color:var(--gold); font-size:12px; }
+.testimonyPreview>div { display:flex; justify-content:flex-end; gap:6px; margin-top:8px; }

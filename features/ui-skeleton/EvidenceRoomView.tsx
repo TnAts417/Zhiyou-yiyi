@@ -14,7 +14,7 @@ const tabNames: { id: RoomTab; label: string; note: string }[] = [
 ];
 export default function EvidenceRoomView({ state, dispatch }: ViewProps) {
   const live=useLive();
-  const guide=getSearchGuide(state);
+  const guide=getSearchGuide(state,{target:state.target.text});
   const history = state.searchHistory;
   const { recordId, cardId } = state.room;
   const canAttach = !state.closed && state.roomMode === 'select';
@@ -44,7 +44,8 @@ export default function EvidenceRoomView({ state, dispatch }: ViewProps) {
         {card && <article className={styles.roomDetail}><AssetSlot name="evidencePaper" className={styles.paperTexture} /><PreviewTag>{card.type}</PreviewTag><small>{card.type}</small><h2>{card.title}</h2><p>{card.summary}</p><h3>材料的边界</h3><p>{card.limit}</p><EvidenceSource id={card.id}/>
           <label className={styles.fieldLabel} htmlFor="evidence-note">证物笔记</label>
           <textarea id="evidence-note" rows={2} value={state.evidenceNotes[card.id] ?? ''} readOnly={state.closed} onChange={event => dispatch({ type: 'evidence-note', id: card.id, value: event.target.value })} placeholder="写下它能说明什么，以及适用范围。" />
-          {!state.closed && <div className={styles.roomCardActions}>{!collected ? <button className={styles.primary} onClick={() => dispatch({ type: 'collect', id: card.id })}>收录这件证物 ＋</button> : <><span role="status">已收集{selected ? ` · 已选为本次${state.action}附件` : ' · 尚未自动附证'}</span>{canAttach && <button className={styles.primary} disabled={selected} onClick={() => dispatch({ type: 'room-candidate', id: card.id })}>{selected ? '已设为候选' : `选作本次${state.action}附件 ＋`}</button>}{canAttach && selected && <button className={styles.textButton} onClick={() => dispatch({ type: 'room-candidate', id: null })}>清除候选</button>}{legacyUse?<small>早期举证仍引用这件证物</small>:<button className={styles.textButton} onClick={() => dispatch({ type: 'uncollect', id: card.id })}>取消收录（保留历史）</button>}</>}
+          {!state.closed && snapshot?.lead&&<p>这条材料可继续阅读，待查证完成后再收录。</p>}
+          {!state.closed && !snapshot?.lead && <div className={styles.roomCardActions}>{!collected ? <button className={styles.primary} onClick={() => dispatch({ type: 'collect', id: card.id })}>收录这件证物 ＋</button> : <><span role="status">已收集{selected ? ` · 已选为本次${state.action}附件` : ' · 尚未自动附证'}</span>{canAttach && <button className={styles.primary} disabled={selected} onClick={() => dispatch({ type: 'room-candidate', id: card.id })}>{selected ? '已设为候选' : `选作本次${state.action}附件 ＋`}</button>}{canAttach && selected && <button className={styles.textButton} onClick={() => dispatch({ type: 'room-candidate', id: null })}>清除候选</button>}{legacyUse?<small>早期举证仍引用这件证物</small>:<button className={styles.textButton} onClick={() => dispatch({ type: 'uncollect', id: card.id })}>取消收录（保留历史）</button>}</>}
           </div>}<h3>历史使用 · {used.length}</h3>{used.length ? used.map((message,index) => <div key={index} className={styles.roomUse}><small>{message.action} · 第 {message.round} 轮</small><p>{message.text}</p><small>目标：{message.evidence?.target.text}</small></div>) : <p className={styles.intakeHint}>尚未随行动提交。收录和选择均不代表已经举证。</p>}
         </article>}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GameDialog, type ViewProps } from './components';
 import ActionComposer from './ActionComposer';
 import {useCourtSubmission} from './use-court-submission';
+import {CardSources} from './EvidenceSource';
 import { useLive } from './live-context';
 import { useCourtRequest } from './live-court-request';
 import { advance, closeCase, finishOpening } from '../../lib/game';
@@ -67,7 +68,7 @@ export default function CourtView({ state, dispatch, closing, suspended=false, o
   const candidateEvidence=fx.current?.kind==='evidence'?state.messages.find(m=>m.id===String(fx.current!.line))??null:readingEvidence??performance;
   const evidenceMessage=candidateEvidence?.id===dismissedEvidenceId?null:candidateEvidence;
   const snapshot = submittedEvidence(game, evidenceMessage);
-  const presentedCard = snapshot ? { id: snapshot.id, title: snapshot.title, summary: snapshot.summary, type: snapshot.source === 'zhihu' ? '知乎搜索结果' : '演示材料', limit: snapshot.limitation || snapshot.readScope || '请结合原文判断适用范围。' } : evidenceMessage?.evidenceId ? state.evidenceCards.find(card => card.id === evidenceMessage.evidenceId) : undefined;
+  const presentedCard = snapshot ? { id: snapshot.id, title: snapshot.title, summary: snapshot.summary, type: snapshot.investigation ? snapshot.type : snapshot.source === 'zhihu' ? '知乎搜索结果' : '演示材料', limit: snapshot.limitation || snapshot.readScope || '请结合原文判断适用范围。' } : evidenceMessage?.evidenceId ? state.evidenceCards.find(card => card.id === evidenceMessage.evidenceId) : undefined;
   const usedCard=hasCurrentMessage&&submittedEvidence(game,lastMessage??null);
   const activeSide=fx.current?.kind==='reversal'&&fx.current.affected?fx.current.affected:fx.current?.actor==='法官'?'法官':fx.current?.actor??(performance?identity.player.side:showOpponent?identity.opponent.side:identity.player.side);
   const speaker=activeSide==='法官'?'judge':activeSide==='正方'?'defense':'prosecution';
@@ -98,7 +99,7 @@ export default function CourtView({ state, dispatch, closing, suspended=false, o
       {presentedCard && <article className={layout.evidence} aria-label="正式出示的证物" data-presented-evidence={presentedCard.id}>
         <header><small>已随{evidenceMessage?.action}提交 · {presentedCard.id}</small><button onClick={closeEvidence} aria-label="关闭证物展示">×</button></header>
         <h2>{presentedCard.title}</h2><small>{presentedCard.type}{snapshot?.author && ` · ${snapshot.author}`}</small><p>{presentedCard.summary}</p><h3>适用范围</h3><p>{presentedCard.limit}</p>
-        {snapshot?.url && /^https?:\/\//i.test(snapshot.url) && <a href={snapshot.url} target="_blank" rel="noreferrer">阅读原文 ↗</a>}
+        {snapshot && <CardSources card={snapshot}/>}
         {state.evidenceNotes[presentedCard.id] && <p>我的笔记 · {state.evidenceNotes[presentedCard.id]}</p>}
         <p className={layout.note}>{presentedCard.type === '演示材料' ? '当前材料为情境示例。' : '请核对原文与适用范围。'}出示不代表其证明力得到确认。</p><button onClick={closeEvidence}>收起证物，继续庭审</button>
       </article>}

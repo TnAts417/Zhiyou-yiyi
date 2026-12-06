@@ -18,7 +18,7 @@ export default function ActionComposer({state,dispatch,exiting,error,onSubmit,on
   const targets=game&&state.action==='回应'?[...opponents,...activeTargets(game).filter(c=>c.owner==='user')]:opponents;
   const target=targets.find(c=>c.id===draft.target)??targets[0];
   const evidence=state.evidenceCards.find(c=>c.id===state.selectedEvidenceId);
-  const guide=getSearchGuide(target?{...state,target}:state);
+  const guide=getSearchGuide(state,{target:target?.text});
   const invalid=!draft.text.trim()||((state.action!=='回应'||!!evidence)&&!target);
   function completeExit(){if(!completed.current){completed.current=true;callbacks.current.onExited()}}
   useEffect(()=>{

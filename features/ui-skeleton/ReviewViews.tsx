@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {CardSources} from './EvidenceSource';
 import { AssetSlot, PreviewTag, Scene, type ViewProps } from './components';
 import { achievementPreviews } from './fixtures';
 import {useLive} from './live-context';
@@ -50,7 +51,7 @@ export function VerdictView({ state, dispatch }: ViewProps) {
     <Scene name="evidenceRoom" />
     <article className={styles.verdictPaper}>
       <AssetSlot name="verdictPaper" className={styles.verdictArtwork} />
-      <header className={styles.verdictHeader}><small>思辨法庭 · 案卷 {current.number} · 本地记录</small><h1>认知判决书</h1><small>{game?.verdict?.mode??'来源未记录'}</small><span>{current.title}</span><div className={styles.documentMark}>归档</div></header>
+      <header className={styles.verdictHeader}><small>思辨法庭 · 案卷 {current.number} · 本地记录</small><h1>认知判决书</h1><small>{game?.verdict?.mode??'来源未记录'}</small><span>{current.title}</span><img className={styles.documentMark} src="/assets/achievements/探索归档.webp" alt="探索归档" /></header>
       <nav className={styles.reportTabs} aria-label="判决书章节">{['议题与立场', '本场发现', '探索记录'].map((title, i) => <button key={title} aria-current={page === i ? 'page' : undefined} onClick={() => setPage(i)}>{title}</button>)}</nav>
       <div className={styles.reportContent} key={page}>
         {page === 0 && <>
@@ -97,8 +98,8 @@ export function VerdictView({ state, dispatch }: ViewProps) {
             return <article key={i} className={styles.reportEntry}><small>{line.topic} · 第 {line.round} 轮 · {line.action}</small>
               <p>当时的论点 · {original}</p><p>举证说明 · {line.evidence?.explanation??line.text}</p>
               {cards.map(card=><section key={card.id}><h3>{card.title}</h3>
-                {unverified?<small>历史来源未核验</small>:card.url&&<a href={card.url} target="_blank" rel="noreferrer">查看原文</a>}
-                <p>{card.excerpt??card.summary}</p></section>)}</article>
+                {unverified?<small>历史来源未核验</small>:<CardSources card={card} label="查看原文"/>}
+                {!unverified&&<p>{card.investigation?card.summary:card.excerpt??card.summary}</p>}</section>)}</article>
           })}{!game?.lines.some(line=>line.cardIds?.length)&&<p>本场未随行动提交证物。</p>}
           <h2>陈述与所附材料</h2>
           {state.messages.length ? state.messages.map(message => <article key={message.id} className={styles.reportEntry}><small>{message.action} · {message.deepened ? '深化后' : '原辩题'} · {message.source === 'scripted-demo' ? '预写示例' : '自由输入'}{message.evidenceId && ' · 附证'}</small><p>{message.text}</p><small>目标 · {message.target.text}</small></article>) : <p>尚未留下陈述。</p>}
@@ -108,7 +109,13 @@ export function VerdictView({ state, dispatch }: ViewProps) {
           {state.deepeningRecords.map((record,i) => <article key={record.id} className={styles.reportEntry}><strong>{decisions[record.decision]}</strong><p>原题 · {game?.history[i]?.from??current.question}</p><p>新问题 · {record.question}</p><p>依据 · {record.basis}</p></article>)}
           {state.pendingDeepening && <p>尚待决定 · {state.pendingDeepening.question}</p>}
           {!state.deepeningRecords.length && !state.pendingDeepening && <p>本场没有深化问题建议。</p>}
-          <h2>探索成就</h2><div className={styles.achievementGrid}>{achievementPreviews.map(([title, description], index) => <div key={title}><strong>{title}</strong><small>{description}</small><em>{game?.events.find(e=>e.name===title)?.reason??'本场未达成'}</em></div>)}</div>
+          <h2>探索成就</h2><div className={styles.achievementGrid}>{achievementPreviews.map(([title, description]) => {
+            const earned = game?.events.find(event => event.name === title);
+            return <div key={title} data-earned={Boolean(earned)}>
+              <img src={`/assets/achievements/${title}.webp`} alt="" width="88" height="88" />
+              <strong>{title}</strong><small>{description}</small><em>{earned?.reason ?? '本场未达成'}</em>
+            </div>;
+          })}</div>
         </>}
       </div>
       <footer className={styles.reportFooter}>

@@ -5,6 +5,7 @@ import type {SearchHistory,SearchWorkspace} from '../../lib/search-history'
 import type {IntakeResult} from '../../lib/intake-types'
 import type {Screen} from './state'
 import type {CourtRequestGuard} from './court-request-guard'
+import type {InvestigationWorkspace} from './investigation-workspace'
 
 export type Prepared = Extract<IntakeResult,{status:'ready'}>
 type Setter<T> = Dispatch<SetStateAction<T>>
@@ -23,6 +24,9 @@ export interface LiveSession {
   setHistory:Setter<SearchHistory|undefined>
   workspace:SearchWorkspace|undefined
   setWorkspace:Setter<SearchWorkspace|undefined>
+  investigationWorkspace:InvestigationWorkspace
+  setInvestigationWorkspace:Setter<InvestigationWorkspace>
+  collectCard:(card:Card)=>void
   preCards:Card[]
   setPreCards:Setter<Card[]>
   prepared:Prepared|null

@@ -25,14 +25,21 @@ export const achievementPreviews = [
 ] as const;
 
 
-export function getSearchGuide(state: SkeletonState) {
+export function getSearchGuide(state:SkeletonState,{target,directions:preparation=[]}:{target?:string;directions?:string[]}={}) {
   const directions: Record<typeof state.action, { prompt: string; keywords: string[]; place: PlaceId }> = {
     回应: { prompt: '寻找支持理由的材料，同时检查其适用条件。', keywords: ['研究训练 成长能力', '岗位学习 训练条件', '读研 机会成本'], place: 'archive' },
     追问: { prompt: '查清定义、判断标准或对方结论依赖的依据。', keywords: ['成长 定义 评价标准', '训练机制 证据来源', '学历收入 影响因素'], place: 'forum' },
     异议: { prompt: '寻找反例、遗漏前提和结论不能覆盖的情况。', keywords: ['读研收益 反例', '岗位培训 系统知识', '单一评价 适用边界'], place: 'counterexample' },
   };
-  const direction = state.activeCase.origin === 'custom'
-    ? { ...directions[state.action], keywords: [state.activeCase.question, state.action === '异议' ? '反例 适用边界' : state.action === '追问' ? '定义 判断依据' : '收益 成立条件'] }
-    : directions[state.action];
-  return { ...direction, goal: `核实“${state.draft.trim() || state.target.text}”的依据与适用范围。` };
+  const direction=directions[state.action];
+  const topic=state.deepenedQuestion??state.activeCase.question;
+  const question=state.courtHasOpened?state.pendingQuestion.trim():'';
+  const focus=question||target?.trim()||topic;
+  const prepared=state.courtHasOpened?[]:preparation.filter(word=>word.trim());
+  const keywords=[...new Set((prepared.length?[...prepared,topic]:[focus,topic]).map(word=>word.slice(0,160)))];
+  if(state.activeCase.origin==='seed'&&!state.deepenedQuestion)keywords.push(...direction.keywords);
+  const goal=question||(target?.trim()
+    ? '核实「'+focus+'」的依据与适用范围。'
+    : prepared[0]?'围绕「'+topic+'」，查清「'+prepared[0]+'」有哪些依据。':topic);
+  return {...direction,topic,focus,goal,keywords};
 }

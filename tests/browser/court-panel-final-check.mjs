@@ -69,11 +69,11 @@ try{
    const research=(await save(p)).view.research;await p.getByRole('button',{name:'保存并返回大厅',exact:true}).click();await p.locator('[data-hall-scene]').waitFor();assert.deepEqual((await save(p)).view.research,research);
    await p.locator('[data-door="court"]').click();await p.locator('#ui-draft').waitFor();assert.ok((await p.locator('#ui-draft').inputValue()).startsWith('长篇中文输入'));assert.deepEqual((await save(p)).draft.cardIds,['panel-final-test']);
    await p.getByRole('button',{name:'调查提示',exact:true}).click();await p.getByRole('button',{name:'保存草稿，返回大厅查证',exact:true}).click();await p.locator('[data-hall-scene]').waitFor();
-   const guided=await save(p);assert.ok(guided.view.research.keywords.length);assert.equal(guided.view.research.place,'forum');assert.equal(guided.draft.target,saved.draft.target);assert.deepEqual(guided.draft.cardIds,saved.draft.cardIds);
+   const guided=await save(p);assert.equal(guided.view.research.place,'forum');assert.equal(guided.draft.target,saved.draft.target);assert.deepEqual(guided.draft.cardIds,saved.draft.cardIds);
    if(w===1440){
-    await p.locator('[data-door="investigation"]').click();await p.getByRole('button',{name:'调查此处 →',exact:true}).click();await p.getByRole('button',{name:'深度调查',exact:true}).click();await p.locator('#ui-research-keywords').fill('手动编辑 条件比较');await p.getByRole('dialog').getByRole('button',{name:'← 返回大厅',exact:true}).click();
-    assert.equal((await save(p)).view.research.keywords,'手动编辑 条件比较');
-    await p.locator('[data-door="court"]').click();await p.locator('#ui-draft').waitFor();await p.getByRole('button',{name:'调查提示',exact:true}).click();await p.getByRole('button',{name:'保存草稿，返回大厅查证',exact:true}).click();await p.locator('[data-hall-scene]').waitFor();assert.equal((await save(p)).view.research.keywords,'手动编辑 条件比较');
+    await p.locator('[data-door="investigation"]').click();await p.getByRole('button',{name:'调查此处 →',exact:true}).click();assert.ok((await p.locator('#ui-research-goal').inputValue()).length);assert.equal(await p.locator('#ui-research-keywords').isEditable(),true);await p.locator('#ui-research-keywords').fill('手动编辑 条件比较');await p.getByRole('dialog').getByRole('button',{name:'← 返回大厅',exact:true}).click();
+    const query=s=>(s.investigationWorkspace.forum.queryDrafts??[]).find(d=>d.topic===s.game.topic&&d.issue===s.game.issue);assert.equal(query(await save(p)).keywords,'手动编辑 条件比较');
+    await p.locator('[data-door="court"]').click();await p.locator('#ui-draft').waitFor();await p.getByRole('button',{name:'调查提示',exact:true}).click();await p.getByRole('button',{name:'保存草稿，返回大厅查证',exact:true}).click();await p.locator('[data-hall-scene]').waitFor();assert.equal(query(await save(p)).keywords,'手动编辑 条件比较');
     pass('existing investigation keyword editing survives pause and repeated guided navigation');
    }
    await p.locator('[data-door="court"]').click();await p.locator('#ui-draft').waitFor();assert.equal(await p.locator('#ui-draft').inputValue(),guided.draft.text);
