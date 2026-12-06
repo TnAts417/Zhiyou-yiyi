@@ -29,10 +29,10 @@
 
 /* A single display title; everyday interface and dialogue use readable UI type. */
 .titleBlock h1{
-  font-family:var(--interview-serif);
-  font-size:2.7cqw;
-  font-weight:400;
-  letter-spacing:.08em;
+  font-family:'Noto Serif SC','华文中宋','STZhongsong',var(--interview-serif);
+  font-size:2.85cqw;
+  font-weight:600;
+  letter-spacing:.1em;
   text-shadow:none;
 }
 .titleBlock span{font-size:.95cqw;letter-spacing:.08em}
@@ -59,13 +59,14 @@
 .topbar{top:4%;height:10.5%}
 .directory{top:16.3%;height:70.5%;background:transparent;box-shadow:none}
 .currentKeywords{min-height:5.85cqw;padding:.6cqw 1.1cqw .9cqw;border:1px solid #a3916138;border-radius:4px;background:linear-gradient(110deg,#132d254f,#0a201d73)}
-.currentKeywords strong{font-size:1.05cqw;color:#d9c495}
+.currentKeywords strong{font-size:1.25cqw;font-weight:700;color:#e7d1a3}
 .currentKeywords span{font-size:1.1cqw;line-height:1.55}
 .witnessList{gap:.25cqw;padding-top:.8cqw}
 .witnessCard{border:1px solid #aa915748!important;border-bottom-color:#a4915e99!important;border-radius:5px!important;background:linear-gradient(105deg,#1734298c,#09251c75)!important;box-shadow:0 3px 7px #0004}
 .witnessCard[aria-pressed=true]{border-color:#e2b974!important;background:radial-gradient(ellipse at 25% 8%,#b98d4170,transparent 85%),linear-gradient(110deg,#624d2c9c,#393f267a)!important;box-shadow:inset 0 0 0 1px #e0c18399,0 0 10px #bc8c3c5c}
 .chatHeader{left:34.4%;right:4%;top:16%;height:8.5%}
-.sourceButton{border:1px solid #a492595e!important;border-radius:4px!important;padding:.4cqw .7cqw!important;background:#0b1d13b0!important}
+.sourceButton{position:absolute;right:0;top:.05cqw;max-height:2.3cqw;display:inline-flex;align-items:center;gap:.35cqw;padding:.45cqw .85cqw!important;border:1px solid #bca06b!important;border-radius:1.2cqw!important;background:linear-gradient(#2d4030,#172c22)!important;box-shadow:inset 0 1px #d0bd8a38,0 2px 5px #0006;color:#e6d3aa!important;font-size:.9cqw;font-weight:500;line-height:1.2}
+.sourceButton:hover{background:linear-gradient(#3b5039,#263d2c)!important;border-color:#e0c58f!important}
 .transcript{left:34.4%;right:4%;top:26.2%;height:41.8%}
 .transcriptInner{gap:1.3cqw;padding:.3cqw .6cqw 1cqw 1cqw}
 .message{max-width:95%;gap:1.3cqw}
