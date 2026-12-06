@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "next start"
+    "start": "next start",
+    "test:ui": "node --experimental-strip-types --test tests/ui-skeleton.test.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",
