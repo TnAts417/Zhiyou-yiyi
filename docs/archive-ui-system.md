@@ -1,10 +1,10 @@
 # 档案式 UI 设计体系 V3.2
 
-范围：Soft Noir × Archival Editorial。组件已在 `/ui` 庭审使用，其他页面本轮不接入、不重构。
+范围：Soft Noir × Archival Editorial。当前集成版在根路由的庭审与案件大厅使用；调查、证物管理及其他页面保持各自原有实现。原 `/ui` 路由说明属于 V3.2 历史基线。
 
 ## 组件入口
 
-`features/ui-skeleton/archive-ui/index.ts` 导出 `ArchiveIcon`、`ArchiveAction`、`ArchiveTool`、`ArchiveDialogue`、`archiveStyles`。
+`features/ui-skeleton/archive-ui/index.ts` 导出 `ArchiveIcon`、`ArchiveAction`、`ArchiveTool`、`ArchiveDialogue`、`ArchivePlaque`、`archiveStyles`。
 
 消费端应在限定作用域内应用 `archiveStyles.theme`。所有组件只接收普通呈现值和原有事件回调，不负责推进轮次、选择证物、保存或判定。
 
@@ -14,6 +14,11 @@
 | `ArchiveAction` | `label / hint / icon / count? / tone?` 加原生button属性；`blue / red / charcoal`；数字来自业务，未添加编号或快捷键 |
 | `ArchiveTool` | `icon / children` 加原生button属性；回看、待深化、附证等独立工具，不使用网页式下划线链接 |
 | `ArchiveDialogue` | `speaker / affiliation / tag / text / complete / onRead / status / draftNote? / tools?`；复用原有Dialogue打字机、完整文本与键盘机制 |
+| `ArchivePlaque` | `title / status / icon / children?`；Hall V3 轻量切角入口铭牌，自身为 span，外层原生按钮持有导航与焦点，避免热区和牌面重复键盘停靠 |
+
+Hall V3.1 更新：ArchivePlaque 使用 2.5px 外框与 .8px 内框；尺寸由大厅建筑安全距决定，1920 下为 380×116px。图标与衬线字体仍使用原共享资源。法庭的 ArchiveAction、ArchiveDialogue 与庭审布局未修改。
+
+本案手记使用独立 `CaseNotebook.tsx` / `notebook.module.css`：复用主题字体，局部定义纸页墨色 `--paper-ink:#3b3329`、`--paper-muted:#6c5b47`、`--paper-annotation:#853e35`。当前纸张来自用户 `手记新.png`，来源见 `public/assets/hall-v31/case-notebook-v2.source.json`；初版 `手记.png` 与 `source.json` 保留。手记仅消费会话投影，不改变存档或引擎。桌面保持纸张原比例，手机使用九宫格纸边及正文独立滚动。
 
 `ArchiveAction` 的禁用与选中读取原生 `disabled / aria-pressed`；只有原业务存在该状态时传入。证物仍是辅助入口，不伪装成第四种发言行动。工具是否出现由现有状态决定。
 

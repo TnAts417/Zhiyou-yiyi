@@ -18,6 +18,7 @@ import styles from './ui-skeleton.module.css';
 import courtLayout from './court-layout.module.css';
 import { ArchiveIcon } from './archive-ui/ArchiveIcon';
 import archive from './archive-ui/archive-ui.module.css';
+import hubLayout from './hub.module.css';
 
 const OPENING_DURATION = 2600;
 
@@ -37,6 +38,7 @@ export default function UISkeleton({mode}:{mode:string}) {
     return ()=>window.clearTimeout(timer);
   },[opening]);
   const visibleScreen = inIntake ? 'intake' : atGate ? 'entrance' : state.screen;
+  const archivalScreen = visibleScreen === 'court' || visibleScreen === 'hub';
   useEffect(() => {
     main.current?.focus({ preventScroll: true });
     setCourtClosing(false);
@@ -49,13 +51,13 @@ export default function UISkeleton({mode}:{mode:string}) {
     setOverlay(null);setAtEntrance(true);setDossier(false);
   }
   const props = { state, dispatch };
-  return <LiveContext.Provider value={live}><div className={`${styles.root} ${visibleScreen === 'court' ? courtLayout.shell + ' ' + archive.theme : ''}`} data-overlay={opening ? 'opening' : undefined}>
+  return <LiveContext.Provider value={live}><div className={`${styles.root} ${archivalScreen ? courtLayout.shell + ' ' + archive.theme : ''} ${visibleScreen === 'hub' ? hubLayout.hallShell : ''}`} data-overlay={opening ? 'opening' : undefined}>
     <a className={styles.skipLink} href="#ui-main">跳到游戏内容</a>
-    <header className={`${styles.gameHud} ${visibleScreen === 'court' ? courtLayout.hud : ''}`} inert={opening}>
-      {visibleScreen === 'court' ? <>
+    <header className={`${styles.gameHud} ${archivalScreen ? courtLayout.hud : ''} ${visibleScreen === 'hub' ? hubLayout.hallHud : ''}`} inert={opening}>
+      {archivalScreen ? <>
         <div className={courtLayout.hudLeft}><button className={styles.brand} onClick={() => setOverlay('case')} aria-label="查看案件详情"><span>异</span><b>知有异议</b></button><button className={courtLayout.caseTitle} onClick={() => setOverlay('case')}>案卷 {state.activeCase.number} · {state.activeCase.title} <span aria-hidden="true">⌄</span></button></div>
-        <span className={courtLayout.round} data-court-round>庭审 · 第 {state.round} 轮</span>
-        <nav className={styles.hudRight} aria-label="庭审流程"><button aria-label="← 返回大厅" onClick={() => dispatch({ type: 'navigate', screen: 'hub' })}><ArchiveIcon name="back"/><span>返回大厅</span></button><button onClick={() => setOverlay('record')}><ArchiveIcon name="book"/><span>庭审笔录</span></button><button onClick={() => setCourtClosing(true)}><ArchiveIcon name="gavel"/><span>申请结案</span></button><button onClick={() => setOverlay('menu')}><ArchiveIcon name="menu"/><span>菜单</span></button></nav>
+        {visibleScreen === 'court' ? <span className={courtLayout.round} data-court-round>庭审 · 第 {state.round} 轮</span> : <span className={courtLayout.round} data-hall-title>案件大厅</span>}
+        <nav className={styles.hudRight} aria-label={visibleScreen === 'court' ? '庭审流程' : '大厅功能'}>{visibleScreen === 'court' && <button aria-label="← 返回大厅" onClick={() => dispatch({ type: 'navigate', screen: 'hub' })}><ArchiveIcon name="back"/><span>返回大厅</span></button>}<button aria-label="庭审笔录" onClick={() => setOverlay('record')}><ArchiveIcon name="book"/><span>庭审笔录</span></button>{visibleScreen === 'court' && <button onClick={() => setCourtClosing(true)}><ArchiveIcon name="gavel"/><span>申请结案</span></button>}<button aria-label="菜单" onClick={() => setOverlay('menu')}><ArchiveIcon name="menu"/><span>菜单</span></button></nav>
       </> : <>
       <button className={styles.brand} onClick={() => setOverlay('menu')} aria-label="知有异议，打开游戏菜单"><span>异</span><b>知有异议</b></button>
       <div className={styles.hudCase}><small>{atGate ? '思辨法庭' : `案卷 ${state.activeCase.number}`}</small>{!atGate && <span>{state.activeCase.title}</span>}</div>
@@ -71,7 +73,7 @@ export default function UISkeleton({mode}:{mode:string}) {
             onIntake={()=>newCase('intake')} onConfirm={confirmDossier} onSkip={()=>setOpening(false)}
             onResume={()=>setAtEntrance(false)} />}
           {visibleScreen==='intake' && <TopicIntakeView {...props}/>}
-          {visibleScreen === 'hub' && <CaseHubView {...props} guideDismissed={guideDismissed} onDismissGuide={() => setGuideDismissed(true)} />}
+          {visibleScreen === 'hub' && <CaseHubView {...props} guideDismissed={guideDismissed} onDismissGuide={() => setGuideDismissed(true)} overlayBlocked={overlay !== null} />}
           {visibleScreen === 'stance' && <StanceView {...props} />}
           {visibleScreen === 'court' && <CourtView {...props} closing={courtClosing} onCloseClosing={() => setCourtClosing(false)} />}
           {visibleScreen === 'investigation' && <InvestigationView {...props} />}

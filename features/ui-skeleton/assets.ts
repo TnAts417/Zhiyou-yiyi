@@ -17,6 +17,8 @@ export const skeletonAssets = {
   dossierSeal: asset('foreground', '卷宗确认印章', null),
   caseCover: asset('cover', '消失的三年 卷宗封面', null),
   caseHall: background('case-hall', '案件大厅'),
+  hallInterior: asset('scene', 'Hall V3 内部主厅', '/assets/hall-v3/01案件大厅最最新.webp'),
+  notebookPaper: asset('paper', 'Hall V3.1 新版本案手记羊皮纸', '/assets/hall-v31/case-notebook-v2.webp'),
   hubInvestigation: asset('foreground', '调查入口覆盖图', null),
   hubCourt: asset('foreground', '法庭入口覆盖图', null),
   hubEvidenceRoom: asset('foreground', '证物室入口覆盖图', null),

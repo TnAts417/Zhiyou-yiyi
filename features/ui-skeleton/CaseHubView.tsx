@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { AssetSlot, GameDialog, PreviewTag, Scene, type ViewProps } from './components';
-import { CaseDossier, Emblem } from './EntranceView';
-import { skeletonAssets, type AssetName } from './assets';
-import type { Screen, SkeletonState } from './state';
+import { useEffect, useRef, useState } from 'react';
+import { GameDialog, PreviewTag, type ViewProps } from './components';
+import { CaseDossier } from './EntranceView';
+import CaseNotebook from './CaseNotebook';
+import { skeletonAssets } from './assets';
+import { ArchiveIcon, ArchivePlaque } from './archive-ui';
+import { hallEntrances, hallGeometry, hallLightMask } from './hall-scene';
+import type { SkeletonState } from './state';
 import hub from './hub.module.css';
 import styles from './ui-skeleton.module.css';
 
@@ -23,58 +26,89 @@ function latestChange(state: SkeletonState) {
   return reversal ? `逆转 · ${reversal.concession}` : '暂无已记录变化';
 }
 
-export default function CaseHubView({ state, dispatch, guideDismissed, onDismissGuide }: ViewProps & { guideDismissed: boolean; onDismissGuide: () => void }) {
+export default function CaseHubView({ state, dispatch, guideDismissed, onDismissGuide, overlayBlocked = false }: ViewProps & { guideDismissed: boolean; onDismissGuide: () => void; overlayBlocked?: boolean }) {
   const [panel, setPanel] = useState<'notes' | 'file' | null>(null);
+  const scene = useRef<HTMLElement>(null);
+  const noteButton = useRef<HTMLButtonElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [imageFailed, setImageFailed] = useState(false);
+  const [pointerDoor, setPointerDoor] = useState<string | null>(null);
+  const [keyboardDoor, setKeyboardDoor] = useState<string | null>(null);
+  const leaveTimer = useRef<number | undefined>(undefined);
+  const blocked = overlayBlocked || panel !== null;
+  const activeDoor = blocked ? null : pointerDoor ?? keyboardDoor;
+  function clearFocus() { window.clearTimeout(leaveTimer.current); setPointerDoor(null); setKeyboardDoor(null); }
+  function enterDoor(screen: string) { window.clearTimeout(leaveTimer.current); if (!blocked) setPointerDoor(screen); }
+  function leaveDoor() { leaveTimer.current = window.setTimeout(() => setPointerDoor(null), 110); }
+  useEffect(() => { if (blocked) { window.clearTimeout(leaveTimer.current); setPointerDoor(null); setKeyboardDoor(null); } }, [blocked]);
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), []);
+  useEffect(() => {
+    const element = scene.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  function closeNotes() {
+    setPanel(null);
+    // The native modal must leave the top layer before its trigger can receive focus.
+    window.requestAnimationFrame(() => noteButton.current?.focus({ preventScroll: true }));
+  }
+  const geometry = hallGeometry(size.width, size.height);
+  const compact = geometry.compact || imageFailed;
   const current = state.activeCase;
   const courtLabel = state.closed ? '重读判决书' : state.courtHasOpened ? '继续庭审' : '首次开庭';
   const courtStatus = state.closed ? '已归档' : state.courtHasOpened ? '庭审已暂停' : '尚未开庭';
   const freshEvidence = state.collectedIds.some(id => !state.seenEvidenceIds.includes(id));
-  const recommendation = !state.courtHasOpened && !guideDismissed || freshEvidence && !state.closed ? 'court'
-    : state.courtHasOpened && !state.closed && state.pendingQuestion ? 'investigation' : null;
   const hasDraft = Boolean(state.draft.trim());
+  const nextStep = state.closed ? '本案已归档，可重读判决书与庭审笔录。'
+    : hasDraft ? '草稿已保留，可继续庭审，恢复未提交的陈述。'
+    : state.pendingQuestion ? '有待调查的问题，可前往调查取证核对材料。'
+    : freshEvidence ? '新证物可用，可在证物管理室整理，或继续庭审选择附件。'
+    : state.courtHasOpened ? '可继续庭审，或自行前往调查取证。'
+    : '从中央法庭首次开庭，阅读双方理由后选择探索立场。';
+  const status = {
+    investigation: state.pendingQuestion ? '有待调查' : '查阅资料与线索',
+    court: !state.closed && hasDraft ? '草稿已保留' : courtLabel,
+    'evidence-room': `已收录 ${state.collectedIds.length} 件${freshEvidence ? ' · 新证物可用' : ''}`,
+  };
   const prior = state.searchHistory.filter(item => item.origin === 'intake');
-  const doors: { screen: Screen; title: string; sub: string; icon: string; art: AssetName }[] = [
-    { screen: 'investigation', title: '调查取证', sub: state.pendingQuestion ? '有待证问题' : '四处调查地点', icon: '▥', art: 'hubInvestigation' },
-    { screen: 'court', title: '法庭', sub: courtLabel, icon: '⚖', art: 'hubCourt' },
-    { screen: 'evidence-room', title: '证物管理室', sub: `已收录 ${state.collectedIds.length} 件证物`, icon: '▤', art: 'hubEvidenceRoom' },
-  ];
-  return <section className={hub.hubScreen} aria-label="案件大厅">
-    <Scene name="caseHall" />
-    <div className={hub.hubShade} aria-hidden="true" />
-    <header className={hub.hubHeader}>
-      <div><small>案卷 {current.number} / {current.title}</small><h1>案件大厅</h1></div>
-      <button className={hub.noteButton} onClick={() => setPanel('notes')} aria-haspopup="dialog">
-        <AssetSlot name="courtNotebook" /><span>本案手记</span><small>{courtStatus}{hasDraft && ' · 草稿已保留'}</small><b aria-hidden="true">↗</b>
-      </button>
-    </header>
-    <nav className={hub.portals} aria-label="大厅三个地点">
-      {doors.map(door => <button className={hub.portal} key={door.screen} data-door={door.screen} data-suggested={recommendation === door.screen}
-        onClick={() => dispatch({ type: 'navigate', screen: door.screen })}>
-        {skeletonAssets[door.art].src ? <AssetSlot name={door.art} className={hub.portalArt} /> : <span className={hub.portalFrame} aria-hidden="true" data-asset-slot={door.art} />}
-        <span className={hub.portalSign}><span className={hub.portalIcon} aria-hidden="true">{door.icon}</span>
-          <span><strong>{door.title}</strong><small>{door.sub}</small></span><b aria-hidden="true">→</b>
-        </span>
-      </button>)}
-    </nav>
-    <div className={hub.hubFooter}>
-      {!state.courtHasOpened && !guideDismissed && <div className={hub.hubGuide} role="status"><Emblem /><p>从中央法庭首次开庭，阅读双方理由后选择探索立场。</p><button className={styles.textButton} onClick={onDismissGuide}>知道了</button></div>}
-      {state.courtHasOpened && !state.closed && freshEvidence && <div className={hub.hubGuide} role="status"><Emblem /><p>有新收录的材料，继续庭审时可选作附件。</p></div>}
-      {state.courtHasOpened && !state.closed && !freshEvidence && state.pendingQuestion && <div className={hub.hubGuide} role="status"><Emblem /><p>待证问题已记入手记，可前往调查取证。</p></div>}
-      {hasDraft && <span className={hub.savedDraft}>已保留「{state.action}」草稿</span>}
+  return <section ref={scene} className={hub.hubScreen} aria-label="案件大厅" data-hall-scene data-compact={compact} data-hall-active={activeDoor ?? 'none'}>
+    <div className={hub.world} data-hall-world data-scale={geometry.scale} data-dx={geometry.dx} data-dy={geometry.dy}
+      style={{ width: geometry.width, height: geometry.height, left: geometry.dx, top: geometry.dy }} aria-hidden="true">
+      {!imageFailed && <><img className={hub.baseExposure} src={skeletonAssets.hallInterior.src!} alt="" draggable={false} onError={() => setImageFailed(true)}/>
+        {hallEntrances.map(door => <img key={door.screen} className={hub.localExposure} src={skeletonAssets.hallInterior.src!} alt="" draggable={false}
+          data-hall-light={door.screen} data-active={activeDoor === door.screen} style={{ maskImage: hallLightMask(door.light), WebkitMaskImage: hallLightMask(door.light) }}/>)}</>}
     </div>
-    {panel === 'notes' && <GameDialog title="本案手记" subtitle={`案卷 ${current.number} / ${current.title}`} onClose={() => setPanel(null)} wide>
-      <dl className={hub.notebook}>
-        <dt>当前辩题</dt><dd>{state.deepenedQuestion ?? current.question}</dd>
-        <dt>庭审状态</dt><dd>{courtStatus}{state.courtHasOpened && ` · 第 ${state.round} 轮`}</dd>
-        <dt>争议焦点</dt><dd>{state.courtHasOpened ? state.target.text : '首次开庭后形成争议焦点。'}</dd>
-        <dt>待证问题</dt><dd>{state.pendingQuestion || '暂无待证问题。'}</dd>
-        <dt>已收录证物</dt><dd>{state.collectedIds.length ? `${state.collectedIds.length} 件` : '0 件。调查后可主动收录。'}</dd>
-        <dt>未提交草稿</dt><dd>{hasDraft ? `「${state.action}」${state.draft}` : '暂无未提交草稿。'}</dd>
-        <dt>最近认知变化</dt><dd>{latestChange(state)}</dd>
-      </dl>
-      <button className={styles.secondary} onClick={() => setPanel('file')}>展开本案卷宗与案前参考 →</button>
-    </GameDialog>}
-    {panel === 'file' && <GameDialog title={current.title} subtitle={`案卷 ${current.number} / 案前参考`} onClose={() => setPanel(null)} wide>
+    <div className={hub.hubShade} aria-hidden="true" />
+    <button ref={noteButton} className={hub.noteButton} onPointerEnter={clearFocus} onFocus={clearFocus} onClick={() => setPanel('notes')} aria-haspopup="dialog">
+      <ArchiveIcon name="book"/><span><strong>本案手记</strong><small>{hasDraft && !state.closed ? '草稿已保留' : courtStatus}</small></span>
+    </button>
+    {imageFailed && <p className={hub.resourceNotice} role="status">主厅画面暂不可用，可通过下方地点继续探索。</p>}
+    <nav className={hub.portals} aria-label="大厅三个地点" inert={blocked}>
+      {hallEntrances.map(door => {
+        const left = Math.min(geometry.dx + door.x * geometry.width, geometry.dx + door.anchor * geometry.width - geometry.plaqueWidth / 2);
+        const top = geometry.dy + door.y * geometry.height;
+        const right = Math.max(geometry.dx + (door.x + door.width) * geometry.width, geometry.dx + door.anchor * geometry.width + geometry.plaqueWidth / 2);
+        return <button type="button" className={hub.portal} key={door.screen} data-door={door.screen}
+        style={compact ? undefined : { left, top, width: right-left, height: geometry.anchorY + geometry.plaqueHeight / 2 - top }}
+        onPointerEnter={() => enterDoor(door.screen)} onPointerLeave={leaveDoor} onPointerDown={() => setKeyboardDoor(null)}
+        onFocus={event => { if (event.currentTarget.matches(':focus-visible') && !blocked) setKeyboardDoor(door.screen); }} onBlur={() => setKeyboardDoor(null)}
+        aria-label={`${door.title}：${status[door.screen]}`} onClick={() => dispatch({ type: 'navigate', screen: door.screen })}>
+        {!compact && <span className={hub.hotspot} data-hall-hotspot={door.screen} aria-hidden="true"
+          style={{ left: geometry.dx + door.x * geometry.width - left, top: 0, width: door.width * geometry.width, height: door.height * geometry.height, clipPath: `polygon(${door.outline.split(' ').map(pair => pair.split(',').join('% ') + '%').join(',')})` }}>
+        </span>}
+        <span className={hub.sign} style={compact ? undefined : { left: geometry.dx + door.anchor * geometry.width-left, top: geometry.anchorY-top, width: geometry.plaqueWidth, height: geometry.plaqueHeight }}>
+          <ArchivePlaque title={door.title} status={status[door.screen]} icon={door.icon}/>
+        </span>
+      </button>; })}
+    </nav>
+    <div className={hub.hubFooter} data-hall-guidance aria-live="polite">
+      {(!guideDismissed || state.courtHasOpened) && <p>{nextStep}</p>}
+      {!state.courtHasOpened && !guideDismissed && <button onClick={onDismissGuide} aria-label="收起首次开庭提示">知道了</button>}
+    </div>
+    {panel === 'notes' && <CaseNotebook state={state} courtStatus={courtStatus} nextStep={nextStep} latestChange={latestChange(state)} onClose={closeNotes} onExpand={() => setPanel('file')}/>}
+    {panel === 'file' && <GameDialog title={current.title} subtitle={`案卷 ${current.number} / 案前参考`} onClose={closeNotes} className={hub.notebookDialog} wide>
       <CaseDossier current={current} />
       <section className={hub.priorSources}><h3>案前参考</h3>{prior.length ? prior.map(record => <article key={record.id}>
         <PreviewTag>案前搜索</PreviewTag><p>{record.goal} · {record.keywords}</p>

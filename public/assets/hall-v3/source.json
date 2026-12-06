@@ -1,0 +1,10 @@
+{
+  "source": "D:/College/Zhihu/素材v2.0/01案件大厅最最新.png",
+  "sourceFormat": "PNG",
+  "sourceDimensions": [1672, 941],
+  "sourceSha256": "fcdeddfd021cc430cf9dbc5c4ee3fca4d1c7941d8ad6b3cbc4e23e425a0884d3",
+  "output": "01案件大厅最最新.webp",
+  "conversion": "Pillow lossless WebP, method=6; no resizing, crop, repaint or generation",
+  "usage": "Only the interior CaseHubView after existing entrance animation; old caseHall remains unchanged",
+  "origin": "User-provided project artwork; no new third-party artwork"
+}
