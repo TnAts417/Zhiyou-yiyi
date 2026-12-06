@@ -73,7 +73,7 @@ export interface SkeletonState {
   reversals: ReversalEvent[]; activeReversalId: string | null;
   pendingDeepening: PendingDeepening | null; deepeningRecords: DeepeningRecord[];
   deepenedQuestion: string | null; deepeningStance: string; finalThought: string;
-  research: { goal: string; keywords: string; place: PlaceId; mode: InvestigationMode; dialog: 'query' | 'results' | null; selectedId: string | null; currentRecordId: string | null };
+  research: { goal: string; keywords: string; place: PlaceId; mode: InvestigationMode; dialog: 'query' | 'results' | 'interview' | null; selectedId: string | null; currentRecordId: string | null };
 }
 export const initialState: SkeletonState = {
   activeCase: mvpCase, hasSession: false, evidenceCards: [], searchHistory: [],

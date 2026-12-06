@@ -14,9 +14,16 @@ const placeWorkspaceSchema=z.object({
   result:investigationResultSchema.optional(),
   scope:searchScopeSchema.optional(),
   stamp:z.object({id:z.string(),time:z.string()}).optional(),
+  witnessDrafts:z.record(z.string(),z.string()).optional(),
   turns:z.record(z.string(),z.array(turnSchema))
 })
-export const investigationWorkspaceSchema=z.partialRecord(placeSchema,placeWorkspaceSchema)
+export const investigationWorkspaceSchema=z.partialRecord(placeSchema,placeWorkspaceSchema).transform(workspace=>{
+  const witness=workspace.witness
+  if(witness&&!witness.witnessDrafts&&witness.selectedSource&&witness.question){
+    return {...workspace,witness:{...witness,witnessDrafts:{[witness.selectedSource]:witness.question},question:''}}
+  }
+  return workspace
+})
 export type InvestigationWorkspace=z.infer<typeof investigationWorkspaceSchema>
 export type PlaceWorkspace=z.infer<typeof placeWorkspaceSchema>
 export type InquiryResult=z.infer<typeof investigationResultSchema>

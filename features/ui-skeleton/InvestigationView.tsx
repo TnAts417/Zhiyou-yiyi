@@ -8,6 +8,7 @@ import {AssetSlot,GameDialog,PreviewTag,Scene,type ViewProps} from './components
 import {getSearchGuide,places} from './fixtures'
 import {useLive} from './live-context'
 import InvestigationResults from './InvestigationResults'
+import WitnessInterview from './WitnessInterview'
 import {emptyPlaceWorkspace,type InquiryResult,type PlaceWorkspace,type SearchScope} from './investigation-workspace'
 import styles from './ui-skeleton.module.css'
 
@@ -21,7 +22,7 @@ async function request(body:unknown,signal:AbortSignal){
 }
 
 export default function InvestigationView({state,dispatch}:ViewProps){
-  const {game,draft,setHistory,collectCard,investigationWorkspace,setInvestigationWorkspace}=useLive()
+  const {game,draft,setHistory,collectCard,preCards,investigationWorkspace,setInvestigationWorkspace}=useLive()
   const {place,dialog}=state.research
   const currentPlace=places.find(item=>item.id===place)!
   const guide=getSearchGuide(state)
@@ -29,6 +30,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
   const area=investigationWorkspace[place]??{...emptyPlaceWorkspace,goal:place==='counterexample'?'':defaultGoal,
     keywords:place==='archive'?state.research.keywords||guide.keywords[0]:'',selectedClaim:place==='counterexample'?draft.target:''}
   const result=area.result
+  const witness=place==='witness'?result?.candidates?.find(card=>card.id===area.selectedSource):undefined
   const [busy,setBusy]=useState('')
   const pending=useRef<AbortController|null>(null)
   useEffect(()=>()=>{pending.current?.abort();pending.current=null},[])
@@ -42,11 +44,11 @@ export default function InvestigationView({state,dispatch}:ViewProps){
     positions:state.activeCase.positions.map(p=>p.label+' · '+p.summary),
     target:place==='counterexample'&&goal?{id:picked?.text===goal?picked.id:'manual:'+goal,text:goal}:undefined
   }
-  const show=(next:'query'|'results'|null)=>dispatch({type:'research',patch:{dialog:next}})
+  const show=(next:'query'|'results'|'interview'|null)=>dispatch({type:'research',patch:{dialog:next}})
   const pause=()=>dispatch({type:'navigate',screen:'hub'})
   const patch=(change:Partial<PlaceWorkspace>)=>setInvestigationWorkspace(prev=>({...prev,[place]:{...area,...prev[place],...change}}))
-  function close(){
-    pending.current?.abort();pending.current=null;setBusy('');show(null)
+  function close(next:'results'|null=null){
+    pending.current?.abort();pending.current=null;setBusy('');show(next)
   }
   async function run(label:string,work:(signal:AbortSignal)=>Promise<void>){
     if(pending.current||state.closed)return
@@ -83,7 +85,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         throw error
       }
       signal.throwIfAborted()
-      patch({result:found,scope,stamp,selectedCard:'',selectedSource:'',turns:{},question:''});record(scope,stamp,found);show('results')
+      patch({result:found,scope,stamp,selectedCard:'',selectedSource:'',turns:{},question:'',witnessDrafts:{}});record(scope,stamp,found);show('results')
       if(found.status==='unprocessed')await analyze(scope,found,stamp,signal)
     })
   }
@@ -96,18 +98,25 @@ export default function InvestigationView({state,dispatch}:ViewProps){
       signal.throwIfAborted();patch({keywords:data.query})
     })
   }
-  function ask(sources:SourceCard[],key:string){
-    const question=area.question.trim()
+  function ask(sources:SourceCard[],key:string,message=area.question){
+    const question=message.trim()
     if(!question||!area.scope)return
     const turns=area.turns[key]??[]
+    if(place==='witness'&&!pending.current)patch({witnessDrafts:{...area.witnessDrafts,[key]:question}})
     void run('正在回答',async signal=>{
       const reply=investigationReplySchema.parse(await request({...area.scope,place,operation:'reply',sources,question,turns:turns.slice(-8)},signal))
-      signal.throwIfAborted();patch({question:'',turns:{...area.turns,[key]:[...turns,{...reply,question}]}})
+      signal.throwIfAborted();patch({...(place==='witness'?{witnessDrafts:{...area.witnessDrafts,[key]:''}}:{question:''}),turns:{...area.turns,[key]:[...turns,{...reply,question}]}})
     })
+  }
+  function matchingTestimony(cards:Card[],source:SourceCard,quote:string){
+    return cards.find(card=>card.investigation?.kind==='testimony'&&card.investigation.sources.some(ref=>
+      ref.card.id===source.id&&ref.card.receipt===source.receipt&&ref.quote===quote))
   }
   function testimony(source:SourceCard,quote=source.excerpt){
     if(!quote||!area.scope||!area.stamp||!result)return
-    if(result.cards.some(card=>card.investigation?.sources.some(ref=>ref.card.id===source.id&&ref.quote===quote)))return
+    if(matchingTestimony(game?.cards??preCards,source,quote))return
+    const previous=matchingTestimony(result.cards,source,quote)
+    if(previous){collectCard(previous);return}
     void run('正在生成证言卡',async signal=>{
       const {card}=await request({...area.scope,place,operation:'testimony',sources:[source],quote},signal) as {card:Card}
       signal.throwIfAborted()
@@ -139,7 +148,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         </div></article>
       </div>
     </div>
-    {dialog==='query'&&!state.closed&&<GameDialog title="准备调查" subtitle={currentPlace.title} onClose={close}>
+    {dialog==='query'&&!state.closed&&<GameDialog title="准备调查" subtitle={currentPlace.title} onClose={()=>close()}>
       <form onSubmit={event=>{event.preventDefault();search()}}>
         <fieldset className={styles.queryFields} disabled={!!busy}>
           {place==='counterexample'&&opponents.length>0&&<><label className={styles.fieldLabel} htmlFor="investigation-claim">选择对手论点</label>
@@ -157,10 +166,10 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
       </form>
     </GameDialog>}
-    {dialog==='results'&&<GameDialog title="调查所得" subtitle={currentPlace.title} onClose={close} wide>
+    {(dialog==='results'||dialog==='interview'&&!witness)&&<GameDialog title="调查所得" subtitle={currentPlace.title} onClose={()=>close()} wide>
       {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
       {result?<InvestigationResults area={area} result={result} collected={state.collectedIds} busy={!!busy||state.closed}
-        patch={patch} collect={collectCard} ask={ask} testimony={testimony}/>
+        patch={patch} collect={collectCard} ask={ask} openInterview={id=>{patch({selectedSource:id,error:''});show('interview')}}/>
         :<><p>可到证物管理室查看此前的搜索记录。</p>{state.evidenceCards.filter(card=>legacyIds.includes(card.id)).map(card=><p key={card.id}>{card.title}</p>)}</>}
       <div className={styles.resultsBottom}>
         {!state.closed&&!!result?.sources.length&&['analysis_error','unprocessed'].includes(result.status)&&<button className={styles.secondary} disabled={!!busy} onClick={retry}>重新整理</button>}
@@ -168,5 +177,10 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         <button className={styles.primary} onClick={pause}>返回大厅 →</button>
       </div>
     </GameDialog>}
+    {dialog==='interview'&&witness&&<WitnessInterview key={witness.id} witness={witness} turns={area.turns[witness.id]??[]}
+      draft={area.witnessDrafts?.[witness.id]??''} busy={busy} error={area.error} closed={state.closed}
+      onBack={()=>close('results')} onDraft={value=>patch({witnessDrafts:{...area.witnessDrafts,[witness.id]:value}})}
+      onSend={question=>ask([witness],witness.id,question)} onCollect={quote=>testimony(witness,quote)}
+      isCollected={quote=>!!matchingTestimony(game?.cards??preCards,witness,quote)}/>}
   </section>
 }

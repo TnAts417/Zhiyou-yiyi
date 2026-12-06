@@ -41,3 +41,13 @@ test('同一知乎内容的两次检索保留各自来源，编辑观点后仍�
   assert.equal(record.target.text,'我支持系统训练。')
   assert.equal(revised.lines.find(l=>l.evidence).evidence.cards[0].receipt,'old')
 })
+
+test('证人访谈按案例保存未发送草稿，并能读取旧调查存档',async()=>{
+  const {emptyPlaceWorkspace,investigationWorkspaceSchema}=await import('../features/ui-skeleton/investigation-workspace.ts')
+  const old={witness:{...emptyPlaceWorkspace,selectedSource:'a',question:'旧草稿'}}
+  const restored=investigationWorkspaceSchema.parse(old)
+  assert.equal(restored.witness.witnessDrafts.a,'旧草稿')
+  const updated={witness:{...restored.witness,witnessDrafts:{a:'问 A 的经历',b:'问 B 的经历'}}}
+  const reload=investigationWorkspaceSchema.parse(JSON.parse(JSON.stringify(updated)))
+  assert.deepEqual(reload.witness.witnessDrafts,{a:'问 A 的经历',b:'问 B 的经历'})
+})

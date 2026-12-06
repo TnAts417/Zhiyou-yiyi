@@ -11,16 +11,15 @@ type Props={
   patch:(change:Partial<PlaceWorkspace>)=>void
   collect:(card:Card)=>void
   ask:(sources:SourceCard[],key:string)=>void
-  testimony:(card:SourceCard,quote?:string)=>void
+  openInterview:(id:string)=>void
 }
 
-export default function InvestigationResults({area,result,collected,busy,patch,collect,ask,testimony}:Props){
+export default function InvestigationResults({area,result,collected,busy,patch,collect,ask,openInterview}:Props){
   const current=result.cards.find(c=>c.id===area.selectedCard)??result.cards[0]
   const cases=result.candidates??[]
-  const witness=cases.find(c=>c.id===area.selectedSource)
   const pair=current?.investigation?.kind==='comparison'?current.investigation.sources:undefined
-  const followupSources=witness?[witness]:pair?.map(({card})=>card)
-  const followupKey=witness?.id??current?.id
+  const followupSources=pair?.map(({card})=>card)
+  const followupKey=current?.id
   const turns=followupKey?area.turns[followupKey]??[]:[]
   const collectButton=(card:Card)=><button className={styles.primary} disabled={busy||collected.includes(card.id)} onClick={()=>collect(card)}>
     {collected.includes(card.id)?'已收录':'收录'+(card.investigation?card.type:'资料卡')}
@@ -30,12 +29,17 @@ export default function InvestigationResults({area,result,collected,busy,patch,c
     {result.breakdown&&<dl><dt>待检验判断</dt><dd>{result.breakdown.claim}</dd><dt>前提</dt><dd>{result.breakdown.premise}</dd><dt>适用范围</dt><dd>{result.breakdown.scope}</dd></dl>}
     {result.reason&&<p role="status">{result.reason}</p>}
     {result.status==='unprocessed'&&!busy&&<p>材料已找到，可以继续整理。</p>}
-    {cases.length>0&&<section aria-label="可访谈案例"><h3>选择真实案例</h3><div className={styles.bookTabs}>{cases.map(card=><button key={card.id} aria-pressed={witness?.id===card.id} onClick={()=>patch({selectedSource:card.id,question:''})}>{card.title}</button>)}</div>
-      {!witness&&cases.map(card=><details key={card.id}><summary>{card.title}</summary><p>{card.summary}</p><CardSources card={card}/></details>)}
+    {cases.length>0&&<section aria-label="可访谈案例">
+      <h3>选择真实案例</h3>
+      <div className={styles.witnessCases}>{cases.map(card=>{
+        const started=!!(area.turns[card.id]?.length||area.witnessDrafts?.[card.id]?.trim())
+        return <article className={styles.witnessCase} key={card.id}>
+          <h4>{card.title}</h4><p>{card.summary}</p>
+          <details><summary>查看来源{card.author?' · '+card.author:''}</summary><CardSources card={card}/></details>
+          <button className={styles.primary} disabled={busy} onClick={()=>openInterview(card.id)}>{started?'继续访谈':'开始访谈'}</button>
+        </article>
+      })}</div>
     </section>}
-    {witness&&<article className={styles.inquiryPaper}><small>AI 模拟访谈 · 基于单个真实案例</small><h3>{witness.title}</h3><p>{witness.summary}</p><CardSources card={witness}/>
-      <button className={styles.secondary} disabled={busy||!witness.excerpt} onClick={()=>testimony(witness)}>收录案例摘录</button>
-    </article>}
     {pair&&current?.investigation&&<section aria-label="双方观点对照">
       <h3>双方观点对照</h3>
       <div className={styles.inquiryVersus}>{pair.map(({card,quote},i)=><article className={styles.inquiryPaper} key={card.id}>
@@ -45,7 +49,7 @@ export default function InvestigationResults({area,result,collected,busy,patch,c
       </article>)}</div>
       <div className={styles.inquiryPaper}><h4>对比发现</h4>{current.investigation.details.slice(8).map(item=><p key={item}>{item}</p>)}{collectButton(current)}</div>
     </section>}
-    {current&&!pair&&<section aria-label="可收录材料">
+    {current&&!pair&&!cases.length&&<section aria-label="可收录材料">
       {result.cards.length>1&&<div className={styles.bookTabs}>{result.cards.map(c=><button key={c.id} aria-pressed={current.id===c.id} onClick={()=>patch({selectedCard:c.id})}>{c.title}</button>)}</div>}
       <article className={styles.inquiryPaper}><small>{current.investigation?current.type:current.source==='demo'?'演示资料卡':'资料卡'}</small><h3>{current.title}</h3>
         {current.investigation?.target&&<blockquote>{current.investigation.target.id.startsWith('manual:')?'待检验原句':'对手原话'} · {current.investigation.target.text}</blockquote>}
@@ -55,13 +59,12 @@ export default function InvestigationResults({area,result,collected,busy,patch,c
         <CardSources card={current}/>{collectButton(current)}
       </article>
     </section>}
-    {followupSources&&followupKey&&<section aria-label={witness?'模拟访谈对话':'对照追问'}>
-      <h3>{witness?'继续访谈':'追问这对观点'}</h3>
+    {followupSources&&followupKey&&<section aria-label="对照追问">
+      <h3>追问这对观点</h3>
       {turns.map((turn,i)=><article className={styles.inquiryPaper} key={i}><h4>{turn.question}</h4>
         <small>{turn.basis==='source'?'依据原文':turn.basis==='inference'?'AI 推断':'材料未说明'}</small>
         <p>{turn.answer}</p>
-        {turn.quotes.map(({quote,sourceId},i)=><details key={i}><summary>查看支持片段</summary><blockquote>{quote}</blockquote>
-          {witness&&sourceId===witness.id&&turn.basis==='source'&&<button className={styles.secondary} disabled={busy} onClick={()=>testimony(witness,quote)}>收录这段证言</button>}
+        {turn.quotes.map(({quote},i)=><details key={i}><summary>查看支持片段</summary><blockquote>{quote}</blockquote>
         </details>)}
       </article>)}
       <form onSubmit={event=>{event.preventDefault();ask(followupSources,followupKey)}}>
