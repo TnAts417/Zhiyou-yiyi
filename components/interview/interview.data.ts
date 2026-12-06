@@ -5,8 +5,9 @@ export const witnesses: Witness[] = [
   {
     id: 'A', name: '研途深造者', identity: '硕士研究生（已毕业）', experience: '读研三年',
     quote: '三年的科研生活，改变了我看待问题的方式。',
+    description: '硕士毕业，分享读研三年的科研训练、压力，以及这段经历如何改变自己分析问题的方式。',
     keywords: ['科研训练', '能力提升', '机会成本'],
-    photo: '/images/interview/research.png', photoAlt: '灯下摊开的研究资料与档案书架',
+    photo: '/images/interview/witness-a.png', photoAlt: '研途深造者头像',
     welcome: '你好。我读了三年硕士。你可以问我科研训练怎样改变思考方式，也可以问那些没有被写进简历的压力和代价。',
     questions: ['读研期间最大的收获是什么？', '科研压力主要体现在哪些方面？', '如果重新来一次，你还会选择读研吗？'],
     answers: [
@@ -18,8 +19,9 @@ export const witnesses: Witness[] = [
   {
     id: 'B', name: '职场早行者', identity: '职场工作者', experience: '毕业后直接工作三年',
     quote: '从校园到职场的三年，我经历了许多真实的考验。',
+    description: '本科毕业后直接工作，谈职场项目中的学习、复盘机会，以及能力成长的条件。',
     keywords: ['求职过渡', '职场成长', '工作体验'],
-    photo: '/images/interview/work.png', photoAlt: '暖灯照亮的办公桌与工作资料',
+    photo: '/images/interview/witness-b.png', photoAlt: '职场早行者头像',
     welcome: '你好。我本科毕业后直接工作，已经过了三年。你可以问我第一份工作的选择、项目里的学习，或那些没有人替我安排好的难题。',
     questions: ['工作三年里你学到了什么？', '第一份工作最难适应的是什么？', '工作中能培养系统分析能力吗？'],
     answers: [
@@ -31,8 +33,9 @@ export const witnesses: Witness[] = [
   {
     id: 'C', name: '转向实践者', identity: '间隔年经历者', experience: '探索与实践三年',
     quote: '我没有立刻读研或工作，而是用三年去做了几件想做的事。',
+    description: '用三年探索不同实践，回顾非传统路径带来的发现、现实压力和选择代价。',
     keywords: ['自我探索', '实践经历', '人生选择'],
-    photo: '/images/interview/explore.png', photoAlt: '黄昏窗外的城市与开放空间',
+    photo: '/images/interview/witness-c.png', photoAlt: '转向实践者头像',
     welcome: '你好。我把毕业后的三年留给了不同的实践和探索。你可以问我为何这样选择，经历给了我什么，也可以问它的现实成本。',
     questions: ['为什么没有立刻读研或工作？', '这三年最重要的发现是什么？', '探索的经济压力怎么处理？'],
     answers: [
@@ -44,8 +47,9 @@ export const witnesses: Witness[] = [
   {
     id: 'D', name: '二次选择者', identity: '先工作后读研', experience: '工作三年后重新选择读研',
     quote: '工作三年后，我又回到了学校，这段经历让我有了新的思考。',
+    description: '先工作后读研，比较两种环境中的训练方式，解释自己为何重新作出选择。',
     keywords: ['两种经历', '重新选择', '能力迁移'],
-    photo: '/images/interview/return.png', photoAlt: '调查桌上的书本、纸张与资料板',
+    photo: '/images/interview/witness-d.png', photoAlt: '二次选择者头像',
     welcome: '你好。我先工作了三年，后来又回到学校。你可以问我为什么重新选择读研，以及工作经验进入研究之后发生了什么。',
     questions: ['为什么工作三年后还去读研？', '工作经验对读研有帮助吗？', '两段经历最大的差别是什么？'],
     answers: [

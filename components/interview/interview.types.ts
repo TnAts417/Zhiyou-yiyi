@@ -6,6 +6,7 @@ export type Witness = {
   identity: string;
   experience: string;
   quote: string;
+  description: string;
   keywords: string[];
   photo: string;
   photoAlt: string;
