@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import type {Card,SourceCard} from '../../types'
 import {opponentTargets} from '../../lib/game'
+import {sourceCardSchema} from '../../lib/game-input'
 import {recordSearch,searchStamp} from '../../lib/search-history'
 
 import {investigationReplySchema,investigationResultSchema} from '../../lib/investigation-input'
@@ -30,7 +31,8 @@ export default function InvestigationView({state,dispatch}:ViewProps){
   const area=investigationWorkspace[place]??{...emptyPlaceWorkspace,goal:place==='counterexample'?'':defaultGoal,
     keywords:place==='archive'?state.research.keywords||guide.keywords[0]:'',selectedClaim:place==='counterexample'?draft.target:''}
   const result=area.result
-  const witness=place==='witness'?result?.candidates?.find(card=>card.id===area.selectedSource):undefined
+  const candidate=place==='witness'?result?.candidates?.find(card=>card.id===area.selectedSource):undefined
+  const witness=candidate&&(area.witnessSources?.[candidate.id]??candidate)
   const [busy,setBusy]=useState('')
   const pending=useRef<AbortController|null>(null)
   useEffect(()=>()=>{pending.current?.abort();pending.current=null},[])
@@ -85,7 +87,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         throw error
       }
       signal.throwIfAborted()
-      patch({result:found,scope,stamp,selectedCard:'',selectedSource:'',turns:{},question:'',witnessDrafts:{}});record(scope,stamp,found);show('results')
+      patch({result:found,scope,stamp,selectedCard:'',selectedSource:'',turns:{},question:'',witnessDrafts:{},witnessSources:{}});record(scope,stamp,found);show('results')
       if(found.status==='unprocessed')await analyze(scope,found,stamp,signal)
     })
   }
@@ -98,13 +100,31 @@ export default function InvestigationView({state,dispatch}:ViewProps){
       signal.throwIfAborted();patch({keywords:data.query})
     })
   }
+  async function prepareWitness(source:SourceCard,signal:AbortSignal){
+    const cached=area.witnessSources?.[source.id]
+    if(cached)return cached
+    if(area.turns[source.id]?.length)return source
+    const data=await request({...area.scope,place,operation:'openWitness',sources:[source]},signal)
+    const read=sourceCardSchema.parse(data.source)
+    signal.throwIfAborted()
+    patch({witnessSources:{...area.witnessSources,[source.id]:read}})
+    return read
+  }
+  function openInterview(id:string){
+    patch({selectedSource:id,error:''})
+    show('interview')
+    const source=result?.candidates?.find(card=>card.id===id)
+    if(source&&!area.witnessSources?.[source.id]&&!area.turns[source.id]?.length)
+      void run('正在阅读案例',async signal=>{await prepareWitness(source,signal)})
+  }
   function ask(sources:SourceCard[],key:string,message=area.question){
     const question=message.trim()
     if(!question||!area.scope)return
     const turns=area.turns[key]??[]
     if(place==='witness'&&!pending.current)patch({witnessDrafts:{...area.witnessDrafts,[key]:question}})
     void run('正在回答',async signal=>{
-      const reply=investigationReplySchema.parse(await request({...area.scope,place,operation:'reply',sources,question,turns:turns.slice(-8)},signal))
+      const reading=place==='witness'?[await prepareWitness(sources[0],signal)]:sources
+      const reply=investigationReplySchema.parse(await request({...area.scope,place,operation:'reply',sources:reading,question,turns:turns.slice(-8)},signal))
       signal.throwIfAborted();patch({...(place==='witness'?{witnessDrafts:{...area.witnessDrafts,[key]:''}}:{question:''}),turns:{...area.turns,[key]:[...turns,{...reply,question}]}})
     })
   }
@@ -169,7 +189,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
     {(dialog==='results'||dialog==='interview'&&!witness)&&<GameDialog title="调查所得" subtitle={currentPlace.title} onClose={()=>close()} wide>
       {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
       {result?<InvestigationResults area={area} result={result} collected={state.collectedIds} busy={!!busy||state.closed}
-        patch={patch} collect={collectCard} ask={ask} openInterview={id=>{patch({selectedSource:id,error:''});show('interview')}}/>
+        patch={patch} collect={collectCard} ask={ask} openInterview={openInterview}/>
         :<><p>可到证物管理室查看此前的搜索记录。</p>{state.evidenceCards.filter(card=>legacyIds.includes(card.id)).map(card=><p key={card.id}>{card.title}</p>)}</>}
       <div className={styles.resultsBottom}>
         {!state.closed&&!!result?.sources.length&&['analysis_error','unprocessed'].includes(result.status)&&<button className={styles.secondary} disabled={!!busy} onClick={retry}>重新整理</button>}

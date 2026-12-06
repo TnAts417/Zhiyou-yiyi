@@ -10,7 +10,7 @@ export const investigationReplySchema=z.object({
   answer:short,basis:z.enum(['source','inference','unknown']),quotes:z.array(investigationQuoteSchema).max(2).nullish().transform(quotes=>quotes??[])
 })
 export const investigationRequest=z.object({
-  operation:z.enum(['suggest','search','analyze','reply','testimony']),
+  operation:z.enum(['suggest','search','analyze','openWitness','reply','testimony']),
   place,topic:z.string().trim().min(1).max(1200),goal:text,keywords:text,argument:text,context:text,
   positions:z.array(z.string().max(1500)).max(2).default([]),
   target:z.object({id:z.string().min(1),text:z.string().trim().min(1).max(6000)}).optional(),

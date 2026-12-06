@@ -85,3 +85,42 @@ test('观点条件不可比时保留两条线索并解释区别',async()=>{
   assert.equal(result.cards.length,0)
   assert.match(result.reason,/不同条件/)
 })
+
+test('证人用第一人称延续对话，假设和未知细节保留台词但不产出证言',async()=>{
+  const input={...base,operation:'reply',place:'witness',sources:[first],question:'如果重来？',turns:[{question:'做过什么？',answer:'我练了数据分析。'}]}
+  let supplied
+  const hypothetical=await handleInvestigation(input,undefined,{model:async(prompt,context)=>{
+    assert.match(prompt,/第一人称/)
+    supplied=context
+    return {answer:'重来一次，我可能还是会选能练手的岗位。',basis:'inference',quotes:[]}
+  }})
+  assert.match(JSON.stringify(supplied),/我练了数据分析/)
+  assert.match(hypothetical.answer,/我可能/)
+  assert.equal(hypothetical.basis,'inference')
+  assert.deepEqual(hypothetical.quotes,[])
+  const unknown=await handleInvestigation({...input,question:'收入多少？'},undefined,{model:async()=>({
+    answer:'收入这块我当时没细说。我更在意项目给我的练习机会。',basis:'unknown',quotes:[{sourceId:first.id,quote:first.excerpt}]
+  })})
+  assert.match(unknown.answer,/我当时/)
+  assert.deepEqual(unknown.quotes,[])
+})
+
+test('开启访谈只读取签名案例的对应正文，取不到时沿用摘录',async t=>{
+  const source={...first,id:'zhihu-Answer-42',url:'https://www.zhihu.com/question/1/answer/42',readScope:'仅搜索摘要'}
+  const original=signSource(source,process.env.SOURCE_RECEIPT_SECRET)
+  const article='我在第一年负责整理数据。后来开始做项目复盘，改变了对工作的看法。'
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response('<script type="application/ld+json">'+JSON.stringify({
+    '@type':'Question',acceptedAnswer:[
+      {'@type':'Answer',url:'https://www.zhihu.com/question/1/answer/99',text:'其他作者。'},
+      {'@type':'Answer',url:source.url,text:'<p>'+article+'</p>'}
+    ]})+'</script>'))
+  const input={...base,operation:'openWitness',place:'witness',sources:[original]}
+  const {source:opened}=await handleInvestigation(input)
+  assert.equal(opened.excerpt,article)
+  assert.equal(opened.readScope,'原文正文')
+  assert.ok(verifySource(opened))
+  const {card}=await handleInvestigation({...input,operation:'testimony',sources:[opened],quote:'我在第一年负责整理数据。'})
+  assert.equal(card.readScope,'原文正文')
+  mock.mock.mockImplementation(async()=>new Response(null,{status:403}))
+  assert.deepEqual((await handleInvestigation(input)).source,original)
+})

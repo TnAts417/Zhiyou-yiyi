@@ -1,4 +1,5 @@
 import {z} from 'zod'
+import {sourceCardSchema} from '../../lib/game-input'
 import {investigationReplySchema,investigationResultSchema} from '../../lib/investigation-input'
 
 const placeSchema=z.enum(['archive','counterexample','forum','witness'])
@@ -14,6 +15,7 @@ const placeWorkspaceSchema=z.object({
   result:investigationResultSchema.optional(),
   scope:searchScopeSchema.optional(),
   stamp:z.object({id:z.string(),time:z.string()}).optional(),
+  witnessSources:z.record(z.string(),sourceCardSchema).optional(),
   witnessDrafts:z.record(z.string(),z.string()).optional(),
   turns:z.record(z.string(),z.array(turnSchema))
 })

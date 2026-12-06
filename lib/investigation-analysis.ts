@@ -4,6 +4,7 @@ import {modelConfig,modelJson,modelSignal,ModelError} from './ai'
 import {investigationReplySchema as replySchema,investigationQuoteSchema as quoteSchema,type InvestigationInput} from './investigation-input'
 import {verifySource,signInvestigationCard} from './source-receipt'
 import {locations} from './locations'
+import {readWitnessSource,witnessPrompt} from './witness-interview'
 import {searchInvestigation,ZhihuSearchError} from './zhihu'
 
 const brief=z.string().trim().min(1).max(600)
@@ -24,7 +25,7 @@ function makeCard(kind:InvestigationEvidence['kind'],input:InvestigationInput,ti
   const type={counterexample:'反例卡',comparison:'对照卡',testimony:'证言卡'}[kind]
   return signInvestigationCard({
     id:'zhihu-'+kind+'-'+crypto.randomUUID(),title,type,source:'zhihu',summary,relevance:'',
-    readScope:'仅基于搜索摘要',investigation:{kind,goal:input.goal,details,sources,target:kind==='counterexample'?input.target:undefined}
+    readScope:kind==='testimony'?sources[0]?.card.readScope:'仅基于搜索摘要',investigation:{kind,goal:input.goal,details,sources,target:kind==='counterexample'?input.target:undefined}
   },process.env.SOURCE_RECEIPT_SECRET!.trim())
 }
 
@@ -60,6 +61,10 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
   const promptSources=(place==='archive'&&mode==='demo'?sources:signed).map(card=>({id:card.id,title:card.title,text:card.excerpt??card.summary}))
   const groundedModel=(prompt:string,body:unknown={})=>model(prompt+' 仅使用这次提供的搜索摘录，区分作者自述和独立事实。直接引用须逐字匹配。', {task,材料:promptSources,操作:body},signal,modelConfig(),{reasoningEffort:'low'})
   const insufficient=(reason:string)=>({...result,status:'insufficient' as const,reason})
+  if(operation==='openWitness'){
+    if(place!=='witness'||sources.length!==1||signed.length!==1)throw new ZhihuSearchError('请选择一条有来源的案例。',400)
+    return {source:await readWitnessSource(signed[0],signal)}
+  }
   if(operation==='testimony'){
     const card=signed[0]
     const quote=input.quote??card?.excerpt
@@ -69,19 +74,20 @@ export async function handleInvestigation(input:InvestigationInput,signal=modelS
   if(operation==='reply'){
     if(!input.question||!(place==='witness'&&signed.length===1||place==='forum'&&signed.length===2&&signed[0].id!==signed[1].id))
       throw new ZhihuSearchError('请先选择访谈案例或一对观点，再提问。',400)
-    const prompt=place==='witness'
-      ? '你在做标注为 AI 模拟访谈的单案例对话。原文有据时可第一人称转述，不扩写身份收入动机或结果。'
-      : '你在解释已选的一对观点。说明双方各自说过什么、条件和证据差异，不替作者继续表态。'
-    const parsed=replySchema.safeParse(await groundedModel(prompt+
-      ' basis 必须是 source、inference、unknown 中的一个英文值。有限推断用 inference 并引用依据。超出材料用 unknown 和空数组。最多引用两段。按示例返回 JSON：{"answer":"回答","basis":"source","quotes":[{"sourceId":"id","quote":"支持原句"}]}。',
-      {问题:input.question,上文:input.turns}))
+    const followup={问题:input.question,上文:input.turns}
+    const reply=place==='witness'
+      ? await model(witnessPrompt,{案例:promptSources[0],...followup},signal,modelConfig(),{reasoningEffort:'low'})
+      : await groundedModel('你在解释已选的一对观点。说明双方各自说过什么、条件和证据差异，不替作者继续表态。'+
+        ' basis 必须是 source、inference、unknown 中的一个英文值。有限推断用 inference 并引用依据。超出材料用 unknown 和空数组。最多引用两段。按示例返回 JSON：{"answer":"回答","basis":"source","quotes":[{"sourceId":"id","quote":"支持原句"}]}。',followup)
+    const parsed=replySchema.safeParse(reply)
     if(!parsed.success){
       console.warn('查证追问结果校验', {place,fields:parsed.error.issues.map(issue=>issue.path.join('.'))})
       throw new ModelError('output','investigation_reply')
     }
     const answer=parsed.data
+    if(place==='witness'&&answer.basis!=='source')return {...answer,quotes:[]}
     if(answer.basis==='unknown'||!answer.quotes.length||answer.quotes.some(ref=>!support(signed,ref)))
-      return {answer:'现有材料没有说明这一点。',basis:'unknown' as const,quotes:[]}
+      return {answer:place==='witness'?'这点我当时没细说。':'现有材料没有说明这一点。',basis:'unknown' as const,quotes:[]}
     return answer
   }
   if(!sources.length)return {...result,status:'empty' as const,reason:'暂未找到相关材料，可以调整关键词。'}

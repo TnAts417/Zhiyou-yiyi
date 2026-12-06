@@ -69,7 +69,7 @@ export default function WitnessInterview({witness,turns,draft,busy,error,closed,
       <div className={styles.interviewIdentity}>
         <span className={styles.interviewBadge}>AI 模拟访谈</span>
         <h2 id="witness-title">{witness.title}</h2>
-        {witness.url&&<a href={witness.url} target="_blank" rel="noreferrer">查看知乎来源 ↗</a>}
+        {witness.url&&<a href={witness.url} target="_blank" rel="noreferrer">查看知乎来源 · {witness.readScope??'仅搜索摘要'} ↗</a>}
       </div>
     </header>
     <div ref={timeline} className={styles.interviewLog} role="log" aria-label="访谈聊天记录">
@@ -81,8 +81,8 @@ export default function WitnessInterview({witness,turns,draft,busy,error,closed,
         <div className={styles.interviewWitness}>
           <span className={styles.interviewAvatar}><Emblem/></span>
           <div className={styles.interviewBubble}>
-            <small>{turn.basis==='source'?'依据原文':turn.basis==='inference'?'AI 推断':'材料未说明'}</small>
             <p>{turn.answer}</p>
+            {turn.basis==='inference'&&<small>角色推演</small>}
             {turn.quotes.map(({quote,sourceId},i)=><details key={i}><summary>查看依据</summary><blockquote>{quote}</blockquote>
               {sourceId===witness.id&&turn.basis==='source'&&<button type="button" className={styles.textButton}
                 disabled={isCollected(quote)||!!busy||closed} onClick={()=>onCollect(quote)}>{isCollected(quote)?'已收录':'收录这段证言'}</button>}
