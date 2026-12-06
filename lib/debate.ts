@@ -121,7 +121,7 @@ async function timed<T>(stage:string,run:()=>T|Promise<T>):Promise<T> {
 
 export async function debate(input: Turn, signal=modelSignal()) {
   const config=modelConfig()
-  const simpleClarification=config.mode==='ready'&&input.action==='追问'&&input.cardIds.length===0
+  const simpleClarification=input.action==='追问'&&input.cardIds.length===0
     && /^(?:请问[，,\s]*)?(?:你(?:刚才)?(?:指|说的|提到的)|这里的)[^。！？!?；;]{1,70}[？?]$/.test(input.text)
     && /包括|包含|是什么意思|指什么|指的是什么|还是/.test(input.text)
     && !/凭什么|为什么|依据|证据|证明|更值得|撤回|收窄|反例|限定|应该/.test(input.text)
@@ -166,7 +166,8 @@ export async function debate(input: Turn, signal=modelSignal()) {
     result={...decision,...answer}
   }
   const validated=await timed('结果校验',()=>validateResult(input,result))
-  return {...validated,mode:config.mode==='demo'?'模型演示':'真实模型'}
+  const question=clarification ? validated.question??input.game.question??null : validated.question
+  return {...validated,question,mode:config.mode==='demo'?'模型演示':'真实模型'}
 }
 
 export async function reframeOpening(game:Game,signal:AbortSignal) {

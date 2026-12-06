@@ -61,6 +61,8 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
   const dialogueId = [showOpponent ? 'opponent' : 'player', game?.lines.findLastIndex(line => line.speaker === (showOpponent ? 'opponent' : 'user'))].join('-');
   const [readId, setReadId] = useState('');
   const dialogue = !showOpponent && lastMessage ? lastMessage.text : state.reply ?? (reversal ? reversal.concession : state.target.text);
+  const nextQuestion = showOpponent && state.pendingQuestion && !dialogue.includes(state.pendingQuestion)
+    ? `接着回答 · ${state.pendingQuestion}` : '轮到你发言';
   const snapshot = submittedEvidence(game, performance);
   const presentedCard = snapshot ? { id: snapshot.id, title: snapshot.title, summary: snapshot.summary, type: snapshot.investigation ? snapshot.type : snapshot.source === 'zhihu' ? '知乎搜索结果' : '演示材料', limit: snapshot.limitation || snapshot.readScope || '请结合原文判断适用范围。' } : performance?.evidenceId ? state.evidenceCards.find(card => card.id === performance.evidenceId) : undefined;
   const usedCard = hasCurrentMessage && (submittedEvidence(game, lastMessage ?? null) ?? state.evidenceCards.find(card => card.id === lastMessage?.evidenceId));
@@ -102,7 +104,7 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
           opponent={showOpponent}
           affiliation={`${showOpponent ? '对席' : '我方'} · ${showOpponent ? opposite?.name ?? '对席' : state.deepenedQuestion ? state.deepeningStance : position?.name ?? '未选立场'}`}
           tag={source} text={dialogue} complete={readId === dialogueId} onRead={() => setReadId(dialogueId)}
-          status={state.composing ? '正在准备陈述 · 尚未提交' : state.activeReversalId ? '查看本次认知事件' : '轮到你发言'} draftNote={state.draft.trim() ? '草稿已保留' : undefined}
+          status={state.composing ? '正在准备陈述 · 尚未提交' : state.activeReversalId ? '查看本次认知事件' : nextQuestion} draftNote={state.draft.trim() ? '草稿已保留' : undefined}
           tools={<>
             {hasCurrentMessage && <ArchiveTool icon="book" onClick={() => { skip(); dispatch({ type: 'court-speaker', speaker: showOpponent ? 'player' : 'opponent' }); }}>{showOpponent ? '回看我的陈述' : '回看对手发言'}</ArchiveTool>}
             {state.pendingDeepening && <ArchiveTool icon="insight" onClick={() => dispatch({ type: 'navigate', screen: 'deepening' })} disabled={Boolean(state.activeReversalId)}>有一个问题待深化</ArchiveTool>}

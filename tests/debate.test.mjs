@@ -6,7 +6,7 @@ registerHooks({resolve(specifier,context,next) {
   if (specifier.startsWith('.') && !/\.[a-z]+$/i.test(specifier) && !context.parentURL?.includes('/node_modules/') && context.parentURL?.startsWith(projectRoot)) return next(specifier+'.ts',context)
   return next(specifier,context)
 }})
-const {begin,opponentTargets,applyMove,activeTargets,editClaim,decide,finishOpening} = await import('../lib/game.ts')
+const {begin,opponentTargets,applyMove,activeTargets,editClaim,decide,finishOpening,advance} = await import('../lib/game.ts')
 const {buildDebateContext} = await import('../lib/debate-context.ts')
 const {POST} = await import('../app/api/debate/route.ts')
 const card = {id:'c1',title:'模拟证物',summary:'示例',type:'案例',source:'demo',relevance:'仅限示例'}
@@ -80,7 +80,7 @@ test('follow-ups after deepening recall the matching old phrase, evidence or cla
   assert.equal(current.claims.find(claim=>claim.id===stance.id).status,'已修正')
 })
 
-test('unattached scope clarification uses one reply without changing claims', async t => {
+test('scope clarification keeps the pending question until the player answers or changes issue', async t => {
   const keys=['LLM_API_KEY','LLM_MODEL','LLM_BASE_URL']
   const previous=keys.map(key=>process.env[key])
   keys.forEach((key,i)=>process.env[key]=['test','mock','https://example.invalid/v1'][i])
@@ -98,7 +98,10 @@ test('unattached scope clarification uses one reply without changing claims', as
   assert.equal(result.dialogue,dialogue)
   assert.equal(result.change,null)
   assert.equal(result.reversal,null)
-  assert.deepEqual(applyMove(game,move,result).claims,game.claims)
+  const resumed=JSON.parse(JSON.stringify(applyMove(game,move,result)))
+  assert.deepEqual(resumed.claims,game.claims)
+  assert.ok(game.question)
+  assert.equal(resumed.question,game.question)
   for(const complex of [
     {...move,action:'异议'}, {...move,cardIds:[card.id]},
     {...move,text:'你凭什么认为三年能换来你所说的这些'},
@@ -107,6 +110,36 @@ test('unattached scope clarification uses one reply without changing claims', as
     assert.equal((await POST(request(complex))).status,502)
     assert.match(JSON.parse(mock.mock.calls.at(-1).arguments[1].body).messages[0].content,/你是认知庭审的中立裁判/)
   }
+
+  const nextQuestion='怎样判断导师反馈能不能带来研究训练？'
+  for(const [action,text,dialogue,question] of [
+    ['回应','我会拿导师反馈和独立研究训练来比较。','导师反馈和独立研究训练可以作为比较口径。',null],
+    ['追问','你说的工作经验包括独立负责项目吗？我会拿导师反馈和独立研究训练来比较。','包括。导师反馈和独立研究训练也可以纳入对比。'+nextQuestion,nextQuestion],
+  ]){
+    const inputs=[]
+    mock.mock.mockImplementation(async(_url,options)=>{
+      const [system,user]=JSON.parse(options.body).messages
+      inputs.push(JSON.parse(user.content))
+      const content=system.content.startsWith('你是认知庭审的中立裁判')
+        ? {reason:'可以按训练方式比较。',support:'无需裁定',basisCardIds:[],sustained:false,events:[],proposal:null}
+        : {dialogue,question,emotion:'neutral',playerClaim:null,opponentClaim:null,change:null}
+      return Response.json({choices:[{message:{content:JSON.stringify(content)}}]})
+    })
+    const input={...move,game:resumed,action,text}
+    const reply=await POST(request(input))
+    assert.equal(reply.status,200)
+    assert.equal(inputs.length,2)
+    assert.equal(inputs[1].current.question,game.question)
+    const answered=applyMove(resumed,input,await reply.json())
+    assert.equal(answered.question,question)
+    assert.equal(advance(answered).question,advance(game).question)
+    assert.notEqual(advance(answered).question,game.question)
+  }
+
+  const proposal={question:'怎样比较研究训练？',discovery:'明确比较口径',quote:'研究训练'}
+  const deepened=decide(resumed,proposal,'接受深化问题')
+  assert.equal(deepened.question,null)
+  assert.equal(finishOpening(deepened,'可以比较导师反馈。你更看重哪种反馈？').question,'你更看重哪种反馈？')
 })
 
 test('second upstream failure returns an error and no partial turn', async t => {
