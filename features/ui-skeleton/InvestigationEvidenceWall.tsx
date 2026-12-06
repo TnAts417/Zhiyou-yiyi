@@ -138,6 +138,6 @@ export default function InvestigationEvidenceWall({
         {selected && <i className={`${styles.boardPin} ${styles.detailPin}`} style={pinStyle(detailPin)} />}
       </div>
     </div>
-    <div className={styles.actions}>{!closed && <button type="button" onClick={onContinue}>{error ? '重新调查' : '继续调查'}</button>}<button type="button" onClick={onReturn}>返回大厅 →</button></div>
+    <div className={styles.actions}>{!closed && <button type="button" onClick={onContinue}>{error ? '重新调查' : '继续调查'}</button>}<button type="button" onClick={onReturn}>返回大厅</button></div>
   </div>;
 }

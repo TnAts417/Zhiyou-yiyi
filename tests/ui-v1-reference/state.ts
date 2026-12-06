@@ -1,4 +1,6 @@
 import { initialState as liveInitial, mvpCase, type UIEvidence, type SkeletonState, type SkeletonEvent, type Screen, type UICase, type PreviewMessage, type DeepeningRecord, type ReversalEvent, type SearchRecord } from '../../features/ui-skeleton/state';
+
+type ReferenceEvent = SkeletonEvent | { type: 'open-room' } | { type: 'close-room' };
 export const mvpEvidence: UIEvidence[] = [
   { id: 'evidence-1', title: '一份三年时间账本', type: '情境示例', summary: '把学费、生活成本、收入与时间投入放在同一张比较表中。这里仅展示证物卡结构。', limit: '成本比较还不能替代对个人目标的讨论。' },
   { id: 'evidence-2', title: '同一种成长，不同的路径', type: '情境示例', summary: '比较研究训练和岗位实践分别提供了哪些学习机会。这里不包含真实研究或访谈。', limit: '需要具体说明专业、岗位和训练条件。' },
@@ -26,7 +28,7 @@ function navigate(state: SkeletonState, screen: Screen): SkeletonState {
   return state;
 }
 
-export function skeletonReducer(state: SkeletonState, event: SkeletonEvent): SkeletonState {
+export function skeletonReducer(state: SkeletonState, event: ReferenceEvent): SkeletonState {
   switch (event.type) {
     case 'show-reversal':return state;
     case 'restore-state': return event.state;

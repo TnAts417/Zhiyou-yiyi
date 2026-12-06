@@ -94,12 +94,10 @@ export type SkeletonEvent =
   | { type: 'preview-intake'; status: IntakeStatus }
   | { type: 'confirm-intake'; at: string }
   | { type: 'prepare-mvp' }
-  | { type: 'open-room' }
   | { type: 'room-tab'; tab: RoomTab }
   | { type: 'room-read'; recordId?: string; cardId: string | null }
   | { type: 'evidence-note'; id: string; value: string }
   | { type: 'edit-claim'; messageId: string; kind: ClaimEdit['kind']; text: string; reason: string }
-  | { type: 'close-room' }
   | { type: 'pause-to-investigate'; goal: string; keywords: string; place: PlaceId }
   | { type: 'search'; outcome: SearchRecord['outcome']; at: string }
   | { type: 'uncollect'; id: string }

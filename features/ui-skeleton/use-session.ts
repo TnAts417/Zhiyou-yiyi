@@ -8,12 +8,13 @@ import type {Prepared} from './live-context'
 import {dossierCase,displayCase} from './live-case'
 import {projectCourt} from './live-court'
 import {projectEvidence,resolveCard,modesByDepth} from './live-evidence'
+import {hallEntrances} from './hall-scene'
 
 const key='zhiyou-court-v2'
 const freshView={
   screen:'entrance' as Screen,hasSession:false,side:initialState.side,initialThought:'',
   composing:false,activeReversalId:null as string|null,courtSpeaker:initialState.courtSpeaker,dialogueRead:false,
-  intake:initialState.intake,research:initialState.research,room:initialState.room,roomFrom:'hub' as Screen,
+  intake:initialState.intake,research:initialState.research,room:initialState.room,
   evidenceNotes:initialState.evidenceNotes,seenEvidenceIds:initialState.seenEvidenceIds,deepeningStance:'正方'
 }
 export function useSession(mode:string){
@@ -38,7 +39,7 @@ export function useSession(mode:string){
           goal:recent?.goal??'',currentRecordId:recent?.id??null,
           dialog:storedWorkspace.result||storedWorkspace.error?'results' as const:null
         }:freshView.research
-        setView({...freshView,research,...(savedGame?{hasSession:true,screen:oldScreen,roomFrom:savedGame.phase==='investigation'?'investigation' as const:'court' as const}:{}),...save.view})
+        setView({...freshView,research,...(savedGame?{hasSession:true,screen:oldScreen}:{}),...save.view})
         setGame(savedGame);setPrepared(save.prepared??null);setPreCards(save.preCards??[])
         const move:Move={...emptyMove,...save.draft}
         if(move.action==='举证')move.action='回应'
@@ -64,14 +65,17 @@ export function useSession(mode:string){
     finalThought:final,...projectEvidence(cards,history)}
   const persistedTarget=game?.claims.find(c=>c.id===draft.target && c.topic===game.topic && c.status==='有效')
   const state:SkeletonState=game?{...base,...projectCourt(game,base),...(persistedTarget?{target:persistedTarget}:{}),side:game.side==='正方'?'pro':'con',initialThought:game.initial,courtHasOpened:true,closed:game.phase==='verdict',deepeningStance:game.side}:base
-  function go(screen:Screen){
+  function go(screen:Screen, destination = screen){
+    const resumesCourt = destination === 'court' && (view.screen === 'stance' || view.screen === 'deepening')
+    if (hallEntrances.some(entrance => entrance.screen === destination) &&
+      view.screen !== 'hub' && view.screen !== destination && !resumesCourt) return
     if(inIntake && screen==='entrance'){setInIntake(false);setAtEntrance(true);return}
     setAtEntrance(false)
     setView(v=>({...v,hasSession:v.hasSession||screen==='hub',screen,
-      roomFrom:screen==='evidence-room'&&v.screen!=='evidence-room'?v.screen:v.roomFrom,
       seenEvidenceIds:screen==='court'?cards.map(c=>c.id):v.seenEvidenceIds}))
     if(screen==='court'||screen==='investigation')setGame(g=>g&&['court','investigation'].includes(g.phase)?{...g,phase:screen}:g)
   }
+  const returnToHall = () => go('hub')
   function confirmIntake(result:Prepared,searches:SearchHistory|undefined){
     newCase('hub');setPrepared(result);setHistory(searches)
   }
@@ -83,17 +87,15 @@ export function useSession(mode:string){
   }
   function dispatch(event:SkeletonEvent){
     switch(event.type){
-      case 'navigate': return go(event.screen==='court'?(game?(state.closed?'verdict':'court'):'stance'):event.screen)
+      case 'navigate': return go(event.screen==='court'?(game?(state.closed?'verdict':'court'):'stance'):event.screen, event.screen)
       case 'start':{
         if(!view.side||game)return
         const g=begin(view.side==='pro'?'正方':'反方',view.initialThought,prepared?.definition??dossierCase)
         setGame({...g,cards:preCards,discussion:prepared?.discussion});setPreCards([]);setPrepared(null);go('court');return
       }
-      case 'open-room':return go('evidence-room')
-      case 'close-room':return go(view.roomFrom)
       case 'pause-to-investigate':
         if(!view.research.keywords)setView(v=>({...v,research:{...v.research,goal:event.goal,keywords:event.keywords,place:event.place}}))
-        return go('hub')
+        return returnToHall()
       case 'compose':
         if(game && event.action){
           const action=event.action,opponents=opponentTargets(game)
@@ -133,6 +135,6 @@ export function useSession(mode:string){
       }
     }
   }
-  return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,atEntrance,setAtEntrance,inIntake,
+  return {state,dispatch,go,returnToHall,newCase,view,setView,loaded,notice,setNotice,atEntrance,setAtEntrance,inIntake,
     live:{mode,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
 }

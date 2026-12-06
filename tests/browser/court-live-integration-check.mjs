@@ -48,6 +48,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
     await ready(page);
+    const hallBadge = page.locator('main [data-hall-return-badge]');
+    assert.equal(await hallBadge.getAttribute('aria-label'), '返回大厅');
     assert.equal(await page.locator('[data-court-effect]').count(), 0);
     assert.equal(await page.locator('[data-camera-world]').evaluate(el => getComputedStyle(el).transform), 'none');
     for (const action of await page.locator('[data-archive-action]').all()) {
@@ -87,8 +89,10 @@ try {
     assert.equal(await page.locator('[data-court-effect]').count(), 0);
     check('正式存档保留草稿，恢复历史不重播演出');
 
-    await button('← 返回大厅').click();
+    await page.getByRole('banner').getByRole('button', {name:'返回大厅', exact:true}).click();
     await page.locator('[data-door="investigation"]').click();
+    await hallBadge.getByText('前往法庭继续辩论，或回看已收集证物').waitFor();
+    assert.equal(await button('证物管理室').count(), 0);
     await button('调查此处 →').click();
     await button('开始调查 →').click();
     await button('收录证物 ＋').waitFor();
@@ -100,13 +104,25 @@ try {
     assert.equal((await readSave(page)).game.cards.length, collectedBefore);
     await button('收录证物 ＋').click();
     await button('取消收录').waitFor();
-    const collectedTitle = (await readSave(page)).game.cards.at(-1).title;
-    await button('返回大厅 →').click();
+    const collectedIds = (await readSave(page)).game.cards.map(card => card.id);
+    const latestCollected = (await readSave(page)).game.cards.at(-1);
+    await page.getByRole('dialog').getByRole('button', {name:'返回大厅', exact:true}).click();
     await page.locator('[data-door="evidence-room"]').click();
-    await page.getByRole('button', {name:/已收集证物/}).click();
-    await page.getByRole('button').filter({has:page.getByText(collectedTitle,{exact:true})}).first().waitFor();
-    await button('← 返回来处').click();
-    check('调查证据墙取消与重新收录，返回大厅后可在证物管理室回看同一证物');
+    const cabinet = page.getByRole('button', {name:new RegExp('已收集证物，' + collectedIds.length + ' 份证物')});
+    await cabinet.click();
+    assert.equal(await cabinet.getAttribute('aria-expanded'), 'true');
+    const dossier = page.locator('#room-dossiers');
+    await dossier.getByRole('button', {name:'已收集 ' + latestCollected.title, exact:true}).click();
+    await dossier.getByRole('heading', {name:latestCollected.title, exact:true}).waitFor();
+    assert.ok(await dossier.getByText(latestCollected.summary, {exact:true}).isVisible());
+    await dossier.getByRole('button', {name:'关闭详情并收回抽屉'}).click();
+    await dossier.waitFor({state:'detached'});
+    assert.equal(await cabinet.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual((await readSave(page)).game.cards.map(card => card.id), collectedIds);
+    await hallBadge.getByText('前往法庭继续举证，或前往调查取证').waitFor();
+    await hallBadge.click();
+    await page.locator('[data-hall-title]').waitFor();
+    check('调查重新收录后，档案显示真实标题与摘要，关闭详情收回抽屉并保留证物');
     await page.locator('[data-door="court"]').click();
     await ready(page);
     assert.equal(await page.locator('[data-presented-evidence]').count(),0);

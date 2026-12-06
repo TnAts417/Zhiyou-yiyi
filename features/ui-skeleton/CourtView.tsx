@@ -7,20 +7,22 @@ import { advance, closeCase, finishOpening } from '../../lib/game';
 import type { Verdict } from '../../types';
 import ReversalFeedback from './ReversalFeedback';
 import CourtStage from './CourtStage';
+import HallReturnBadge from './HallReturnBadge';
 import { courtCast, type AssetName } from './assets';
 import { actionSemantic, newCourtMessage, submittedEvidence } from './court-presentation';
 import type { CourtAction, PreviewMessage } from './state';
+import type { SoundCue } from './sound-effects';
 import styles from './ui-skeleton.module.css';
 import layout from './court-layout.module.css';
 import { ArchiveAction, ArchiveTool } from './archive-ui/ArchiveAction';
 import { ArchiveDialogue } from './archive-ui/ArchiveDialogue';
 
-type Props = ViewProps & { closing: boolean; onCloseClosing: () => void };
+type Props = ViewProps & { closing: boolean; onCloseClosing: () => void; onReturn: () => void; playSound: (cue: SoundCue) => void };
 const actions: CourtAction[] = ['回应', '追问', '异议'];
 const hints = { 回应: '陈述理由与条件', 追问: '核实前提与依据', 异议: '指出推理中的问题' };
 const icons = { 回应: 'speech', 追问: 'search', 异议: 'objection' } as const;
 
-export default function CourtView({ state, dispatch, closing, onCloseClosing }: Props) {
+export default function CourtView({ state, dispatch, closing, onCloseClosing, onReturn, playSound }: Props) {
   const { game, setGame, final, setFinal, go } = useLive();
   const { busy, error, run } = useCourtRequest();
   function finish(conceding: boolean) {
@@ -72,6 +74,7 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
     const committed = newCourtMessage(previous.current, state.messages);
     previous.current = state.messages;
     if (!committed) return;
+    if (committed.action === '异议') playSound('objection');
     setPerformance(null); setInsight(null);
     if (state.activeReversalId) { setLiveReversalId(state.activeReversalId); return; }
     setPerformance(committed); setShowWord(true);
@@ -79,13 +82,20 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
     const timer = window.setTimeout(() => { setShowWord(false); if (!committed.evidenceId) setPerformance(null); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1100);
     const insightTimer = window.setTimeout(() => setInsight(null), 5000);
     return () => { window.clearTimeout(timer); window.clearTimeout(insightTimer); };
-  }, [state.messages, state.activeReversalId, state.pendingDeepening]);
+  }, [state.messages, state.activeReversalId, state.pendingDeepening, playSound]);
   useEffect(() => { setPerformance(null); setShowWord(false); setInsight(null); }, [game?.topic, game?.round]);
   const skip = () => { setPerformance(null); setShowWord(false); setInsight(null); };
+  function openAction(action?: CourtAction) {
+    playSound('court-button');
+    skip();
+    setEvidenceOpen(!action);
+    dispatch({ type: 'compose', action });
+  }
   const canAct = game?.phase === 'court' && !busy && !game.opening && !state.closed && !state.composing && !state.activeReversalId && !closing;
   return <section ref={courtRef} className={layout.court} aria-label="庭审" data-court-immersive>
     <div className={layout.stage}>
       <CourtStage speaker={speaker} semantic={semantic} reaction={breakthrough ? 'relieved' : opponentEmotion} leftLabel={state.deepenedQuestion ? game?.side ?? '' : position?.name ?? '未选立场'} rightLabel={opposite?.name ?? '对席'} effect={effect} onSkip={performance ? skip : undefined} />
+      <HallReturnBadge className={layout.hallReturn} hintText="去往查证或回看证据" onReturn={onReturn} />
       {insight && <aside className={layout.insight} role="status"><small>发现值得继续探索的问题</small><p>{insight}</p><button aria-label="收起问题提示" onClick={() => setInsight(null)}>×</button></aside>}
       {presentedCard && <article className={layout.evidence} aria-label="正式出示的证物" data-presented-evidence={presentedCard.id}>
         <header><small>已随{performance?.action}提交 · {presentedCard.id}</small><button onClick={skip} aria-label="关闭证物展示">×</button></header>
@@ -112,13 +122,13 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
         {ruling && <details><summary>查看裁定 · {ruling.assessment?.support}</summary>{ruling.text}</details>}
         {error && <p role="status">{error}</p>}
         <div className={layout.actions} aria-label="庭审主要行动">
-          {actions.map(action => <ArchiveAction key={action} label={action} hint={hints[action]} icon={icons[action]} tone={action === '异议' ? 'red' : 'blue'} data-action={action} disabled={!canAct} aria-pressed={state.composing && state.action === action} onClick={() => { skip(); setEvidenceOpen(false); dispatch({ type: 'compose', action }); }}/>) }
-          <ArchiveAction label="证物" hint={state.selectedEvidenceId ? '已选附件 · 待提交' : '查看与选择附件'} icon="folder" count={state.collectedIds.length} tone="charcoal" className={layout.evidenceAction} disabled={!canAct} onClick={() => { skip(); setEvidenceOpen(true); dispatch({ type: 'compose' }); }}/>
+          {actions.map(action => <ArchiveAction key={action} label={action} hint={hints[action]} icon={icons[action]} tone={action === '异议' ? 'red' : 'blue'} data-action={action} disabled={!canAct} aria-pressed={state.composing && state.action === action} onClick={() => openAction(action)}/>) }
+          <ArchiveAction label="证物" hint={state.selectedEvidenceId ? '已选附件 · 待提交' : '查看与选择附件'} icon="folder" count={state.collectedIds.length} tone="charcoal" className={layout.evidenceAction} disabled={!canAct} onClick={() => openAction()}/>
         </div>
       </div>
     </div>
-    {state.composing && <ActionComposer state={state} dispatch={dispatch} evidenceOpen={evidenceOpen} onReversal={id => dispatch({ type: 'show-reversal', id })} />}
-    {state.activeReversalId && state.reversals.some(event => event.id === state.activeReversalId) && !state.composing && <ReversalFeedback state={state} dispatch={dispatch} animated={state.activeReversalId === liveReversalId} />}
+    {state.composing && <ActionComposer state={state} dispatch={dispatch} evidenceOpen={evidenceOpen} onReturn={onReturn} onReversal={id => dispatch({ type: 'show-reversal', id })} />}
+    {state.activeReversalId && state.reversals.some(event => event.id === state.activeReversalId) && !state.composing && <ReversalFeedback state={state} dispatch={dispatch} onReturn={onReturn} animated={state.activeReversalId === liveReversalId} />}
     {(closing || game?.phase === 'closing') && <GameDialog title="结束本场探索" subtitle="认知判决书" onClose={onCloseClosing}>
       <label className={styles.fieldLabel} htmlFor="final-view">你现在怎么看？<small>选填</small></label>
       <textarea id="final-view" rows={3} disabled={game?.phase === 'closing'} value={final} onChange={event => setFinal(event.target.value)} placeholder="写下现在的看法，或保留判断。" />

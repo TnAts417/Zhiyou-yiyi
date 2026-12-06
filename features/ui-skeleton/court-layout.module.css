@@ -13,6 +13,7 @@
 .round::before { content:''; position:absolute; inset:4px 12px; border-block:1px solid #6c573c60; pointer-events:none; }
 .hud nav { margin:0; justify-self:end; gap:3px; }.hud nav button { display:flex; align-items:center; justify-content:center; gap:9px; min-height:42px; padding:8px 12px; font:550 14px/1.4 var(--archive-body); color:var(--archive-paper); white-space:nowrap; }.hud nav button+button { border-left:1px solid #b99a6040; }.hud nav svg { width:21px; height:21px; color:#dac297; }.hud nav button:hover { background:#b99a601a; }
 .court { position:relative; height:100%; min-height:0; overflow:hidden; isolation:isolate; color:#eee5d3; }.stage { position:absolute; inset:0; z-index:0; }
+.hallReturn { position:absolute; z-index:9; inset-block-start:clamp(12px, 3dvh, 32px); inset-inline-start:clamp(18px, 4.4%, 76px); }
 .bottom { position:absolute; z-index:10; inset:auto 0 0; padding:25px clamp(22px,4vw,80px) max(var(--archive-safe-bottom),env(safe-area-inset-bottom)); pointer-events:none; }
 .bottom::before { content:''; position:absolute; z-index:-1; inset:-110px 0 0; background:linear-gradient(180deg,transparent,#15191d50 22%,#15191dc9 63%,#15191de8); pointer-events:none; }
 .controlStack { width:100%; max-width:1640px; margin:0 auto; pointer-events:none; }.controlStack>* { pointer-events:auto; }
@@ -26,3 +27,13 @@
 @media(max-width:700px) { .theme { --archive-safe-bottom:18px; }.hud.hud { column-gap:6px; padding-inline:12px; }.hudLeft { gap:7px; }.hud .caseTitle { max-width:85px; font-size:10px; }.round { min-width:132px; font-size:15px; padding:7px 10px; }.hud nav button { font-size:11px; gap:5px; }.hud nav svg { width:17px; height:17px; }.bottom { padding:19px 16px max(18px,env(safe-area-inset-bottom)); }.bottom::before { inset:-70px 0 0; }.actions { grid-template-columns:1fr 1fr; gap:11px 10px; margin-top:13px; }.actions .evidenceAction { margin-left:0; }.evidence { top:3%; width:90%; right:5%; max-height:calc(100% - var(--court-controls-height,350px) - 42px); padding:12px 16px; }.evidence h2 { font-size:19px; }.evidence p { font-size:12px; }.insight { top:3%; width:84%; padding:10px 30px 10px 13px; }.insight p { font-size:15px; } }
 @media(max-height:550px) and (min-aspect-ratio:1/1) { .hud.hud { min-height:0; padding-block:2px; }.hud nav button { min-height:28px; padding-block:3px; }.round { min-width:145px; font-size:16px; padding-block:5px; }.hud .hudLeft>button:first-child>span { width:24px; height:25px; font-size:18px; }.bottom { padding:16px 24px 12px; }.bottom::before { inset:-40px 0 0; }.actions { gap:10px; margin-top:8px; }.actions .evidenceAction { margin-left:6px; }.evidence { top:2%; width:38%; right:3%; max-height:calc(100% - var(--court-controls-height,185px) - 22px); padding:10px 14px; }.evidence h2 { font-size:17px; }.evidence p { font-size:12px; }.insight { top:2%; padding:8px 30px 8px 12px; }.insight p { font-size:14px; } }
 @media(prefers-reduced-motion:reduce) { .insight,.liveWord.liveWord { animation:none; } }
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .hallReturn { inset-block-start:5px; inset-inline-start:12px; }
+}
+@media (max-height: 840px) and (orientation: landscape) {
+  .hallReturn { inset-block-start:12px; inset-inline-start:15%; }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .hallReturn { inset-block-start:8px; inset-inline-start:23%; }
+}

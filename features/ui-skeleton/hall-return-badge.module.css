@@ -1,0 +1,85 @@
+button.badge {
+  --badge-size: clamp(140px, 10.7vw, 160px);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  flex: none;
+  inline-size: max(106px, var(--badge-size));
+  padding: 0;
+  background: transparent;
+  font-family: 'Noto Serif SC', 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #14100b, 0 0 5px #14100b, 0 2px 8px #14100b;
+  cursor: pointer;
+}
+
+.badge.badge:hover:not(:disabled) { background: transparent; }
+
+.art {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  inline-size: var(--badge-size);
+}
+
+.art::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -5% -12%;
+  background: radial-gradient(ellipse at 50% 53%, #c5ad8755 0%, #a48e6926 49%, transparent 71%);
+  opacity: .72;
+  pointer-events: none;
+  transition: opacity 210ms ease-out;
+}
+
+.art img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px #16110bb3);
+  transition: transform 210ms ease-out, filter 210ms ease-out;
+}
+
+.title {
+  color: #a48e69;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: .08em;
+  transition: color 210ms ease-out;
+}
+
+.hint {
+  color: #d5c5aa;
+  font-size: 11px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.badge:focus-visible .art::before { opacity: 1; }
+.badge:focus-visible .title { color: #d2bc95; }
+
+@media (hover: hover) and (pointer: fine) {
+  .badge:hover .art::before { opacity: 1; }
+  .badge:hover img { transform: scale(1.03); filter: drop-shadow(0 3px 5px #16110bb3) brightness(1.08); }
+  .badge:hover .title { color: #d2bc95; }
+}
+
+.badge:active .art img { transform: scale(.97); }
+
+@media (max-width: 700px) {
+  button.badge { --badge-size: clamp(66px, 19vw, 110px); }
+  .title { font-size: 15px; }
+}
+
+@media (max-height: 690px) and (orientation: landscape) {
+  button.badge { --badge-size: clamp(50px, 16dvh, 115px); }
+  .title { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge .art::before, .badge .art img, .badge .title { transition: none; }
+  .badge:is(:hover, :active) .art img { transform: none; }
+}

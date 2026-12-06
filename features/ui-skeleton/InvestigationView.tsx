@@ -1,9 +1,11 @@
 import {recordSearch,searchStamp,type SearchWorkspace} from '../../lib/search-history';
 import {useLive} from './live-context';
-import {depthsByMode} from './live-evidence';
+import {depthsByMode, resolveCard} from './live-evidence';
 import { useEffect, useRef, useState } from 'react';
 import { AssetSlot, GameDialog, PreviewTag, Scene, type ViewProps } from './components';
 import InvestigationEvidenceWall from './InvestigationEvidenceWall';
+import WitnessInvestigationResults from './WitnessInvestigationResults';
+import HallReturnBadge from './HallReturnBadge';
 import { getSearchGuide, places } from './fixtures';
 import type { InvestigationMode } from './state';
 import styles from './ui-skeleton.module.css';
@@ -16,16 +18,20 @@ const modeHelp = {
   深度调查: '采用你编辑的关键词，可反复比较材料。',
 };
 
-export default function InvestigationView({ state, dispatch }: ViewProps) {
+export default function InvestigationView({ state, dispatch, onReturn, playSound }: ViewProps & { onReturn: () => void; playSound: (cue: 'footsteps') => void }) {
   const { place, mode, goal, keywords, dialog, selectedId, currentRecordId } = state.research;
-  const {game,setHistory,setWorkspace,history} = useLive();
+  const {game,preCards,setHistory,setWorkspace,history} = useLive();
   const [searching, setSearching] = useState(false);
   const request = useRef<AbortController|null>(null);
   const guide = getSearchGuide(state);
   const currentPlace = places.find(item => item.id === place)!;
   const record = state.searchHistory.find(item => item.id === currentRecordId);
   const cards = state.evidenceCards.filter(card => record?.evidenceIds.includes(card.id));
-  const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
+  const witnessResults = dialog === 'results' && record?.place === 'witness' && record.outcome === 'success'
+    ? record.evidenceIds.flatMap(id => {
+      const card = resolveCard(id, game?.cards ?? preCards, history);
+      return card ? [{ id, card }] : [];
+    }) : [];
   function closeDialog() {
     request.current?.abort(); request.current=null;
     setSearching(false);
@@ -57,10 +63,13 @@ export default function InvestigationView({ state, dispatch }: ViewProps) {
     <div className={styles.investigationPanel}>
       <header className={styles.investigationHead}>
         <div><span className={styles.locationBadge}>调查取证 · {state.closed ? '只读档案' : state.courtHasOpened ? '庭审已暂停' : '尚未开庭'}</span><h1>{currentPlace.title}</h1><p>{currentPlace.description}</p></div>
-        <button className={styles.secondary} onClick={()=>dispatch({type:"open-room"})}>证物管理室</button><button className={styles.secondary} onClick={pause}>← 返回大厅</button>
+        <HallReturnBadge hintText="前往法庭继续辩论，或回看已收集证物" onReturn={onReturn} />
       </header>
       <div className={styles.investigationWorktable}>
-        <nav className={styles.locationNav} aria-label="调查地点">{places.map(item => <button key={item.id} aria-pressed={place === item.id} onClick={() => dispatch({ type: 'research', patch: { place: item.id } })}>
+        <nav className={styles.locationNav} aria-label="调查地点">{places.map(item => <button key={item.id} aria-pressed={place === item.id} onClick={() => {
+          playSound('footsteps');
+          dispatch({ type: 'research', patch: { place: item.id } });
+        }}>
           <span><strong>{item.title}</strong><em>{item.kind}</em></span><b aria-hidden="true">→</b>
         </button>)}</nav>
         <article className={styles.investigationBrief}>
@@ -92,11 +101,14 @@ export default function InvestigationView({ state, dispatch }: ViewProps) {
           <label className={styles.fieldLabel} htmlFor="ui-research-keywords">检索关键词 <small>{mode === '快速调查' ? '自动建议' : '可编辑'}</small></label>
           <input id="ui-research-keywords" value={mode === '快速调查' ? guide.keywords.join(' / ') : keywords} readOnly={mode === '快速调查'} onChange={event => dispatch({ type: 'research', patch: { keywords: event.target.value } })} placeholder={guide.keywords.join(' / ')} />
         </fieldset>
-        <div className={styles.composerBottom}><button className={styles.textButton} type="button" onClick={pause}>← 返回大厅</button><button className={styles.primary} type="submit" disabled={searching}>{searching ? '正在整理结果…' : '开始调查 →'}</button></div>
+        <div className={styles.composerBottom}><button className={styles.textButton} type="button" onClick={onReturn}>返回大厅</button><button className={styles.primary} type="submit" disabled={searching}>{searching ? '正在整理结果…' : '开始调查 →'}</button></div>
         <p className={styles.microcopy} role="status">{searching ? '正在查找材料。' : '关键词将写入本地记录。每张材料都标有出处。'}</p>
       </form>
     </GameDialog>}
-    {dialog === 'results' && <GameDialog title="调查所得" subtitle={(places.find(item => item.id === record?.place)?.title ?? currentPlace.title) + ' / 结果'} onClose={closeDialog} className={wallStyles.dialog}>
+    {dialog === 'results' && record && witnessResults.length > 0 && <WitnessInvestigationResults
+      state={state} dispatch={dispatch} record={record} results={witnessResults} onClose={closeDialog} onReturn={onReturn}
+    />}
+    {dialog === 'results' && witnessResults.length === 0 && <GameDialog title="调查所得" subtitle={(places.find(item => item.id === record?.place)?.title ?? currentPlace.title) + ' / 结果'} onClose={closeDialog} className={wallStyles.dialog}>
       <InvestigationEvidenceWall
         cards={cards} selectedId={selectedId} collectedIds={state.collectedIds}
         argument={state.courtHasOpened ? state.target.text : state.activeCase.question}
@@ -106,7 +118,7 @@ export default function InvestigationView({ state, dispatch }: ViewProps) {
         onCollect={id => dispatch({ type: 'collect', id })}
         onUncollect={id => dispatch({ type: 'uncollect', id })}
         onContinue={() => dispatch({ type: 'research', patch: { dialog: 'query' } })}
-        onReturn={pause}
+        onReturn={onReturn}
       />
     </GameDialog>}
   </section>;

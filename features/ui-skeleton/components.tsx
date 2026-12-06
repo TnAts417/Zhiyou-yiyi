@@ -62,12 +62,14 @@ export function Dialogue({ speaker, text, tag = '演示台词', complete = false
   </section>;
 }
 
-export function GameDialog({ title, subtitle, children, onClose, wide = false, className = '', footer }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void; wide?: boolean; className?: string; footer?: ReactNode }) {
+export function GameDialog({ title, subtitle, children, onClose, wide = false, className = '', footer, hideHeader = false }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void; wide?: boolean; className?: string; footer?: ReactNode; hideHeader?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const headingId = useId();
   useEffect(() => { const element = dialog.current; element?.showModal(); return () => element?.close(); }, []);
-  return <dialog ref={dialog} className={`${styles.gameDialog} ${wide ? styles.wideDialog : ''} ${className}`} aria-labelledby={headingId} onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className={styles.dialogHeader}><div><small>{subtitle}</small><h2 id={headingId}>{title}</h2></div><button className={styles.closeButton} onClick={onClose} aria-label={`关闭${title}`}>×</button></header>
+  return <dialog ref={dialog} className={`${styles.gameDialog} ${wide ? styles.wideDialog : ''} ${className}`}
+    aria-label={hideHeader ? title : undefined} aria-labelledby={hideHeader ? undefined : headingId}
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    {!hideHeader && <header className={styles.dialogHeader}><div><small>{subtitle}</small><h2 id={headingId}>{title}</h2></div><button className={styles.closeButton} onClick={onClose} aria-label={`关闭${title}`}>×</button></header>}
     <div className={styles.dialogContent}>{children}</div>
     {footer && <footer className={styles.dialogFooter}>{footer}</footer>}
   </dialog>;

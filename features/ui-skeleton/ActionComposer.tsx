@@ -8,9 +8,9 @@ import {activeTargets,opponentTargets,applyMove,emptyMove} from '../../lib/game'
 import type {Reply} from '../../types';
 import styles from './ui-skeleton.module.css';
 
-type Props = ViewProps & { evidenceOpen?: boolean; onReversal:(id:string)=>void };
+type Props = ViewProps & { evidenceOpen?: boolean; onReturn: () => void; onReversal:(id:string)=>void };
 
-export default function ActionComposer({ state, dispatch, evidenceOpen = false,onReversal }: Props) {
+export default function ActionComposer({ state, dispatch, evidenceOpen = false, onReturn, onReversal }: Props) {
   const {game,setGame,draft,setDraft}=useLive();
   const {run,busy,error}=useCourtRequest();
   const opponents=game?opponentTargets(game):[];
@@ -31,7 +31,6 @@ export default function ActionComposer({ state, dispatch, evidenceOpen = false,o
   const collected = state.evidenceCards.filter(item => state.collectedIds.includes(item.id));
   const preview = collected.find(item => item.id === reading) ?? collected[0];
   const guide = getSearchGuide(target?{...state,target}:state);
-  const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
   const investigate = () => dispatch({ type: 'pause-to-investigate', goal: guide.goal, keywords: guide.keywords.join(' '), place: guide.place });
   return <GameDialog title={`${state.action}陈述`} subtitle="我的行动" onClose={() => dispatch({ type: 'close-compose' })}>
     <p className={styles.composerTarget}><small>当前目标论点</small><select disabled={busy} style={{maxWidth:'100%'}} aria-label="目标论点" value={target?.id??''} onChange={e=>setDraft({...draft,target:e.target.value})}>{targets.map(c=><option key={c.id} value={c.id}>{c.owner==='user'?'我方':'对方'} · {c.text}</option>)}</select></p>
@@ -56,7 +55,7 @@ export default function ActionComposer({ state, dispatch, evidenceOpen = false,o
         </details>
       </section>
       <div className={styles.composerBottom}>
-        <button type="button" className={styles.textButton} onClick={pause}>保存并返回大厅</button>
+        <button type="button" className={styles.textButton} onClick={onReturn}>保存并返回大厅</button>
         <button className={styles.primary} type="submit" disabled={busy||!state.draft.trim()||((state.action!=='回应'||!!evidence)&&!target)}>{busy?'等待回应…':'提交'+state.action}{evidence ? '（附证）' : ''} →</button>
       </div>
       <p role="status">{error}</p><p className={styles.microcopy}>{busy?'正在等待裁定和对手发言。':'提交后将写入本场笔录。'}{evidence && ' 可以在同一份陈述中说明材料的适用范围。'}</p>
