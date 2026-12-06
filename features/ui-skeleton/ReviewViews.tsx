@@ -252,46 +252,26 @@ export function VerdictView({ state, dispatch }: ViewProps) {
             )}
 
             {page === 1 && (
-              <div key="chapter-1" className={v.chapterPane}>
-                {model.earlyClose && (
-                  <p className={v.earlyCloseBanner}>
-                    本场探索在开庭陈述后结束，尚未展开交叉质询。以下保留真实开场陈述与待继续探讨的问题。
-                  </p>
-                )}
+              model.isSparseFindings ? (
+                <div key="chapter-1-sparse" className={`${v.chapterPane} ${v.chapterPaneSparse}`}>
+                  {model.earlyClose && (
+                    <p className={v.earlyCloseBanner}>
+                      未进入交叉质询 · 卷宗保留本场开庭陈述与开庭遗留追问，供后续继续探索。
+                    </p>
+                  )}
 
-                <div className={`${v.findingsGrid} ${!hasRightFindings ? v.findingsGridSingle : ''}`}>
-                  <div className={v.findingCol}>
+                  {model.openingStatement && (
                     <section className={v.findingBlock} aria-label="关键争议">
                       <h2 className={v.sectionHeading}>关键争议</h2>
-                      {model.openingStatement && (
-                        <blockquote className={v.quoteExcerpt}>
-                          <span className={v.inlineTag}>开庭陈述</span>
-                          {model.openingStatement}
-                        </blockquote>
-                      )}
-                      {model.challengedTargets.length > 0 && (
-                        <div className={v.subGroup}>
-                          <h3 className={v.subHeading}>庭审质询焦点</h3>
-                          <ul className={v.bulletList}>
-                            {model.challengedTargets.map(text => (
-                              <li key={text}>{text}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {model.followUpReplies.length > 0 && (
-                        <div className={v.subGroup}>
-                          <h3 className={v.subHeading}>交锋中的对席回应</h3>
-                          <ul className={v.bulletList}>
-                            {model.followUpReplies.map((reply, idx) => (
-                              <li key={idx}>{reply}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
+                      <blockquote className={`${v.quoteExcerpt} ${v.quoteExcerptPrimary}`}>
+                        <span className={v.inlineTag}>开庭陈述</span>
+                        {model.openingStatement}
+                      </blockquote>
                     </section>
+                  )}
 
-                    <section className={v.findingBlock} aria-label="形成的理解">
+                  <div className={`${v.sparseBottomGrid} ${!hasRightFindings ? v.findingsGridSingle : ''}`}>
+                    <section className={v.dossierCard} aria-label="形成的理解">
                       <h2 className={v.sectionHeading}>形成的理解</h2>
                       {model.commonGround.length > 0 && (
                         <div className={v.subGroup}>
@@ -313,75 +293,179 @@ export function VerdictView({ state, dispatch }: ViewProps) {
                           </ul>
                         </div>
                       )}
-                      {model.reversals.length > 0 && (
-                        <div className={v.subGroup}>
-                          <h3 className={v.subHeading}>对手让步与逆转</h3>
-                          <ul className={v.bulletList}>
-                            {model.reversals.map(event => (
-                              <li key={event.id}>{event.concession}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {model.hasAnyClaimChanges ? (
-                        <div className={v.subGroup}>
-                          <h3 className={v.subHeading}>观点调整记录</h3>
-                          {model.opponentClaimChanges.map(claim => (
-                            <div key={claim.id} className={v.changeItem}>
-                              <strong>对席观点 · {claim.status}</strong>
-                              <p className={v.prose}>{claim.text}</p>
-                              {claim.reason && <p className={v.mutedNote}>原因：{claim.reason}</p>}
-                            </div>
-                          ))}
-                          {model.playerClaimEdits.map((edit, idx) => (
-                            <div key={idx} className={v.changeItem}>
-                              <strong>我方{claimStatus[edit.kind]}</strong>
-                              <p className={v.mutedNote}>原观点：{edit.before}</p>
-                              {edit.after && <p className={v.prose}>调整后：{edit.after}</p>}
-                              {edit.reason && <p className={v.mutedNote}>理由：{edit.reason}</p>}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className={v.mutedNote}>
-                          {model.commonGround.length === 0 && model.conditionalConclusions.length === 0 && model.reversals.length === 0
-                            ? '本场尚未记录共同确认的前提或观点调整。'
-                            : '本场尚未记录观点调整。'}
-                        </p>
+                      {model.commonGround.length === 0 && model.conditionalConclusions.length === 0 && !model.hasAnyClaimChanges && (
+                        <p className={v.mutedNote}>本场尚未记录共同确认的前提或观点调整。</p>
                       )}
                     </section>
+
+                    {hasRightFindings && (
+                      <section className={`${v.dossierCard} ${v.dossierCardAccent}`} aria-label="分歧与待探索问题">
+                        {model.disagreements.length > 0 && (
+                          <div className={v.findingBlock}>
+                            <h2 className={v.sectionHeading}>仍有分歧</h2>
+                            <ul className={v.bulletList}>
+                              {model.disagreements.map(item => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {model.disagreements.length > 0 && model.openQuestionItems.length > 0 && (
+                          <div className={v.sectionRule} aria-hidden="true" />
+                        )}
+                        {model.openQuestionItems.length > 0 && (
+                          <div className={v.findingBlock}>
+                            <h2 className={v.sectionHeading}>仍值得探索的问题</h2>
+                            <ul className={v.bulletList}>
+                              {model.openQuestionItems.map(item => (
+                                <li key={item.text}>
+                                  {item.tag && <span className={v.inlineTag}>{item.tag}</span>}
+                                  {item.text}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </section>
+                    )}
                   </div>
-
-                  {hasRightFindings && (
-                    <div className={v.findingCol}>
-                      {model.disagreements.length > 0 && (
-                        <section className={v.findingBlock} aria-label="仍然存在的分歧">
-                          <h2 className={v.sectionHeading}>仍有分歧</h2>
-                          <ul className={v.bulletList}>
-                            {model.disagreements.map(item => (
-                              <li key={item}>{item}</li>
-                            ))}
-                          </ul>
-                        </section>
-                      )}
-
-                      {model.openQuestionItems.length > 0 && (
-                        <section className={v.findingBlock} aria-label="仍值得探索的问题">
-                          <h2 className={v.sectionHeading}>仍值得探索的问题</h2>
-                          <ul className={v.bulletList}>
-                            {model.openQuestionItems.map(item => (
-                              <li key={item.text}>
-                                {item.tag && <span className={v.inlineTag}>{item.tag}</span>}
-                                {item.text}
-                              </li>
-                            ))}
-                          </ul>
-                        </section>
-                      )}
-                    </div>
-                  )}
                 </div>
-              </div>
+              ) : (
+                <div key="chapter-1" className={v.chapterPane}>
+                  <div className={`${v.findingsGrid} ${!hasRightFindings ? v.findingsGridSingle : ''}`}>
+                    <div className={v.findingCol}>
+                      <section className={v.findingBlock} aria-label="关键争议">
+                        <h2 className={v.sectionHeading}>关键争议</h2>
+                        {model.openingStatement && (
+                          <blockquote className={v.quoteExcerpt}>
+                            <span className={v.inlineTag}>开庭陈述</span>
+                            {model.openingStatement}
+                          </blockquote>
+                        )}
+                        {model.challengedTargets.length > 0 && (
+                          <div className={v.subGroup}>
+                            <h3 className={v.subHeading}>庭审质询焦点</h3>
+                            <ul className={v.bulletList}>
+                              {model.challengedTargets.map(text => (
+                                <li key={text}>{text}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {model.followUpReplies.length > 0 && (
+                          <div className={v.subGroup}>
+                            <h3 className={v.subHeading}>交锋中的对席回应</h3>
+                            <ul className={v.bulletList}>
+                              {model.followUpReplies.map((reply, idx) => (
+                                <li key={idx}>{reply}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </section>
+
+                      <div className={v.sectionRule} aria-hidden="true" />
+
+                      <section className={v.findingBlock} aria-label="形成的理解">
+                        <h2 className={v.sectionHeading}>形成的理解</h2>
+                        {model.commonGround.length > 0 && (
+                          <div className={v.subGroup}>
+                            <h3 className={v.subHeading}>已达成的共识</h3>
+                            <ul className={v.bulletList}>
+                              {model.commonGround.map(item => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {model.conditionalConclusions.length > 0 && (
+                          <div className={v.subGroup}>
+                            <h3 className={v.subHeading}>识别出的适用条件</h3>
+                            <ul className={v.bulletList}>
+                              {model.conditionalConclusions.map(item => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {model.reversals.length > 0 && (
+                          <div className={v.subGroup}>
+                            <h3 className={v.subHeading}>对手让步与逆转</h3>
+                            <ul className={v.bulletList}>
+                              {model.reversals.map(event => (
+                                <li key={event.id}>{event.concession}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {model.hasAnyClaimChanges ? (
+                          <div className={v.subGroup}>
+                            <h3 className={v.subHeading}>观点调整记录</h3>
+                            {model.opponentClaimChanges.map(claim => (
+                              <div key={claim.id} className={v.changeItem}>
+                                <strong>对席观点 · {claim.status}</strong>
+                                <p className={v.prose}>{claim.text}</p>
+                                {claim.reason && <p className={v.mutedNote}>原因：{claim.reason}</p>}
+                              </div>
+                            ))}
+                            {model.playerClaimEdits.map((edit, idx) => (
+                              <div key={idx} className={v.changeItem}>
+                                <strong>我方{claimStatus[edit.kind]}</strong>
+                                <p className={v.mutedNote}>原观点：{edit.before}</p>
+                                {edit.after && <p className={v.prose}>调整后：{edit.after}</p>}
+                                {edit.reason && <p className={v.mutedNote}>理由：{edit.reason}</p>}
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className={v.mutedNote}>
+                            {model.commonGround.length === 0 && model.conditionalConclusions.length === 0 && model.reversals.length === 0
+                              ? '本场尚未记录共同确认的前提或观点调整。'
+                              : '本场尚未记录观点调整。'}
+                          </p>
+                        )}
+                      </section>
+                    </div>
+
+                    {hasRightFindings && (
+                      <div className={`${v.findingCol} ${v.findingColRight}`}>
+                        {model.disagreements.length > 0 && (
+                          <section className={v.findingBlock} aria-label="仍然存在的分歧">
+                            <h2 className={v.sectionHeading}>仍有分歧</h2>
+                            <div className={v.panelTint}>
+                              <ul className={v.bulletList}>
+                                {model.disagreements.map(item => (
+                                  <li key={item}>{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          </section>
+                        )}
+
+                        {model.disagreements.length > 0 && model.openQuestionItems.length > 0 && (
+                          <div className={v.sectionRule} aria-hidden="true" />
+                        )}
+
+                        {model.openQuestionItems.length > 0 && (
+                          <section className={v.findingBlock} aria-label="仍值得探索的问题">
+                            <h2 className={v.sectionHeading}>仍值得探索的问题</h2>
+                            <div className={v.panelTint}>
+                              <ul className={v.bulletList}>
+                                {model.openQuestionItems.map(item => (
+                                  <li key={item.text}>
+                                    {item.tag && <span className={v.inlineTag}>{item.tag}</span>}
+                                    {item.text}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </section>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
             )}
 
             {page === 2 && (
@@ -478,7 +562,10 @@ export function VerdictView({ state, dispatch }: ViewProps) {
                       {model.presentedEvidence.length > 0 && (
                         <details className={v.recordGroup} open>
                           <summary>
-                            <span>随行动出示的证物</span>
+                            <span className={v.summaryTitle}>
+                              <i className={v.summaryChevron} aria-hidden="true">▸</i>
+                              <span>随行动出示的证物</span>
+                            </span>
                             <small>{model.presentedEvidence.length} 条记录</small>
                           </summary>
                           <div className={v.recordList}>
@@ -513,7 +600,10 @@ export function VerdictView({ state, dispatch }: ViewProps) {
                       {model.messages.length > 0 && (
                         <details className={v.recordGroup} open={model.presentedEvidence.length === 0}>
                           <summary>
-                            <span>玩家陈述记录</span>
+                            <span className={v.summaryTitle}>
+                              <i className={v.summaryChevron} aria-hidden="true">▸</i>
+                              <span>玩家陈述记录</span>
+                            </span>
                             <small>{model.messages.length} 次陈述</small>
                           </summary>
                           <div className={v.recordList}>
@@ -534,7 +624,10 @@ export function VerdictView({ state, dispatch }: ViewProps) {
                       {model.reversals.length > 0 && (
                         <details className={v.recordGroup} open>
                           <summary>
-                            <span>认知逆转记录</span>
+                            <span className={v.summaryTitle}>
+                              <i className={v.summaryChevron} aria-hidden="true">▸</i>
+                              <span>认知逆转记录</span>
+                            </span>
                             <small>{model.reversals.length} 次突破</small>
                           </summary>
                           <div className={v.recordList}>
@@ -552,7 +645,10 @@ export function VerdictView({ state, dispatch }: ViewProps) {
                       {model.deepeningCount > 0 && (
                         <details className={v.recordGroup} open>
                           <summary>
-                            <span>深化问题记录</span>
+                            <span className={v.summaryTitle}>
+                              <i className={v.summaryChevron} aria-hidden="true">▸</i>
+                              <span>深化问题记录</span>
+                            </span>
                             <small>{model.deepeningCount} 条记录</small>
                           </summary>
                           <div className={v.recordList}>

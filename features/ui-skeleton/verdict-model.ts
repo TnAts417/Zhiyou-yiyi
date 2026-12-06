@@ -63,11 +63,7 @@ export function buildVerdictModel(state: SkeletonState, game: Game | null) {
   const modeRaw = verdict?.mode?.trim() ?? '';
   const isDemoOrFallback =
     !modeRaw || /演示|模拟|默认|本地|demo|fallback/i.test(modeRaw);
-  const sourceColophon = !modeRaw
-    ? '本地归档记录'
-    : /演示|demo/i.test(modeRaw)
-      ? `归档来源说明：${modeRaw}（演示环境生成）`
-      : `归档来源：${modeRaw}`;
+  const sourceColophon = conceded ? '庭审探索卷宗 · 认输归档' : '庭审探索卷宗 · 已归档';
 
   // Chapter 2: Cognitive Findings (deduplicated display projection)
   const earlyClose = state.messages.length === 0;
@@ -99,7 +95,8 @@ export function buildVerdictModel(state: SkeletonState, game: Game | null) {
     const clean = text?.trim();
     if (!clean || seenQuestions.has(clean)) return;
     seenQuestions.add(clean);
-    openQuestionItems.push({ text: clean, tag });
+    const resolvedTag = tag ?? (openingStatement && openingStatement.includes(clean) ? '开庭遗留追问' : undefined);
+    openQuestionItems.push({ text: clean, tag: resolvedTag });
   };
   for (const q of verdict?.openQuestions ?? []) pushQuestion(q);
   if (state.pendingQuestion) pushQuestion(state.pendingQuestion, '待查证');
@@ -107,6 +104,16 @@ export function buildVerdictModel(state: SkeletonState, game: Game | null) {
     pushQuestion(record.question, '已搁置');
   }
   if (state.pendingDeepening) pushQuestion(state.pendingDeepening.question, '待深化');
+
+  const isSparseFindings =
+    earlyClose ||
+    (challengedTargets.length === 0 &&
+      followUpReplies.length === 0 &&
+      commonGround.length === 0 &&
+      conditionalConclusions.length === 0 &&
+      disagreements.length === 0 &&
+      !hasAnyClaimChanges &&
+      state.reversals.length === 0);
 
   // Chapter 3: Archival Records & Achievements
   const presentedEvidence: PresentedEvidenceEntry[] = [];
@@ -164,6 +171,7 @@ export function buildVerdictModel(state: SkeletonState, game: Game | null) {
     sourceColophon,
     isDemoOrFallback,
     earlyClose,
+    isSparseFindings,
     openingStatement,
     challengedTargets,
     followUpReplies,

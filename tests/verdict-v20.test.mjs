@@ -53,12 +53,34 @@ test('Verdict V2.0 投影去重开场陈述与重复问题，不把未出示证�
   const model = buildVerdictModel(state, game);
   assert.equal(model.questionChanged, false);
   assert.equal(model.earlyClose, true);
+  assert.equal(model.isSparseFindings, true);
+  assert.equal(model.sourceColophon, '庭审探索卷宗 · 已归档');
   assert.equal(model.presentedEvidence.length, 0);
   assert.deepEqual(model.followUpReplies, []);
   assert.deepEqual(model.commonGround, ['需要具体训练反馈']);
   assert.equal(model.openQuestionItems.length, 1);
   assert.equal(model.earnedCount, 0);
   assert.equal(model.conceded, false);
+});
+
+test('Verdict V2.1 提前结案时为开庭陈述中的遗留追问标注来源标签', () => {
+  const game = begin('正方', '');
+  const opening = game.lines[0].text;
+  const trailingQuestion = opening.split('。').pop()?.trim() ?? opening;
+  game.phase = 'verdict';
+  game.verdict = {
+    summary: '你在开庭陈述后结束了探索，卷宗中尚无交叉质询。',
+    commonGround: [],
+    disagreements: [],
+    conditionalConclusions: [],
+    openQuestions: [trailingQuestion],
+    mode: '模型演示',
+  };
+  const model = buildVerdictModel({ ...initialState }, game);
+  assert.equal(model.isSparseFindings, true);
+  assert.equal(model.openQuestionItems.length, 1);
+  assert.equal(model.openQuestionItems[0].tag, '开庭遗留追问');
+  assert.equal(model.sourceColophon, '庭审探索卷宗 · 已归档');
 });
 
 test('Verdict V2.0 正确区分深化改题、认输结案、真实出示证物与真实成就', () => {

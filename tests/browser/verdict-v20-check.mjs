@@ -278,10 +278,25 @@ try {
   {
     const { context, page } = await openVerdict(1440, 900, { early: true, earned: 0 });
     await page.getByText('开庭前与结案时均未另记个人想法。').waitFor();
+    const p1Check = await page.evaluate(() => {
+      const body = document.querySelector('[data-verdict-body]');
+      const heading = document.querySelector('[data-verdict-body] h2');
+      const marginBottom = heading ? parseFloat(getComputedStyle(heading).marginBottom) : 0;
+      const sectionHeading = [...document.querySelectorAll('[data-verdict-body] h2')].find(el =>
+        el.textContent?.includes('想法对照'),
+      );
+      return {
+        scrollH: body.scrollHeight,
+        clientH: body.clientHeight,
+        headingMarginBottom: sectionHeading ? parseFloat(getComputedStyle(sectionHeading).marginBottom) : marginBottom,
+      };
+    });
+    assert.ok(p1Check.scrollH <= p1Check.clientH + 1, `Early Page 1 should not scroll at 1440x900: ${JSON.stringify(p1Check)}`);
+    assert.ok(p1Check.headingMarginBottom >= 8, `Section heading marginBottom must be >= 8px: ${JSON.stringify(p1Check)}`);
     await page.screenshot({ path: resolve(out, 'verdict-early-p1-1440x900.png'), fullPage: true, animations: 'disabled' });
     await page.getByRole('button', { name: /认知发现/ }).click();
     await page.waitForTimeout(220);
-    await page.getByText(/本场探索在开庭陈述后结束/).waitFor();
+    await page.getByText(/未进入交叉质询/).waitFor();
     await page.screenshot({ path: resolve(out, 'verdict-early-p2-1440x900.png'), fullPage: true, animations: 'disabled' });
     await page.getByRole('button', { name: /探索归档/ }).click();
     await page.waitForTimeout(220);
@@ -289,7 +304,7 @@ try {
     assert.equal(await page.locator('[data-earned="false"]').count(), 4);
     await page.screenshot({ path: resolve(out, 'verdict-zero-badges-p3-1440x900.png'), fullPage: true, animations: 'disabled' });
     await context.close();
-    pass('开庭即结案、无想法合并空状态、0 成就去饱和静态展示验证');
+    pass('开庭即结案、无想法合并空状态、第一页零滚动条与标题间距、0 成就去饱和静态展示验证');
   }
 
   // 3. Conceded closing state (认输结案)

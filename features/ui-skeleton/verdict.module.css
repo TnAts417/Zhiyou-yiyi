@@ -66,7 +66,7 @@
 /* Content Safe Area: strictly inside double hairline border (5.14%..94.56% X, 5.95%..93.09% Y) */
 .safeArea {
   position: absolute;
-  inset: 8.4% 7.6% 9.2% 7.6%;
+  inset: 8.1% 7.6% 8.8% 7.6%;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -84,7 +84,7 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0 clamp(88px, 8.5vw, 140px) clamp(8px, 1.1dvh, 14px);
+  padding: 0 clamp(88px, 8.5vw, 140px) clamp(6px, 0.9dvh, 11px);
   border-bottom: 1px solid var(--v-rule);
 }
 
@@ -99,22 +99,22 @@
   pointer-events: none;
 }
 
-.title {
+.safeArea h1.title {
   margin: 0;
-  font: 800 clamp(30px, 2.75vw, 52px)/1.18 var(--archive-display);
+  font: 800 clamp(28px, 2.6vw, 48px)/1.16 var(--archive-display);
   letter-spacing: 0.22em;
   text-indent: 0.22em;
   color: var(--v-title);
 }
 
 .caseMetaRow {
-  margin-top: clamp(4px, 0.6dvh, 8px);
+  margin-top: clamp(3px, 0.5dvh, 6px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 6px 14px;
-  font: 550 clamp(15px, 1.15vw, 22px)/1.35 var(--archive-display);
+  font: 550 clamp(14.5px, 1.08vw, 20px)/1.35 var(--archive-display);
   letter-spacing: 0.08em;
   color: var(--v-muted);
 }
@@ -145,8 +145,8 @@
 
 .sealImage {
   display: block;
-  width: clamp(58px, 5.2vw, 94px);
-  height: clamp(58px, 5.2vw, 94px);
+  width: clamp(56px, 4.9vw, 88px);
+  height: clamp(56px, 4.9vw, 88px);
   object-fit: contain;
   transform: rotate(-6deg);
   mix-blend-mode: multiply;
@@ -169,12 +169,12 @@
    ============================================================================ */
 .indexNav {
   flex: none;
-  margin-top: clamp(10px, 1.35dvh, 18px);
+  margin-top: clamp(8px, 1.05dvh, 13px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(8px, 1vw, 16px);
   border-bottom: 1px solid var(--v-rule);
-  padding-bottom: clamp(8px, 1.1dvh, 14px);
+  padding-bottom: clamp(7px, 0.95dvh, 11px);
 }
 
 .indexTab.indexTab {
@@ -183,13 +183,13 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: clamp(38px, 4.1dvh, 48px);
-  padding: 7px 14px;
+  min-height: clamp(36px, 3.8dvh, 44px);
+  padding: 6px 14px;
   border: 1px solid rgba(128, 108, 82, 0.56);
   border-radius: 0;
   background: rgba(232, 220, 194, 0.68);
   color: var(--v-ink);
-  font: 650 clamp(15px, 1.04vw, 19.5px)/1.3 var(--archive-display);
+  font: 650 clamp(14.5px, 1vw, 18.5px)/1.3 var(--archive-display);
   letter-spacing: 0.06em;
   clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
   box-shadow: inset 0 0 0 2px rgba(244, 234, 211, 0.45);
@@ -255,7 +255,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  padding: clamp(14px, 2dvh, 24px) 10px clamp(10px, 1.4dvh, 16px) 2px;
+  padding: clamp(12px, 1.55dvh, 18px) 12px clamp(8px, 1.1dvh, 12px) 10px;
   scrollbar-width: thin;
   scrollbar-color: rgba(132, 109, 77, 0.62) transparent;
 }
@@ -280,22 +280,26 @@
 .chapterPane {
   display: flex;
   flex-direction: column;
-  gap: clamp(16px, 2.2dvh, 26px);
+  gap: clamp(14px, 1.85dvh, 22px);
   animation: chapterTurn 220ms ease-out both;
 }
 
-/* Typography helpers — full safe-area width, NO premature max-width breaks */
-.sectionHeading {
-  margin: 0 0 clamp(8px, 1dvh, 12px);
+.chapterPaneSparse {
+  gap: clamp(16px, 2.2dvh, 24px);
+}
+
+/* Typography helpers — raised specificity to out-specify legacy .root h1..h4, .root p { margin: 0 } */
+.safeArea h2.sectionHeading {
+  margin: 0 0 clamp(10px, 1.35dvh, 14px);
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 700 clamp(19px, 1.32vw, 25px)/1.3 var(--archive-display);
+  font: 700 clamp(18.5px, 1.26vw, 24px)/1.3 var(--archive-display);
   letter-spacing: 0.08em;
   color: var(--v-title);
 }
 
-.sectionHeading::before {
+.safeArea h2.sectionHeading::before {
   content: '';
   width: 4px;
   height: 0.92em;
@@ -303,15 +307,15 @@
   flex: none;
 }
 
-.prose {
+.safeArea p.prose {
   margin: 0;
-  font: 460 clamp(16px, 1.06vw, 20px)/1.72 var(--archive-body);
+  font: 460 clamp(15.5px, 1.02vw, 19px)/1.68 var(--archive-body);
   color: var(--v-ink);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
-.mutedNote {
+.safeArea p.mutedNote {
   margin: 0;
   font: 460 clamp(14.5px, 0.92vw, 17px)/1.6 var(--archive-body);
   color: var(--v-muted);
@@ -322,7 +326,7 @@
    Chapter 01: 议题与立场
    ============================================================================ */
 .topicHero {
-  padding: clamp(12px, 1.6dvh, 20px) clamp(16px, 1.8vw, 26px);
+  padding: clamp(11px, 1.4dvh, 17px) clamp(16px, 1.8vw, 24px);
   background: rgba(173, 146, 102, 0.12);
   border-top: 1px solid var(--v-rule);
   border-bottom: 1px solid var(--v-rule);
@@ -334,7 +338,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
 }
 
 .stanceBadge {
@@ -342,7 +346,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 12px;
-  font: 650 clamp(13.5px, 0.86vw, 16px)/1.35 var(--archive-display);
+  font: 650 clamp(13.5px, 0.85vw, 15.5px)/1.35 var(--archive-display);
   letter-spacing: 0.06em;
   color: #f4ead6;
   background: var(--v-pro);
@@ -354,37 +358,37 @@
 }
 
 .topicStatusNote {
-  font: 500 clamp(13.5px, 0.86vw, 16px)/1.4 var(--archive-body);
+  font: 500 clamp(13.5px, 0.85vw, 15.5px)/1.4 var(--archive-body);
   color: var(--v-muted);
 }
 
-.originalQuestionLine {
+.safeArea p.originalQuestionLine {
   margin: 0 0 6px;
   font: 480 clamp(14.5px, 0.94vw, 17.5px)/1.55 var(--archive-body);
   color: var(--v-muted);
 }
 
-.coreQuestion {
+.safeArea h2.coreQuestion {
   margin: 0;
-  font: 750 clamp(22px, 1.72vw, 32px)/1.42 var(--archive-display);
+  font: 750 clamp(21px, 1.65vw, 30px)/1.38 var(--archive-display);
   color: var(--v-title);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
-.summaryLead {
-  margin: 10px 0 0;
+.safeArea p.summaryLead {
+  margin: 11px 0 0;
   padding-top: 10px;
   border-top: 1px solid var(--v-rule-soft);
-  font: 480 clamp(15.5px, 1.02vw, 19px)/1.68 var(--archive-body);
+  font: 480 clamp(15px, 0.98vw, 18px)/1.62 var(--archive-body);
   color: var(--v-ink);
 }
 
-.personalNote {
-  margin-top: 10px;
+.safeArea p.personalNote {
+  margin: 10px 0 0;
   padding-left: 14px;
   border-left: 2px solid rgba(128, 108, 82, 0.56);
-  font: 460 clamp(14.5px, 0.94vw, 17.5px)/1.65 var(--archive-body);
+  font: 460 clamp(14.5px, 0.94vw, 17.5px)/1.62 var(--archive-body);
   color: var(--v-muted);
 }
 
@@ -406,18 +410,19 @@
   background: rgba(246, 237, 218, 0.36);
 }
 
-.thoughtColumn h3 {
-  margin: 0 0 6px;
+.safeArea .thoughtColumn h3 {
+  margin: 0 0 7px;
   font: 700 clamp(15.5px, 0.98vw, 18.5px)/1.35 var(--archive-display);
   letter-spacing: 0.06em;
   color: var(--v-muted);
 }
 
-.mergedEmptyNote {
-  padding: 10px 14px;
+.safeArea p.mergedEmptyNote {
+  margin: 0;
+  padding: 11px 16px;
   border-left: 2px solid var(--v-rule);
-  background: rgba(246, 237, 218, 0.3);
-  font: 460 clamp(15px, 0.94vw, 17.5px)/1.6 var(--archive-body);
+  background: rgba(246, 237, 218, 0.36);
+  font: 460 clamp(14.5px, 0.92vw, 17px)/1.6 var(--archive-body);
   color: var(--v-muted);
 }
 
@@ -425,44 +430,72 @@
 .positionsGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(14px, 2vw, 30px);
+  gap: clamp(14px, 1.9vw, 28px);
 }
 
 .positionColumn {
   padding: 12px 16px;
   border-top: 2px solid var(--v-pro);
-  background: rgba(246, 237, 218, 0.32);
+  background: rgba(246, 237, 218, 0.36);
 }
 
 .positionColumn[data-side='con'] {
   border-top-color: var(--v-con);
 }
 
-.positionColumn h3 {
-  margin: 0 0 6px;
-  font: 700 clamp(16.5px, 1.08vw, 20.5px)/1.35 var(--archive-display);
+.safeArea .positionColumn h3 {
+  margin: 0 0 7px;
+  font: 700 clamp(16px, 1.04vw, 19.5px)/1.35 var(--archive-display);
   color: var(--v-pro);
 }
 
-.positionColumn[data-side='con'] h3 {
+.safeArea .positionColumn[data-side='con'] h3 {
   color: var(--v-con);
 }
 
+.safeArea .positionColumn p.prose {
+  font-size: clamp(15px, 0.98vw, 18px);
+  text-wrap: balance;
+}
+
 /* ============================================================================
-   Chapter 02: 认知发现 (Dynamic 2-Column or Full-Width Expansion)
+   Chapter 02: 认知发现 (Sparse Dossier Mode + Rich 2-Column Editorial Spread)
    ============================================================================ */
-.earlyCloseBanner {
-  padding: 12px 18px;
+.safeArea p.earlyCloseBanner {
+  margin: 0;
+  padding: 10px 16px;
   border-left: 3px solid var(--v-gold);
-  background: rgba(173, 146, 102, 0.14);
-  font: 550 clamp(16px, 1.05vw, 19.5px)/1.65 var(--archive-body);
+  background: rgba(173, 146, 102, 0.13);
+  font: 520 clamp(14.5px, 0.95vw, 17.5px)/1.55 var(--archive-body);
   color: var(--v-title);
+}
+
+.sparseBottomGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  align-items: stretch;
+}
+
+.dossierCard {
+  padding: 16px 20px 20px;
+  min-height: 118px;
+  border-top: 2px solid var(--v-rule);
+  background: rgba(246, 237, 218, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dossierCardAccent {
+  border-top-color: var(--v-blue);
+  background: rgba(246, 237, 218, 0.42);
 }
 
 .findingsGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: clamp(18px, 2.4vw, 36px);
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 0;
   align-items: start;
 }
 
@@ -473,24 +506,53 @@
 .findingCol {
   display: flex;
   flex-direction: column;
-  gap: clamp(14px, 2dvh, 22px);
+  gap: clamp(14px, 1.8dvh, 20px);
   min-width: 0;
+  padding-right: clamp(18px, 2vw, 28px);
+}
+
+.findingsGridSingle .findingCol {
+  padding-right: 0;
+}
+
+.findingColRight {
+  padding-right: 0;
+  padding-left: clamp(18px, 2vw, 28px);
+  border-left: 1px solid rgba(128, 108, 82, 0.34);
 }
 
 .findingBlock {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+}
+
+.sectionRule {
+  height: 1px;
+  background: var(--v-rule-soft);
+}
+
+.panelTint {
+  padding: 12px 15px;
+  border-top: 1px solid var(--v-rule-soft);
+  background: rgba(246, 237, 218, 0.36);
 }
 
 .quoteExcerpt {
   margin: 0;
-  padding: 10px 15px;
-  border-left: 3px solid rgba(128, 108, 82, 0.65);
-  background: rgba(246, 237, 218, 0.38);
-  font: 480 clamp(15.5px, 1.02vw, 19px)/1.68 var(--archive-body);
+  padding: 12px 16px;
+  border-left: 3px solid rgba(128, 108, 82, 0.68);
+  background: rgba(246, 237, 218, 0.44);
+  font: 480 clamp(15.5px, 1vw, 18.5px)/1.7 var(--archive-body);
   color: var(--v-ink);
   overflow-wrap: anywhere;
+}
+
+.quoteExcerptPrimary {
+  padding: 14px 18px;
+  border-top: 1px solid var(--v-rule-soft);
+  border-bottom: 1px solid var(--v-rule-soft);
+  border-left: 3.5px solid var(--v-blue);
+  background: rgba(246, 237, 218, 0.48);
 }
 
 .inlineTag {
@@ -500,7 +562,7 @@
   border: 1px solid rgba(128, 108, 82, 0.52);
   background: rgba(173, 149, 99, 0.16);
   color: var(--v-muted);
-  font: 600 clamp(11.5px, 0.74vw, 13.5px)/1.35 var(--archive-display);
+  font: 600 clamp(11.5px, 0.74vw, 13px)/1.35 var(--archive-display);
   vertical-align: 1px;
 }
 
@@ -516,7 +578,7 @@
 .bulletList li {
   position: relative;
   padding-left: 16px;
-  font: 460 clamp(15.5px, 1.02vw, 19px)/1.68 var(--archive-body);
+  font: 460 clamp(15px, 0.98vw, 18px)/1.65 var(--archive-body);
   color: var(--v-ink);
   overflow-wrap: anywhere;
 }
@@ -525,7 +587,7 @@
   content: '◇';
   position: absolute;
   left: 0;
-  top: 0.1em;
+  top: 0.12em;
   font-size: 0.72em;
   color: #8b6a3e;
 }
@@ -534,11 +596,17 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  margin-top: 10px;
 }
 
-.subHeading {
+.findingBlock > .sectionHeading + .subGroup,
+.dossierCard > .sectionHeading + .subGroup {
+  margin-top: 0;
+}
+
+.safeArea h3.subHeading {
   margin: 0;
-  font: 700 clamp(15px, 0.96vw, 18px)/1.4 var(--archive-display);
+  font: 700 clamp(14.5px, 0.92vw, 17px)/1.4 var(--archive-display);
   color: var(--v-muted);
   letter-spacing: 0.05em;
 }
@@ -574,21 +642,37 @@
   border-bottom: 1px solid var(--v-rule);
 }
 
-.medallion {
+.medallion.medallion {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 6px 8px 8px;
+  padding: 6px 8px 10px;
   background: transparent;
   border: 0;
   color: inherit;
   cursor: default;
 }
 
-.medallionInteractive {
+.medallionInteractive.medallionInteractive {
   cursor: pointer;
+}
+
+.medallionInteractive.medallionInteractive:hover:not(:disabled),
+.medallionInteractive.medallionInteractive:active:not(:disabled) {
+  background: transparent;
+}
+
+.medallionInteractive[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 44px;
+  height: 2px;
+  background: var(--v-seal);
 }
 
 .medallionInteractive:hover .medallionArt,
@@ -717,6 +801,24 @@
   display: none;
 }
 
+.summaryTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.summaryChevron {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.85em;
+  color: #8b6a3e;
+  transition: transform 160ms ease;
+}
+
+.recordGroup[open] .summaryChevron {
+  transform: rotate(90deg);
+}
+
 .recordGroup summary small {
   font: 500 clamp(13px, 0.82vw, 15px)/1.3 var(--archive-body);
   color: var(--v-muted);
@@ -762,8 +864,8 @@
    ============================================================================ */
 .footer {
   flex: none;
-  margin-top: clamp(8px, 1.1dvh, 14px);
-  padding-top: clamp(10px, 1.2dvh, 14px);
+  margin-top: clamp(6px, 0.9dvh, 11px);
+  padding-top: clamp(8px, 1dvh, 12px);
   border-top: 1px solid var(--v-rule);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -978,7 +1080,7 @@
     padding: 0 56px 8px;
   }
 
-  .title {
+  .safeArea h1.title {
     font-size: clamp(23px, 5.5vw, 30px);
     letter-spacing: 0.14em;
     text-indent: 0.14em;
@@ -1014,14 +1116,27 @@
   }
 
   .body {
-    padding: 10px 6px 8px 0;
+    padding: 10px 6px 8px 4px;
   }
 
   .thoughtsGrid,
   .positionsGrid,
-  .findingsGrid {
+  .findingsGrid,
+  .sparseBottomGrid {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+
+  .findingCol,
+  .findingColRight {
+    padding-left: 0;
+    padding-right: 0;
+    border-left: 0;
+  }
+
+  .findingColRight {
+    padding-top: 12px;
+    border-top: 1px solid var(--v-rule-soft);
   }
 
   .achievementRow {
