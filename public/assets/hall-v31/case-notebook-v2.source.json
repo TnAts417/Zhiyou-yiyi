@@ -1,0 +1,18 @@
+{
+  "source": "D:\\College\\Zhihu\\素材v2.0\\手记新.png",
+  "sourceSha256": "d1f12877fca1cd6662fd0ce447df81b93a12a77d2060f2a6a6d02395c03a9c76",
+  "sourceDimensions": [
+    1535,
+    864
+  ],
+  "sourceMode": "RGBA",
+  "sourceAlphaRange": [
+    0,
+    254
+  ],
+  "output": "case-notebook-v2.webp",
+  "outputSha256": "d74c67922053d8b54ac728c7787d23f5e86909f08e67cc5fc12d879a40d5eb5b",
+  "conversion": "Lossless WebP; no resizing, crop, repaint or generation",
+  "usage": "Current CaseNotebook background; previous case-notebook.webp remains available",
+  "origin": "User-provided project artwork"
+}

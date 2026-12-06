@@ -2,11 +2,11 @@ import type {Card} from '../../types'
 import {useLive} from './live-context'
 import {resolveCard} from './live-evidence'
 
-export function CardSources({card,label='阅读原文 ↗'}:{card:Card;label?:string}){
+export function CardSources({card,label='阅读原文 ↗',showLink=true}:{card:Card;label?:string;showLink?:boolean}){
   const sources=card.investigation?.sources??[{card,quote:card.excerpt}]
   return <>{sources.map(({card:source,quote})=><div key={source.id}>
     <p>{source.source==='zhihu'?'知乎':'演示材料'} · {source.author||source.sourceType||source.type} {source.readScope}</p>
-    {source.url&&<a href={source.url} target="_blank" rel="noreferrer">{card.investigation?source.title+' · ':''}{label}</a>}
+    {showLink&&source.url&&<a href={source.url} target="_blank" rel="noreferrer">{card.investigation?source.title+' · ':''}{label}</a>}
     {quote&&<details><summary>查看来源摘录</summary><blockquote>{quote}</blockquote></details>}
   </div>)}</>
 }

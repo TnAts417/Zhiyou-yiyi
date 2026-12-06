@@ -45,7 +45,7 @@ export function Scene({ name, children }: { name: AssetName; children?: ReactNod
   return <div className={styles.scene} data-scene={name}><AssetSlot name={name} className={styles.sceneBackground} /><div className={styles.sceneVignette} />{children}</div>;
 }
 
-export function Dialogue({ speaker, text, tag = '演示台词', complete = false, onRead }: { speaker: string; text: string; tag?: string; complete?: boolean; onRead?: () => void }) {
+export function Dialogue({ speaker, text, tag = '演示台词', complete = false, onRead, immersive = false }: { speaker: string; text: string; tag?: string; complete?: boolean; onRead?: () => void; immersive?: boolean }) {
   const [visible, setVisible] = useState(0);
   const typingTimer = useRef<number | undefined>(undefined);
   const textId = useId();
@@ -56,8 +56,8 @@ export function Dialogue({ speaker, text, tag = '演示台词', complete = false
     typingTimer.current = window.setInterval(() => { count += 2; setVisible(Math.min(count, text.length)); if (count >= text.length) window.clearInterval(typingTimer.current); }, 28);
     return () => window.clearInterval(typingTimer.current);
   }, [text, complete]);
-  return <section className={styles.dialogueBox} aria-label="庭审对白">
-    <div className={styles.speakerPlate}>{speaker}</div><span className={styles.dialogueTag}>{tag}</span>
+  return <section className={styles.dialogueBox} aria-label="庭审对白" data-immersive={immersive || undefined}>
+    <div className={styles.speakerPlate}>{speaker}{immersive && tag && <span>{tag}</span>}</div>{!immersive && <span className={styles.dialogueTag}>{tag}</span>}
     <button className={styles.dialogueText} onClick={() => { window.clearInterval(typingTimer.current); setVisible(text.length); onRead?.(); }} aria-label="显示完整对白" aria-describedby={textId}><span id={textId} className={styles.srOnly}>{text}</span><span aria-hidden="true">{complete ? text : text.slice(0, visible)}{!complete && visible < text.length && <span className={styles.dialogueCursor}>▾</span>}</span></button>
   </section>;
 }

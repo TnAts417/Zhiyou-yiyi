@@ -1,0 +1,18 @@
+{
+  "source": "D:\\College\\Zhihu\\素材v2.0\\手记.png",
+  "sourceSha256": "4ad00de38539a838c5e1bc34964a72295869f1f44bd9b1b53b38a2eb2fe1fca2",
+  "sourceDimensions": [
+    1672,
+    941
+  ],
+  "mode": "RGBA",
+  "output": "case-notebook.webp",
+  "conversion": "Pillow lossless WebP, no resizing, cropping or painting",
+  "edgeInspection": "6419 chromatic fringe pixels all have alpha <=16/255; runtime SVG alpha transfer removes these without modifying the source or text",
+  "runtimeAlphaTransfer": {
+    "slope": 1.067,
+    "intercept": -0.067
+  },
+  "origin": "User-provided project artwork",
+  "outputSha256": "7c238c76c32d07f85033345e5ebb270103c09e7fdb931ce98f6e4fae756bc669"
+}

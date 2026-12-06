@@ -12,6 +12,7 @@ import InvestigationResults from './InvestigationResults'
 import WitnessInterview from './WitnessInterview'
 import {emptyPlaceWorkspace,findInvestigationDraft,saveInvestigationDraft,type InquiryResult,type PlaceWorkspace,type SearchScope} from './investigation-workspace'
 import styles from './ui-skeleton.module.css'
+import wallStyles from './investigation-evidence-wall.module.css'
 
 const goals={archive:'要搜索的材料或主题',witness:'想了解哪类人的经历？',counterexample:'要检验的论点原句',forum:'想比较哪个具体问题？'}
 
@@ -152,11 +153,16 @@ export default function InvestigationView({state,dispatch}:ViewProps){
   }
   const legacyRecord=state.searchHistory.find(record=>record.id===state.research.currentRecordId&&record.place===place)
   const legacyIds=result?[]:legacyRecord?.evidenceIds??[]
+  const resultActions=<>
+    {!state.closed&&!!result?.sources.length&&['analysis_error','unprocessed'].includes(result.status)&&<button disabled={!!busy} onClick={retry}>重新整理</button>}
+    {!state.closed&&<button disabled={!!busy} onClick={()=>show('query')}>调整调查 →</button>}
+    <button onClick={pause}>返回大厅 →</button>
+  </>
   return <section className={styles.investigationScreen} aria-label="调查取证">
     <Scene key={place} name={place}/>
     <div className={styles.investigationPanel}>
       <header className={styles.investigationHead}>
-        <div><span className={styles.locationBadge}>调查取证</span><h1>{currentPlace.title}</h1><p>{currentPlace.description}</p></div>
+        <div><span className={styles.locationBadge}>调查取证 · {state.closed ? '只读档案' : state.courtHasOpened ? '庭审已暂停' : '尚未开庭'}</span><h1>{currentPlace.title}</h1><p>{currentPlace.description}</p></div>
         <button className={styles.secondary} onClick={()=>dispatch({type:'open-room'})}>证物管理室</button><button className={styles.secondary} onClick={pause}>← 返回大厅</button>
       </header>
       <div className={styles.investigationWorktable}>
@@ -166,7 +172,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         </button>)}</nav>
         <article className={styles.investigationBrief}><AssetSlot name="investigationHall" className={styles.briefBackdrop}/><div>
           <PreviewTag>调查</PreviewTag><h2>调查手记</h2><p>{topic}</p>
-          <dl><dt>待证问题</dt><dd>{goal||guide.goal}</dd><dt>建议地点</dt><dd>{places.find(item=>item.id===guide.place)?.title} · {guide.prompt}</dd></dl>
+          <dl><dt>当前争议</dt><dd>{state.courtHasOpened ? scope.argument : '首次开庭后形成争议焦点。'}</dd><dt>待证问题</dt><dd>{goal||guide.goal}</dd><dt>建议地点</dt><dd>{places.find(item=>item.id===guide.place)?.title} · {guide.prompt}</dd></dl>
           <div className={styles.investigationActions}>
             {(result||legacyRecord)&&<button className={styles.secondary} onClick={()=>show('results')}>查看上次结果</button>}
             {!state.closed&&<button className={styles.primary} onClick={()=>show('query')}>调查此处 →</button>}
@@ -193,17 +199,12 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
       </form>
     </GameDialog>}
-    {(dialog==='results'||dialog==='interview'&&!witness)&&<GameDialog title="调查所得" subtitle={currentPlace.title} onClose={()=>close()} wide>
-      {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
-      {result&&area.scope&&<p>调查记录 · {area.scope.topic} · {area.scope.goal}</p>}
-      {result?<InvestigationResults area={area} result={result} collected={state.collectedIds} busy={!!busy||state.closed}
-        patch={patch} collect={collectCard} ask={ask} openInterview={openInterview}/>
-        :<><p>可到证物管理室查看此前的搜索记录。</p>{state.evidenceCards.filter(card=>legacyIds.includes(card.id)).map(card=><p key={card.id}>{card.title}</p>)}</>}
-      <div className={styles.resultsBottom}>
-        {!state.closed&&!!result?.sources.length&&['analysis_error','unprocessed'].includes(result.status)&&<button className={styles.secondary} disabled={!!busy} onClick={retry}>重新整理</button>}
-        {!state.closed&&<button className={styles.textButton} disabled={!!busy} onClick={()=>show('query')}>调整调查 →</button>}
-        <button className={styles.primary} onClick={pause}>返回大厅 →</button>
-      </div>
+    {(dialog==='results'||dialog==='interview'&&!witness)&&<GameDialog title="调查所得" subtitle={currentPlace.title+'/ 结果'} onClose={()=>close()} className={wallStyles.dialog}>
+      {(busy||area.error)&&<div className={wallStyles.record}>{busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}</div>}
+      {result?<InvestigationResults key={area.stamp?.id??place} area={area} result={result} collected={state.collectedIds} busy={!!busy} closed={state.closed}
+        legacyCardIds={game?.lines.flatMap(line=>line.evidence?[]:line.cardIds??[])??[]} patch={patch} collect={collectCard}
+        uncollect={id=>dispatch({type:'uncollect',id})} ask={ask} openInterview={openInterview} actions={resultActions}/>
+        :<div className={wallStyles.record}><p>可到证物管理室查看此前的搜索记录。</p>{state.evidenceCards.filter(card=>legacyIds.includes(card.id)).map(card=><p key={card.id}>{card.title}</p>)}<div className={styles.resultsBottom}>{resultActions}</div></div>}
     </GameDialog>}
     {dialog==='interview'&&witness&&<WitnessInterview key={witness.id} witness={witness} suggestions={result?.witnessQuestions?.[witness.id]??[]} turns={area.turns[witness.id]??[]}
       draft={area.witnessDrafts?.[witness.id]??''} busy={busy} error={area.error} closed={state.closed}

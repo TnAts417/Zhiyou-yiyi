@@ -1,8 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { AssetSlot, GameDialog, PreviewTag, Scene } from './components';
-import { skeletonAssets } from './assets';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { AssetSlot, GameDialog } from './components';
 import { mvpCase, type SkeletonState, type UICase } from './state';
 import styles from './ui-skeleton.module.css';
+import { skeletonAssets } from './assets';
 import entrance from './entrance.module.css';
 
 export function Emblem({ className }: { className?: string }) {
@@ -50,7 +50,6 @@ type EntranceProps = {
 };
 
 export default function EntranceView({ opening, dossier, restoredCase, onIntake, onShowDossier, onCloseDossier, onConfirm, onSkip, onResume }: EntranceProps) {
-
   const skip = useRef<HTMLButtonElement>(null);
   const caseEntry = useRef<HTMLButtonElement>(null);
   const wasDossier = useRef(false);
@@ -61,36 +60,31 @@ export default function EntranceView({ opening, dossier, restoredCase, onIntake,
   }, [opening, dossier]);
   const status = restoredCase?.closed ? '已归档' : restoredCase?.courtHasOpened ? '庭审进度已保存' : '待开庭';
 
-  return <section className={entrance.gate} data-opening={opening} aria-label="知有异议大门">
-    <Scene name="titleBackdrop" />
+  return <section className={entrance.gate} data-opening={opening} style={{ '--hall-interior': `url("${skeletonAssets.hallInterior.src}")` } as CSSProperties} aria-label="知有异议大门">
     <div className={entrance.gateCamera} aria-hidden="true">
-      <div className={entrance.gateArch}>
-        <div className={entrance.hallBeyond}><AssetSlot name="caseHall" /></div>
-        <div className={entrance.doorLighting} />
+      <div className={entrance.stage} data-gate-stage>
         <div className={entrance.doorway}>
-          <div className={entrance.leftLeaf} data-asset-slot="gateLeftLeaf">{skeletonAssets.gateLeftLeaf.src ? <AssetSlot name="gateLeftLeaf" className={entrance.gateArt} /> : <><i /><i /><i /></>}</div>
-          <div className={entrance.rightLeaf} data-asset-slot="gateRightLeaf">{skeletonAssets.gateRightLeaf.src ? <AssetSlot name="gateRightLeaf" className={entrance.gateArt} /> : <><i /><i /><i /></>}</div>
-          <div className={entrance.lock} data-asset-slot="gateLock">{skeletonAssets.gateLock.src ? <AssetSlot name="gateLock" className={entrance.gateArt} /> : <i />}</div>
+          <div className={entrance.glow} />
+          <div className={entrance.leftLeaf} /><div className={entrance.rightLeaf} />
+          <div className={entrance.seam} /><div className={entrance.lock}>◆</div>
         </div>
+        <div className={entrance.frame} />
+        <div className={entrance.floorLight} />
+        <div className={entrance.dust}>{[0,1,2,3,4,5].map(i => <i key={i} style={{left: (32 + i * 7) + '%', top: (40 + (i * 17) % 42) + '%'}} />)}</div>
       </div>
-      <div className={entrance.gateLamp} data-side="left"><i /></div>
-      <div className={entrance.gateLamp} data-side="right"><i /></div>
     </div>
     <div className={entrance.gateFurniture} inert={opening}>
       <header className={entrance.gateTitle}>
-        <Emblem className={entrance.gateEmblem} />
-        <h1>知有异议</h1>
-        <p>思辨法庭</p>
+        <img className={entrance.gateEmblem} src="/assets/entrance/emblem.webp" alt="" />
+        <h1><img src="/assets/entrance/wordmark.webp" alt="知有异议 · Beyond the Verdict" /></h1>
       </header>
       <div className={entrance.entryDesk}>
         <div className={entrance.entryButtons}>
           <button className={entrance.entryPlate} onClick={onIntake} type="button">
-            <span aria-hidden="true" className={entrance.plateGlyph}>◇</span>
             <span><strong>提出我的议题</strong><small>自主案件受理</small></span>
           </button>
           <button ref={caseEntry} className={entrance.entryPlate} data-featured="true" onClick={onShowDossier} type="button">
-            <span aria-hidden="true" className={entrance.plateGlyph}>▤</span>
-            <span><strong>选择已有案件</strong><small>案件 02 · {mvpCase.title}</small></span><span aria-hidden="true">→</span>
+            <span><strong>选择已有案件</strong><small>案件 02 · {mvpCase.title}</small></span>
           </button>
         </div>
         {restoredCase && <button className={entrance.resume} onClick={onResume}>继续本案 <span>{restoredCase.activeCase.title} · {status}</span> →</button>}
@@ -104,11 +98,7 @@ export default function EntranceView({ opening, dossier, restoredCase, onIntake,
       <CaseDossier current={mvpCase} />
     </GameDialog>}
     {opening && <div className={entrance.openingLayer}>
-      <div className={entrance.closingDossier} aria-hidden="true">
-        <AssetSlot name="caseCover" />
-        <span>{skeletonAssets.dossierSeal.src ? <AssetSlot name="dossierSeal" /> : '卷宗已确认'}</span>
-      </div>
-      <p className={entrance.openingNotice} role="status">卷宗已确认 · 正在开启大门</p>
+      <p className={entrance.openingNotice} role="status">正在开启大门</p>
       <button ref={skip} className={styles.secondary} onClick={onSkip}>跳过开门动画 →</button>
     </div>}
   </section>;

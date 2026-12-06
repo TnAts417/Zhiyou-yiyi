@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 530" fill="none">
+<defs>
+ <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(23)"><path d="M0 0v7" stroke="#161f21" stroke-width="1.4"/></pattern>
+ <pattern id="fine" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-34)"><path d="M0 0v5" stroke="#c5a780" stroke-width=".8"/></pattern>
+ <pattern id="sunlines" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 3.5h4" stroke="#e4a17c" opacity=".22" stroke-width=".6"/></pattern>
+ <linearGradient id="sun" x2=".8" y2="1"><stop stop-color="#e78362"/><stop offset="1" stop-color="#a94437"/></linearGradient>
+ <linearGradient id="stone" x2="1" y2=".2"><stop stop-color="#8b785d"/><stop offset=".44" stop-color="#c5ad87"/><stop offset="1" stop-color="#5f584a"/></linearGradient>
+ <g id="col"><path d="M0 4h65v10H0zM-3 0h72v5H-3zM4 20h57l-5 10H10z" fill="url(#stone)"/><path d="M9 31h48l-2 270H11z" fill="#514f43"/><path d="M9 31h46l-3 270H12z" fill="url(#fine)"/><path d="M13 34v265m7-264-1 264m8-264-1 264m8-264v264m8-264-1 264m8-264-2 264" stroke="#ba9e77" stroke-width="2"/><path d="M0 16h65M8 30h52" stroke="#bca581" stroke-width="2"/></g>
+</defs>
+<!-- sunset and distant court architecture -->
+<circle cx="425" cy="225" r="196" fill="url(#sun)"/>
+<circle cx="425" cy="225" r="196" fill="url(#sunlines)"/>
+<circle cx="425" cy="225" r="208" stroke="#b99d74" stroke-opacity=".42" stroke-dasharray="1 6"/>
+<g stroke="#c5a47b" opacity=".38" stroke-width=".8">
+ <path d="m203 120 56 23m-46-46 60 32m-44-51 55 37M518 29l-12 35m193 7-99 61m112-41-105 55M154 238l80-1m76-220 23 42m-53-34 32 47M618 245l102-5"/>
+ <path d="M38 374 174 261l135 113zM60 371l114-94 112 94zm-14 10h244m-233 7h228m-224 7h220m-215 7h212M0 423l332-8m-329 21 327-9"/>
+ <path d="M76 404v78m11-78v78m18-79v79m11-79v79m26-80v80m11-80v80m22-81v81m11-81v81m23-81v81m11-81v81m23-81v81m11-81v81"/>
+</g>
+<g transform="translate(633 -10) rotate(6) scale(1.04 1.48)" opacity=".62"><use href="#col"/></g>
+<g transform="translate(695 26) rotate(6) scale(.82 1.26)" opacity=".42"><use href="#col"/></g>
+<!-- counsel's cropped classic profile in original woodcut style -->
+<g stroke-linejoin="round" stroke-linecap="round">
+<!-- swept coat and far shoulder -->
+<path d="M528 262c20 8 27 17 38 28l43 24c28 15 43 51 61 93l49 133H220l13-71 18-87c5-22 17-35 36-44l68-40 36-29z" fill="#202a2b" stroke="#161c1d" stroke-width="5"/>
+<path d="m544 292 49 27q27 11 40 41l72 165h-95l-49-102z" fill="url(#fine)" opacity=".58"/>
+<path d="m286 351 51-34-31 106-40 92-48 15 30-141q2-28 38-38z" fill="#37403d" stroke="#131c1c" stroke-width="4"/>
+<path d="m284 354-25 55-13 67m59-135-28 64-15 43m-4 54 22-59" stroke="#ad9679" opacity=".62"/>
+<!-- neck -->
+<path d="m405 223 74-64 20 86 27 28-37 95-65-6-48-64 32-31z" fill="#c89672" stroke="#202626" stroke-width="4"/>
+<path d="m402 257 63-47-21 57-41 22-13-5z" fill="#72564b"/>
+<path d="m459 230 14-15-25 54-39 20 1-9z" fill="url(#hatch)" opacity=".7"/>
+<!-- face clearly left facing, nose, cheekbone, angular jaw -->
+<path d="M342 110c15-36 59-57 101-49 44 9 68 38 65 76l-12 54-19 31-24 10-15 24c-12 14-26 23-51 30-13 3-22-2-26-13l-6-16-12-7 3-12-8-7 4-13-17-4c-6-2-5-7-2-13l15-25-6-22z" fill="#e7c19a" stroke="#202626" stroke-width="4"/>
+<path d="m341 176-4-20 29-7 24 6-10 10-21-3-13 7z" fill="#c19777"/>
+<path d="m344 177 9-10 24-2-6 7-18 1z" fill="#303032"/>
+<path d="m351 175 18-3-7 7-8 1z" fill="#f5e0bc"/>
+<path d="m354 174 5-1-1 6-5 1z" fill="#202526"/>
+<path d="m343 164 11-10 21-4 9 5-23 4z" fill="#1a2427"/>
+<path d="m333 202-7 8 17 4 6-5" stroke="#70574c" stroke-width="2"/>
+<path d="m340 231 12-3 14-5-12 9-10 2zm5 9 16-6-6 8-9 2z" fill="#78564c"/>
+<path d="m374 201 43-23 20-21-14 33-25 16z" fill="#d3a480"/>
+<path d="m358 251 10 4 13-3-15 7z" fill="#ae8068"/>
+<path d="m378 276 31-14 22-21-9 19-27 20z" fill="#9c7560"/>
+<!-- original cropped cut and temple sweep -->
+<path d="M338 152c-11-8-15-14-16-25l-8 9c-3-14 0-24 7-34l-18 7c4-18 15-31 33-44l-18 2c15-18 33-26 52-28l-11-6c19-8 44-9 63-2l-6-9c27 2 49 9 63 24l9-7 2 10c26 9 42 24 47 48l8-4c0 15-4 26-9 37l7-2c-1 16-9 29-17 41l8-1c-5 17-15 28-31 37l-6 26-14-15-10-32-6-23-9 10-5 24-9-15-4-30-9 7 1-23-20 13 10-29c-21 18-40 28-61 30l9-10-27 11 13-17z" fill="#1e292b" stroke="#192124" stroke-width="3"/>
+<path d="M321 103q41-49 98-48m-87 62q53-49 95-51m-96 64q43-38 79-45m-54 49q44-23 59-48m-27 44q20-17 31-35m8-65q34 10 47 33m-35-16q30 16 36 29m3-20q21 21 25 44m-19-28q15 27 11 42m12-33q9 24 4 40m11-21q0 28-12 43m10-2-14 23" stroke="#887f6e" stroke-width="1.6"/>
+<path d="M337 84q34-28 72-32m-65 48q28-25 48-30m-27 48q36-24 44-38m60-27q12 7 23 21m15 17q5 11 5 18" stroke="#c4a886" stroke-width=".85"/>
+<path d="M452 173c1-13 9-24 19-24 12 0 15 12 8 28l-12 18c-6 6-12 6-14 0" fill="#d6ad88" stroke="#343230" stroke-width="3"/>
+<path d="m457 174 5-12q9-12 12 0l-2 9-7 2-4 11" stroke="#856552" stroke-width="2.3"/>
+<!-- vintage half rim glasses -->
+<path d="m323 176 12-1 1 13q0 8 8 8l13-2q8-1 11-10l3-10 85-15m-129 19-8 1" stroke="#2b3130" stroke-width="3.1"/>
+<path d="m340 179 10-3m4-1 9-2" stroke="#fff0d5" stroke-width="1.3"/>
+<!-- shirt, cravat, lapel -->
+<path d="m389 278 26 21 60-36 23-23 16 22-48 118-61 89-32-102z" fill="#e3d2ad" stroke="#212929" stroke-width="4"/>
+<path d="m389 277 24 24-20 38-15-42zm28 25 76-52 8 16-58 67z" fill="#eee2c8" stroke="#3b3d39" stroke-width="2.8"/>
+<path d="m396 325 17-21 26 22-17 17-19-3-13 76-14 34-8-30z" fill="#884235" stroke="#292b29" stroke-width="3"/>
+<path d="m397 324 17-15 12 10-13 6-9 10zm12 25 10-4-18 65-17 25z" fill="#ca7551"/>
+<path d="m377 284-32 26-31 59 28 9-27 19 37 105 26-76 1-78z" fill="#57605a" stroke="#202829" stroke-width="4"/>
+<path d="m351 327-20 38 23 10-21 22 20 64m13-133-13 33" stroke="#c8af87" stroke-width="1.8"/>
+<path d="m512 250 29 21 22 51-43 16 21 16-90 82-84 79 59-114z" fill="#49514b" stroke="#1f292a" stroke-width="4"/>
+<path d="m517 267 26 49-40 22 19 16-102 90m91-161-22 56" stroke="#c6ad88" stroke-width="2"/>
+<path d="m551 363 51-12 1 5-48 14z" fill="#b39167"/>
+<path d="m557 351 21-11 13 7-32 10z" fill="#d5be96"/>
+<g transform="translate(504 321)"><circle r="8" fill="#caad79" stroke="#222c2c" stroke-width="2"/><path d="m0-6 1.7 4.3 4.3 1.7-4.3 1.7L0 6l-1.7-4.3L-6 0l4.3-1.7z" fill="#826947"/></g>
+<!-- files tucked against arm -->
+<path d="m259 439 89-58 75 116-66 37h-40z" fill="#ceb78c" stroke="#222a29" stroke-width="4"/>
+<path d="m266 439 80-51 66 105-80 43z" fill="#e5d3aa" stroke="#6e6652" stroke-width="2"/>
+<path d="m283 439 50-33m-46 40 48-31m-31 31 35-22m-27 32 31-20" stroke="#857459" stroke-width="2"/>
+<!-- curved sleeve in foreground -->
+<path d="m606 374 22 57q11 29-9 46c-24 18-83 32-137 45l-76 20-33-42 22-31 139-49z" fill="#293333" stroke="#192225" stroke-width="4"/>
+<path d="m580 451-108 56m124-60-57 33m-27 12-55 19m106-73-69 18m116-61 13 36m-21 27 24-21" stroke="#9a9078" stroke-width="1.5"/>
+<path d="m389 473 22-10 22 45-26 13z" fill="#e2cba6" stroke="#28302e" stroke-width="3"/>
+<path d="m404 514-11 10-24-2-21-7-30-26q-3-6 4-7l21 13-26-24q-4-7 4-7l32 22-30-29q-3-7 5-7l35 25-27-28q-1-6 5-5l29 18 15 8z" fill="#d8b18a" stroke="#403c35" stroke-width="2.5"/>
+</g></svg>

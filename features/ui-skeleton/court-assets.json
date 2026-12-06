@@ -1,0 +1,869 @@
+{
+  "coordinateSystem": [
+    1672,
+    941
+  ],
+  "masterFormatNote": "Supplied master exists as PNG; no same-name WebP was provided. reference.webp is a lossless derivative.",
+  "layers": [
+    {
+      "source": "D:\\College\\Zhihu\\素材v2.0\\02主法庭新.png",
+      "sha256": "fd93845584848bd3578999643f35c7373783a9198f463cc269ff1593084bb464",
+      "size": [
+        1672,
+        941
+      ],
+      "alpha": false,
+      "bounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "solidBounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "transform": {
+        "scale": 1,
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "id": "reference",
+      "src": "/assets/court-v3/reference.webp",
+      "version": "court-v3",
+      "outputSize": [
+        1672,
+        941
+      ],
+      "outputBounds": [
+        0,
+        0,
+        1672,
+        941
+      ]
+    },
+    {
+      "source": "D:\\College\\Zhihu\\素材v2.0\\CT03.png",
+      "sha256": "232d271e4be95d6995905047d7c285c2156c3cbb82d464f65ee10de598d56d7b",
+      "size": [
+        1672,
+        941
+      ],
+      "alpha": false,
+      "bounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "solidBounds": [
+        0,
+        0,
+        1672,
+        941
+      ],
+      "transform": {
+        "scale": 1,
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "id": "background",
+      "src": "/assets/court-v3/background.webp",
+      "version": "court-v3",
+      "outputSize": [
+        1672,
+        941
+      ],
+      "outputBounds": [
+        0,
+        0,
+        1672,
+        941
+      ]
+    },
+    {
+      "source": "D:\\College\\Zhihu\\素材v2.0\\法官桌子.png",
+      "sha256": "52eb57957c60608f7fd73015e78b760a6a84ce0ad21ef26f9a1b1bea036d01ba",
+      "size": [
+        1672,
+        941
+      ],
+      "alpha": true,
+      "bounds": [
+        0,
+        50,
+        1668,
+        941
+      ],
+      "solidBounds": [
+        73,
+        310,
+        1600,
+        817
+      ],
+      "transform": {
+        "crop": [
+          73,
+          310,
+          1600,
+          817
+        ],
+        "scale": 0.413,
+        "offset": [
+          521,
+          319
+        ],
+        "alphaNoiseThreshold": 16
+      },
+      "id": "judge-desk",
+      "src": "/assets/court-v3/judge-desk.webp",
+      "version": "court-v3",
+      "outputSize": [
+        1672,
+        941
+      ],
+      "outputBounds": [
+        521,
+        319,
+        1152,
+        528
+      ]
+    },
+    {
+      "source": "D:\\College\\Zhihu\\素材v2.0\\CT01_left_counsel_desk.png",
+      "sha256": "68cf997e818cd66b99b0ecc3bf30b403bd8e1558785fd46729f86f41aad77073",
+      "size": [
+        1672,
+        941
+      ],
+      "alpha": true,
+      "bounds": [
+        64,
+        432,
+        485,
+        729
+      ],
+      "solidBounds": [
+        64,
+        434,
+        483,
+        727
+      ],
+      "transform": {
+        "scale": 1,
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "id": "left-desk",
+      "src": "/assets/court-v3/left-desk.webp",
+      "version": "court-v3",
+      "outputSize": [
+        1672,
+        941
+      ],
+      "outputBounds": [
+        64,
+        434,
+        483,
+        727
+      ]
+    },
+    {
+      "source": "D:\\College\\Zhihu\\素材v2.0\\CT02_right_prosecutor_desk.png",
+      "sha256": "d6ccde99a0ebe6be4e5bcf58d42d1bf2a84b411d5c182e3759b5f941ee9d2436",
+      "size": [
+        1672,
+        941
+      ],
+      "alpha": true,
+      "bounds": [
+        1201,
+        431,
+        1615,
+        729
+      ],
+      "solidBounds": [
+        1204,
+        433,
+        1613,
+        726
+      ],
+      "transform": {
+        "scale": 1,
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "id": "right-desk",
+      "src": "/assets/court-v3/right-desk.webp",
+      "version": "court-v3",
+      "outputSize": [
+        1672,
+        941
+      ],
+      "outputBounds": [
+        1203,
+        433,
+        1613,
+        727
+      ]
+    }
+  ],
+  "portraits": [
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\defense\\confident.png",
+      "sha256": "1255686f04b73aca400725098593273bb9fe6f06371c9002db5e472f45beef8c",
+      "size": [
+        1086,
+        1448
+      ],
+      "alpha": true,
+      "bounds": [
+        0,
+        47,
+        1035,
+        1416
+      ],
+      "solidBounds": [
+        118,
+        131,
+        972,
+        1408
+      ],
+      "id": "defense-confident",
+      "src": "/assets/court-v3/defense-confident.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          118,
+          131,
+          972,
+          1408
+        ],
+        "scale": 0.7830853563038371,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\defense\\downcast.png",
+      "sha256": "3be9005535476a48001b6c41778b14379747beec2036262ab7f9c7042ffb466f",
+      "size": [
+        1086,
+        1448
+      ],
+      "alpha": true,
+      "bounds": [
+        66,
+        71,
+        1027,
+        1418
+      ],
+      "solidBounds": [
+        143,
+        134,
+        871,
+        1414
+      ],
+      "id": "defense-downcast",
+      "src": "/assets/court-v3/defense-downcast.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          143,
+          134,
+          871,
+          1414
+        ],
+        "scale": 0.78125,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\defense\\neutral.png",
+      "sha256": "5cc9e645712f8ae158b64d84d4d895942ae3d393766d136ce347d0ae5bc37cb6",
+      "size": [
+        1024,
+        1536
+      ],
+      "alpha": true,
+      "bounds": [
+        0,
+        118,
+        1006,
+        1506
+      ],
+      "solidBounds": [
+        99,
+        156,
+        861,
+        1496
+      ],
+      "id": "defense-neutral",
+      "src": "/assets/court-v3/defense-neutral.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          99,
+          156,
+          861,
+          1496
+        ],
+        "scale": 0.746268656716418,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\defense\\objection.png",
+      "sha256": "8758d209536d602aecf5a02711053f719c0810e6c76cdf6477b77113679aa001",
+      "size": [
+        1086,
+        1448
+      ],
+      "alpha": true,
+      "bounds": [
+        25,
+        71,
+        1054,
+        1416
+      ],
+      "solidBounds": [
+        61,
+        111,
+        1048,
+        1410
+      ],
+      "id": "defense-objection",
+      "src": "/assets/court-v3/defense-objection.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          61,
+          111,
+          1048,
+          1410
+        ],
+        "scale": 0.7698229407236336,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\defense\\surprised.png",
+      "sha256": "0ceafdb77f382b834d8b30f08284693bd6eec8d9c2e2d0aac18a6fb0da13c27b",
+      "size": [
+        1086,
+        1448
+      ],
+      "alpha": true,
+      "bounds": [
+        107,
+        80,
+        1021,
+        1415
+      ],
+      "solidBounds": [
+        110,
+        84,
+        942,
+        1410
+      ],
+      "id": "defense-surprised",
+      "src": "/assets/court-v3/defense-surprised.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          110,
+          84,
+          942,
+          1410
+        ],
+        "scale": 0.7541478129713424,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\defense\\thoughtful.png",
+      "sha256": "691c5154765280d16d27f85b79233019793888443570d41204e61fefeca15a00",
+      "size": [
+        1086,
+        1448
+      ],
+      "alpha": true,
+      "bounds": [
+        98,
+        49,
+        1068,
+        1418
+      ],
+      "solidBounds": [
+        134,
+        124,
+        869,
+        1415
+      ],
+      "id": "defense-thoughtful",
+      "src": "/assets/court-v3/defense-thoughtful.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          134,
+          124,
+          869,
+          1415
+        ],
+        "scale": 0.774593338497289,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\prosecution\\acknowledging.png",
+      "sha256": "6bc5f425d8833bb0bd944d7ec2b4673c15e422dc919564e0b9f307e158b55aa8",
+      "size": [
+        1122,
+        1402
+      ],
+      "alpha": true,
+      "bounds": [
+        33,
+        30,
+        1066,
+        1372
+      ],
+      "solidBounds": [
+        118,
+        35,
+        884,
+        1369
+      ],
+      "id": "prosecution-acknowledging",
+      "src": "/assets/court-v3/prosecution-acknowledging.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          118,
+          35,
+          884,
+          1369
+        ],
+        "scale": 0.7496251874062968,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\prosecution\\confident.png",
+      "sha256": "e1c91a99cc52203ebd7b06db32aee449cc90e64484898ee05100b056da5a3f58",
+      "size": [
+        1122,
+        1402
+      ],
+      "alpha": true,
+      "bounds": [
+        73,
+        17,
+        1092,
+        1378
+      ],
+      "solidBounds": [
+        108,
+        43,
+        883,
+        1360
+      ],
+      "id": "prosecution-confident",
+      "src": "/assets/court-v3/prosecution-confident.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          108,
+          43,
+          883,
+          1360
+        ],
+        "scale": 0.7593014426727411,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\prosecution\\counterattack.png",
+      "sha256": "700bd0019070384f8e27d64718e741a14ddf11e94c9c934354d5e405847120cf",
+      "size": [
+        1122,
+        1402
+      ],
+      "alpha": true,
+      "bounds": [
+        73,
+        17,
+        1084,
+        1382
+      ],
+      "solidBounds": [
+        171,
+        40,
+        1026,
+        1373
+      ],
+      "id": "prosecution-counterattack",
+      "src": "/assets/court-v3/prosecution-counterattack.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          171,
+          40,
+          1026,
+          1373
+        ],
+        "scale": 0.7501875468867217,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\prosecution\\neutral.png",
+      "sha256": "3b12bd14f7ca4f6509b2bfe212f6ae3a7706b86b9dad1c1bd87f0b4e97b9fd99",
+      "size": [
+        1024,
+        1536
+      ],
+      "alpha": true,
+      "bounds": [
+        150,
+        111,
+        1006,
+        1506
+      ],
+      "solidBounds": [
+        157,
+        140,
+        826,
+        1496
+      ],
+      "id": "prosecution-neutral",
+      "src": "/assets/court-v3/prosecution-neutral.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          157,
+          140,
+          826,
+          1496
+        ],
+        "scale": 0.7374631268436578,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\prosecution\\surprised.png",
+      "sha256": "e8b40d7cfd2f0341a2186b7fd95f505a97c958be12f25039e04339247d47f5c2",
+      "size": [
+        1122,
+        1402
+      ],
+      "alpha": true,
+      "bounds": [
+        55,
+        15,
+        1092,
+        1384
+      ],
+      "solidBounds": [
+        132,
+        50,
+        906,
+        1381
+      ],
+      "id": "prosecution-surprised",
+      "src": "/assets/court-v3/prosecution-surprised.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          132,
+          50,
+          906,
+          1381
+        ],
+        "scale": 0.7513148009015778,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\prosecution\\thoughtful.png",
+      "sha256": "3f269d02a2c6cd8df07e4d252c0cb6b475b245ef45e106315c9bfdfd89c33307",
+      "size": [
+        1122,
+        1402
+      ],
+      "alpha": true,
+      "bounds": [
+        129,
+        21,
+        1094,
+        1386
+      ],
+      "solidBounds": [
+        221,
+        42,
+        861,
+        1379
+      ],
+      "id": "prosecution-thoughtful",
+      "src": "/assets/court-v3/prosecution-thoughtful.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          221,
+          42,
+          861,
+          1379
+        ],
+        "scale": 0.7479431563201197,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\judge\\gavel.png",
+      "sha256": "920207d523dc38a4635eae869dff241f44dfb36676bd2f946436c5482b210fb7",
+      "size": [
+        512,
+        1024
+      ],
+      "alpha": true,
+      "bounds": [
+        117,
+        278,
+        395,
+        754
+      ],
+      "solidBounds": [
+        129,
+        281,
+        381,
+        743
+      ],
+      "id": "judge-gavel",
+      "src": "/assets/court-v3/judge-gavel.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          129,
+          281,
+          381,
+          743
+        ],
+        "scale": 2.1645021645021645,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\judge\\listening.png",
+      "sha256": "a3ae4bf3b570fe1fc17dad68f61aa30854f47a66c600f82b70c4388008da524d",
+      "size": [
+        512,
+        1024
+      ],
+      "alpha": true,
+      "bounds": [
+        141,
+        277,
+        381,
+        756
+      ],
+      "solidBounds": [
+        145,
+        281,
+        366,
+        742
+      ],
+      "id": "judge-listening",
+      "src": "/assets/court-v3/judge-listening.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          145,
+          281,
+          366,
+          742
+        ],
+        "scale": 2.1691973969631237,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\judge\\neutral.png",
+      "sha256": "8e19d6604aa39487caf574c2af469e941358bbbabb11830d9615923271df4726",
+      "size": [
+        1024,
+        1536
+      ],
+      "alpha": true,
+      "bounds": [
+        0,
+        19,
+        990,
+        1506
+      ],
+      "solidBounds": [
+        178,
+        120,
+        842,
+        1498
+      ],
+      "id": "judge-neutral",
+      "src": "/assets/court-v3/judge-neutral.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          178,
+          120,
+          842,
+          1498
+        ],
+        "scale": 0.7256894049346879,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    },
+    {
+      "source": "C:\\Users\\徐晓楠\\.codex\\worktrees\\member4-court-polish\\Zhiyou-yiyi\\public\\assets\\characters\\judge\\surprised.png",
+      "sha256": "7179ab5b426578fe60d006095d833bebb8c8ec3283c55f43f849c7a0d5b14101",
+      "size": [
+        512,
+        1024
+      ],
+      "alpha": true,
+      "bounds": [
+        128,
+        267,
+        387,
+        754
+      ],
+      "solidBounds": [
+        138,
+        281,
+        374,
+        742
+      ],
+      "id": "judge-surprised",
+      "src": "/assets/court-v3/judge-surprised.webp",
+      "version": "existing-portrait-normalized",
+      "outputSize": [
+        1100,
+        1200
+      ],
+      "transform": {
+        "crop": [
+          138,
+          281,
+          374,
+          742
+        ],
+        "scale": 2.1691973969631237,
+        "headX": 550,
+        "headTop": 100,
+        "footY": 1100
+      }
+    }
+  ],
+  "validation": {
+    "leftRightSharedCanvas": true,
+    "judgeDeskNote": "Independent supplied desk is not a pixel-exact extraction. Uniform scale .413, cropped solid bounds at (521,319); base y528 aligns to platform. Books/lamp and panel texture differ slightly from CT00.",
+    "chairs": 3,
+    "audienceSeats": 0
+  }
+}
