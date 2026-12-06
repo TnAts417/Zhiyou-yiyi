@@ -9,7 +9,12 @@ const searchScopeSchema=z.object({
   topic:z.string(),issue:z.string().optional(),goal:z.string(),keywords:z.string(),
   argument:z.string(),context:z.string(),target:targetSchema.optional(),positions:z.array(z.string())
 })
+const draftScopeSchema=searchScopeSchema.pick({topic:true,issue:true})
+const queryDraftSchema=draftScopeSchema.extend({
+  goal:z.string().optional(),keywords:z.string().optional(),selectedClaim:z.string().optional()
+})
 const placeWorkspaceSchema=z.object({
+  queryDrafts:z.array(queryDraftSchema).optional(),
   goal:z.string(),keywords:z.string(),selectedClaim:z.string(),selectedSource:z.string(),
   selectedCard:z.string(),question:z.string(),error:z.string(),
   result:investigationResultSchema.optional(),
@@ -33,4 +38,17 @@ export type InquiryTurn=z.infer<typeof turnSchema>
 export type SearchScope=z.infer<typeof searchScopeSchema>
 export const emptyPlaceWorkspace:PlaceWorkspace={
   goal:'',keywords:'',selectedClaim:'',selectedSource:'',selectedCard:'',question:'',error:'',turns:{}
+}
+
+type DraftScope=z.infer<typeof draftScopeSchema>
+type QueryDraft=z.infer<typeof queryDraftSchema>
+
+export function findInvestigationDraft(area:PlaceWorkspace,scope:DraftScope){
+  return area.queryDrafts?.find(draft=>draft.topic===scope.topic&&draft.issue===scope.issue)
+}
+
+export function saveInvestigationDraft(area:PlaceWorkspace,scope:DraftScope,change:Partial<Omit<QueryDraft,keyof DraftScope>>){
+  const previous=findInvestigationDraft(area,scope)
+  const drafts=(area.queryDrafts??[]).filter(draft=>draft!==previous)
+  return {...area,queryDrafts:[...drafts,{...previous,...scope,...change}]}
 }

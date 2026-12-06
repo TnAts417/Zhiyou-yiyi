@@ -30,7 +30,7 @@ export default function ActionComposer({ state, dispatch, cue, onDismissCue,onRe
   const evidence = state.evidenceCards.find(item => item.id === state.selectedEvidenceId);
   const collected = state.evidenceCards.filter(item => state.collectedIds.includes(item.id));
   const preview = collected.find(item => item.id === reading) ?? collected[0];
-  const guide = getSearchGuide(target?{...state,target}:state);
+  const guide = getSearchGuide(state,{target:target?.text});
   const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
   const investigate = () => dispatch({ type: 'pause-to-investigate', goal: guide.goal, keywords: guide.keywords.join(' '), place: guide.place });
   useEffect(() => {
@@ -55,7 +55,7 @@ export default function ActionComposer({ state, dispatch, cue, onDismissCue,onRe
           </> : <p className={styles.microcopy}>当前没有收录证物。可返回大厅开始调查，或直接提交陈述。</p>}
         </div>}
         <details className={styles.searchGuide}><summary>查看待证问题与调查方向</summary>
-          <p>{state.pendingQuestion || guide.goal}</p><p>{guide.prompt}</p>
+          <p>{guide.goal}</p><p>{guide.prompt}</p>
           <div className={styles.keywordChips}>{guide.keywords.map(word => <span key={word}>{word}</span>)}</div>
           <small>建议地点 · {places.find(item => item.id === guide.place)?.title}</small>
           <button type="button" className={styles.textButton} onClick={investigate}>保存草稿，返回大厅查证 →</button>

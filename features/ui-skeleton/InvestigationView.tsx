@@ -10,7 +10,7 @@ import {getSearchGuide,places} from './fixtures'
 import {useLive} from './live-context'
 import InvestigationResults from './InvestigationResults'
 import WitnessInterview from './WitnessInterview'
-import {emptyPlaceWorkspace,type InquiryResult,type PlaceWorkspace,type SearchScope} from './investigation-workspace'
+import {emptyPlaceWorkspace,findInvestigationDraft,saveInvestigationDraft,type InquiryResult,type PlaceWorkspace,type SearchScope} from './investigation-workspace'
 import styles from './ui-skeleton.module.css'
 
 const goals={archive:'要搜索的材料或主题',witness:'想了解哪类人的经历？',counterexample:'要检验的论点原句',forum:'想比较哪个具体问题？'}
@@ -23,32 +23,38 @@ async function request(body:unknown,signal:AbortSignal){
 }
 
 export default function InvestigationView({state,dispatch}:ViewProps){
-  const {game,draft,setHistory,collectCard,preCards,investigationWorkspace,setInvestigationWorkspace}=useLive()
+  const {game,draft,prepared,setHistory,collectCard,preCards,investigationWorkspace,setInvestigationWorkspace}=useLive()
   const {place,dialog}=state.research
   const currentPlace=places.find(item=>item.id===place)!
-  const guide=getSearchGuide(state)
-  const defaultGoal=state.pendingQuestion||state.research.goal||guide.goal
-  const area=investigationWorkspace[place]??{...emptyPlaceWorkspace,goal:place==='counterexample'?'':defaultGoal,
-    keywords:place==='archive'?state.research.keywords||guide.keywords[0]:'',selectedClaim:place==='counterexample'?draft.target:''}
+  const selected=game?.claims.find(claim=>claim.id===draft.target&&claim.topic===game.topic&&claim.status==='有效')
+  const guide=getSearchGuide(state,{target:selected?.text,directions:prepared?.discussion.directions})
+  const {topic}=guide
+  const draftScope={topic,issue:game?.issue}
+  const area=investigationWorkspace[place]??emptyPlaceWorkspace
+  const edits=findInvestigationDraft(area,draftScope)
+  const keywords=edits?.keywords??(place==='archive'?guide.keywords[0]:'')
+  const opponents=game?opponentTargets(game):[]
+  const picked=opponents.find(claim=>claim.id===(edits?.selectedClaim??draft.target))
+  const goal=(edits?.goal??(place==='counterexample'?picked?.text??'':guide.goal)).trim()
   const result=area.result
   const candidate=place==='witness'?result?.candidates?.find(card=>card.id===area.selectedSource):undefined
   const witness=candidate&&(area.witnessSources?.[candidate.id]??candidate)
   const [busy,setBusy]=useState('')
   const pending=useRef<AbortController|null>(null)
   useEffect(()=>()=>{pending.current?.abort();pending.current=null},[])
-  const opponents=game?opponentTargets(game):[]
-  const picked=opponents.find(claim=>claim.id===area.selectedClaim)
-  const goal=place==='counterexample'?area.goal.trim()||picked?.text||'':area.goal.trim()
-  const topic=game?.topic??state.activeCase.question
   const scope:SearchScope={
-    topic,goal,keywords:area.keywords.trim(),issue:game?.issue,argument:picked?.text||state.target.text,
-    context:[state.pendingQuestion,game?.discussion?.summary,...(game?.lines??[]).filter(line=>line.topic===topic).slice(-3).map(line=>line.text)].filter(Boolean).join(' ').slice(0,6000),
+    topic,goal,keywords:keywords.trim(),issue:draftScope.issue,argument:picked?.text||selected?.text||guide.focus,
+    context:[state.pendingQuestion,(game?.discussion??prepared?.discussion)?.summary,...(game?.lines??[]).filter(line=>line.topic===topic).slice(-3).map(line=>line.text)].filter(Boolean).join(' ').slice(0,6000),
     positions:state.activeCase.positions.map(p=>p.label+' · '+p.summary),
     target:place==='counterexample'&&goal?{id:picked?.text===goal?picked.id:'manual:'+goal,text:goal}:undefined
   }
   const show=(next:'query'|'results'|'interview'|null)=>dispatch({type:'research',patch:{dialog:next}})
-  const pause=()=>dispatch({type:'navigate',screen:'hub'})
+  const pause=()=>{close();dispatch({type:'navigate',screen:'hub'})}
   const patch=(change:Partial<PlaceWorkspace>)=>setInvestigationWorkspace(prev=>({...prev,[place]:{...area,...prev[place],...change}}))
+  function editQuery(change:Parameters<typeof saveInvestigationDraft>[2]){
+    setInvestigationWorkspace(prev=>({...prev,[place]:saveInvestigationDraft(prev[place]??area,draftScope,change)}))
+  }
+
   function close(next:'results'|null=null){
     pending.current?.abort();pending.current=null;setBusy('');show(next)
   }
@@ -97,7 +103,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
   function suggest(){
     void run('正在拟关键词',async signal=>{
       const data=await request({...scope,place,operation:'suggest'},signal)
-      signal.throwIfAborted();patch({keywords:data.query})
+      signal.throwIfAborted();editQuery({keywords:data.query})
     })
   }
   async function prepareWitness(source:SourceCard,signal:AbortSignal){
@@ -160,7 +166,7 @@ export default function InvestigationView({state,dispatch}:ViewProps){
         </button>)}</nav>
         <article className={styles.investigationBrief}><AssetSlot name="investigationHall" className={styles.briefBackdrop}/><div>
           <PreviewTag>调查</PreviewTag><h2>调查手记</h2><p>{topic}</p>
-          <dl><dt>待证问题</dt><dd>{defaultGoal}</dd><dt>建议地点</dt><dd>{places.find(item=>item.id===guide.place)?.title} · {guide.prompt}</dd></dl>
+          <dl><dt>待证问题</dt><dd>{goal||guide.goal}</dd><dt>建议地点</dt><dd>{places.find(item=>item.id===guide.place)?.title} · {guide.prompt}</dd></dl>
           <div className={styles.investigationActions}>
             {(result||legacyRecord)&&<button className={styles.secondary} onClick={()=>show('results')}>查看上次结果</button>}
             {!state.closed&&<button className={styles.primary} onClick={()=>show('query')}>调查此处 →</button>}
@@ -172,22 +178,24 @@ export default function InvestigationView({state,dispatch}:ViewProps){
       <form onSubmit={event=>{event.preventDefault();search()}}>
         <fieldset className={styles.queryFields} disabled={!!busy}>
           {place==='counterexample'&&opponents.length>0&&<><label className={styles.fieldLabel} htmlFor="investigation-claim">选择对手论点</label>
-            <select id="investigation-claim" value={area.goal&&area.goal!==picked?.text?'':picked?.id??''} onChange={event=>patch({selectedClaim:event.target.value,goal:opponents.find(c=>c.id===event.target.value)?.text??''})}>
+            <select id="investigation-claim" value={picked?.id??''} onChange={event=>editQuery({selectedClaim:event.target.value,goal:opponents.find(c=>c.id===event.target.value)?.text??''})}>
               <option value="">自己填写</option>{opponents.map(claim=><option value={claim.id} key={claim.id}>{claim.text}</option>)}
             </select></>}
           <label className={styles.fieldLabel} htmlFor="ui-research-goal">{goals[place]}</label>
-          <textarea id="ui-research-goal" rows={2} value={place==='counterexample'?goal:area.goal} maxLength={6000} onChange={event=>patch({goal:event.target.value,...(place==='counterexample'?{selectedClaim:event.target.value===picked?.text?picked.id:''}:{})})}/>
+          <textarea id="ui-research-goal" rows={2} value={edits?.goal??goal} maxLength={6000} onChange={event=>editQuery({goal:event.target.value,...(place==='counterexample'?{selectedClaim:event.target.value===picked?.text?picked.id:''}:{})})}/>
           <label className={styles.fieldLabel} htmlFor="ui-research-keywords">检索关键词 <small>{place==='archive'?'可编辑':'选填，留空由 AI 建议'}</small></label>
-          <input id="ui-research-keywords" value={area.keywords} maxLength={160} onChange={event=>patch({keywords:event.target.value})}/>
+          <input id="ui-research-keywords" value={keywords} maxLength={160} onChange={event=>editQuery({keywords:event.target.value})}/>
+          <div className={styles.keywordChips}>{guide.keywords.slice(0,3).map(word=><button type="button" key={word} onClick={()=>editQuery({keywords:word})}>{word}</button>)}</div>
           <button type="button" className={styles.secondary} disabled={!!busy||!goal} onClick={suggest}>让 AI 建议关键词</button>
         </fieldset>
         <div className={styles.composerBottom}><button className={styles.textButton} type="button" onClick={pause}>← 返回大厅</button>
-          <button className={styles.primary} disabled={!!busy||!(place==='archive'?area.keywords.trim():goal)}>开始调查 →</button></div>
+          <button className={styles.primary} disabled={!!busy||!(place==='archive'?keywords.trim():goal)}>开始调查 →</button></div>
         {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
       </form>
     </GameDialog>}
     {(dialog==='results'||dialog==='interview'&&!witness)&&<GameDialog title="调查所得" subtitle={currentPlace.title} onClose={()=>close()} wide>
       {busy&&<p role="status">{busy}…</p>}{area.error&&<p role="alert">{area.error}</p>}
+      {result&&area.scope&&<p>调查记录 · {area.scope.topic} · {area.scope.goal}</p>}
       {result?<InvestigationResults area={area} result={result} collected={state.collectedIds} busy={!!busy||state.closed}
         patch={patch} collect={collectCard} ask={ask} openInterview={openInterview}/>
         :<><p>可到证物管理室查看此前的搜索记录。</p>{state.evidenceCards.filter(card=>legacyIds.includes(card.id)).map(card=><p key={card.id}>{card.title}</p>)}</>}

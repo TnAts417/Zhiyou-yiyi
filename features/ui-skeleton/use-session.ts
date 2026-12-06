@@ -106,7 +106,7 @@ export function useSession(mode:string){
       case 'open-room':return go('evidence-room')
       case 'close-room':return go(view.roomFrom)
       case 'pause-to-investigate':
-        if(!view.research.keywords)setView(v=>({...v,research:{...v.research,goal:event.goal,keywords:event.keywords,place:event.place}}))
+        setView(v=>({...v,research:{...v.research,place:event.place}}))
         return go('hub')
       case 'compose':
         if(game && event.action){
