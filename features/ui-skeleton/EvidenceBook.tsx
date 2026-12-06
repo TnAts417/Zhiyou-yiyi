@@ -21,7 +21,7 @@ export default function EvidenceBook({ state, dispatch, onClose }: ViewProps & {
       {current.personalSituation && <div className={styles.personalNote}><small>个人情况 · 玩家自述</small><p>{current.personalSituation}</p></div>}
       <p>开庭前的想法 · {state.initialThought || '未填写'}</p>
       <h4>庭审笔录</h4>
-      {game?.lines.map((line,i)=><article key={i}><small>第 {line.round} 轮 · {line.speaker==='user'?'我方':line.speaker==='opponent'?'对手':line.speaker==='judge'?'裁判':line.speaker}</small><p>{line.text}</p>{line.evidence&&<p>举证说明 · {line.evidence.explanation}</p>}</article>)}
+      {game?.lines.map((line,i)=><article key={i}><small>{line.mode??'来源未记录'} · 第 {line.round} 轮 · {line.speaker==='user'?'我方':line.speaker==='opponent'?'对手':line.speaker==='judge'?'裁判':line.speaker}</small><p>{line.text}</p>{line.evidence&&<p>举证说明 · {line.evidence.explanation}</p>}</article>)}
       <h4>我的观点</h4>
       {game?.claims.filter(c=>c.owner==='user').map(claim=>{
         const editable=state.screen==='court'&&!state.closed&&claim.topic===game.topic&&claim.status==='有效';

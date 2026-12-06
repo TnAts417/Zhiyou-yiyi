@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react'
+import {useCallback,useEffect,useRef,useState,type SetStateAction} from 'react'
+import {CourtRequestGuard} from './court-request-guard'
 import type {Card,Game} from '../../types'
 import {begin,emptyMove,activeTargets,opponentTargets,type Move} from '../../lib/game'
 import {gameInput} from '../../lib/game-input'
@@ -14,11 +15,23 @@ const freshView={
   screen:'entrance' as Screen,hasSession:false,side:initialState.side,initialThought:'',
   composing:false,activeReversalId:null as string|null,courtSpeaker:initialState.courtSpeaker,dialogueRead:false,
   intake:initialState.intake,research:initialState.research,room:initialState.room,roomFrom:'hub' as Screen,
-  evidenceNotes:initialState.evidenceNotes,seenEvidenceIds:initialState.seenEvidenceIds,deepeningStance:'正方'
+  evidenceNotes:initialState.evidenceNotes,seenEvidenceIds:initialState.seenEvidenceIds,deepeningStance:'正方',
+  roomMode:'browse' as 'browse'|'select',roomCandidateId:null as string|null
 }
 export function useSession(mode:string){
   const [view,setView]=useState(freshView)
-  const [game,setGame]=useState<Game|null>(null),[draft,setDraft]=useState<Move>(emptyMove)
+  const [game,writeGame]=useState<Game|null>(null),[draft,setDraft]=useState<Move>(emptyMove)
+  const gameRef=useRef<Game|null>(null)
+  const [requestBusy,setRequestBusy]=useState(false)
+  const [requests]=useState(()=>new CourtRequestGuard(setRequestBusy))
+  const cancelRequests=useCallback(()=>requests.cancel(),[requests])
+  const setGame=useCallback((value:SetStateAction<Game|null>)=>{
+    const previous=gameRef.current,next=typeof value==='function'?value(previous):value
+    if(next===previous)return
+    requests.cancel()
+    const updated=next?{...next,version:(previous?.version??next.version??0)+1}:null
+    gameRef.current=updated;writeGame(updated)
+  },[requests])
   const [prepared,setPrepared]=useState<Prepared|null>(null),[preCards,setPreCards]=useState<Card[]>([])
   const [history,setHistory]=useState<SearchHistory>(),[workspace,setWorkspace]=useState<SearchWorkspace>()
   const [final,setFinal]=useState(''),[loaded,setLoaded]=useState(false),[notice,setNotice]=useState('')
@@ -65,10 +78,11 @@ export function useSession(mode:string){
   const persistedTarget=game?.claims.find(c=>c.id===draft.target && c.topic===game.topic && c.status==='有效')
   const state:SkeletonState=game?{...base,...projectCourt(game,base),...(persistedTarget?{target:persistedTarget}:{}),side:game.side==='正方'?'pro':'con',initialThought:game.initial,courtHasOpened:true,closed:game.phase==='verdict',deepeningStance:game.side}:base
   function go(screen:Screen){
+    requests.cancel()
     if(inIntake && screen==='entrance'){setInIntake(false);setAtEntrance(true);return}
     setAtEntrance(false)
     setView(v=>({...v,hasSession:v.hasSession||screen==='hub',screen,
-      roomFrom:screen==='evidence-room'&&v.screen!=='evidence-room'?v.screen:v.roomFrom,
+      roomFrom:screen==='evidence-room'&&v.screen!=='evidence-room'&&v.roomMode!=='select'?v.screen:v.roomFrom,
       seenEvidenceIds:screen==='court'?cards.map(c=>c.id):v.seenEvidenceIds}))
     if(screen==='court'||screen==='investigation')setGame(g=>g&&['court','investigation'].includes(g.phase)?{...g,phase:screen}:g)
   }
@@ -76,6 +90,7 @@ export function useSession(mode:string){
     newCase('hub');setPrepared(result);setHistory(searches)
   }
   function newCase(screen:Screen){
+    requests.cancel()
     if(screen==='intake'){setAtEntrance(false);setInIntake(true);return}
     setInIntake(false)
     setGame(null);setPrepared(null);setPreCards([]);setHistory(undefined);setWorkspace(undefined);setFinal('');setDraft(emptyMove)
@@ -89,8 +104,14 @@ export function useSession(mode:string){
         const g=begin(view.side==='pro'?'正方':'反方',view.initialThought,prepared?.definition??dossierCase)
         setGame({...g,cards:preCards,discussion:prepared?.discussion});setPreCards([]);setPrepared(null);go('court');return
       }
-      case 'open-room':return go('evidence-room')
-      case 'close-room':return go(view.roomFrom)
+      case 'open-room':
+        setView(v=>({...v,roomMode:event.mode??v.roomMode,roomCandidateId:v.roomMode==='select'?v.roomCandidateId:draft.cardIds[0]??null,roomFrom:v.roomMode==='select'&&event.mode!=='browse'?v.roomFrom:v.screen,room:{...v.room,tab:'collected'}}))
+        return go('evidence-room')
+      case 'room-candidate':setView(v=>({...v,roomCandidateId:event.id}));return
+      case 'confirm-room':
+        if(view.roomMode==='select')setDraft(d=>({...d,id:undefined,cardIds:view.roomCandidateId&&cards.some(c=>c.id===view.roomCandidateId)?[view.roomCandidateId]:[]}))
+        setView(v=>({...v,roomMode:'browse'}));return go(view.roomFrom)
+      case 'close-room':setView(v=>({...v,roomMode:'browse'}));return go(view.roomFrom)
       case 'pause-to-investigate':
         if(!view.research.keywords)setView(v=>({...v,research:{...v.research,goal:event.goal,keywords:event.keywords,place:event.place}}))
         return go('hub')
@@ -100,14 +121,15 @@ export function useSession(mode:string){
           setDraft(d=>{
             const targets=action==='回应'?activeTargets(game):opponents
             const target=targets.find(c=>c.id===d.target)??opponents[0]??targets[0]
-            return {...d,action,target:target?.id??''}
+            return {...d,id:action===d.action&&target?.id===d.target?d.id:undefined,action,target:target?.id??''}
           })
         }
         setView(v=>({...v,composing:true}));return
       case 'show-reversal':setView(v=>({...v,activeReversalId:event.id}));return
       case 'acknowledge-reversal':setView(v=>({...v,activeReversalId:null}));if(event.viewDeepening)go('deepening');return
-      case 'close-compose':setView(v=>({...v,composing:false}));return
-      case 'draft':setDraft(d=>({...d,text:event.value}));return
+      case 'compose-exited':setView(v=>({...v,composing:false}));return
+      case 'close-compose':requests.cancel();setView(v=>({...v,composing:false}));return
+      case 'draft':setDraft(d=>({...d,id:undefined,text:event.value}));return
       case 'side':setView(v=>({...v,side:event.side}));return
       case 'initial-thought':setView(v=>({...v,initialThought:event.value}));return
       case 'final-thought':setFinal(event.value);return
@@ -120,7 +142,7 @@ export function useSession(mode:string){
       case 'intake-field':setView(v=>({...v,intake:{...v.intake,[event.name]:event.value,status:null}}));return
       case 'preview-intake':setView(v=>({...v,intake:{...v.intake,status:event.status}}));return
       case 'evidence-note':setView(v=>({...v,evidenceNotes:{...v.evidenceNotes,[event.id]:event.value}}));return
-      case 'select-evidence':setDraft(d=>({...d,cardIds:event.id&&cards.some(c=>c.id===event.id)?[event.id]:[]}));return
+      case 'select-evidence':setDraft(d=>({...d,id:undefined,cardIds:event.id&&cards.some(c=>c.id===event.id)?[event.id]:[]}));return
       case 'collect':
       case 'uncollect':{
         const card=resolveCard(event.id,cards,history)
@@ -128,11 +150,11 @@ export function useSession(mode:string){
         if(legacyUse && (event.type==='uncollect'||cards.some(c=>c.id===card?.id)))return
         const update=(list:Card[])=>event.type==='uncollect'?list.filter(c=>c.id!==event.id):card?[...list.filter(c=>c.id!==card.id),card]:list
         if(game)setGame(g=>g?{...g,cards:update(g.cards)}:g);else setPreCards(update)
-        if(event.type==='uncollect')setDraft(d=>({...d,cardIds:d.cardIds.filter(id=>id!==event.id)}))
+        if(event.type==='uncollect'){setDraft(d=>({...d,id:undefined,cardIds:d.cardIds.filter(id=>id!==event.id)}));setView(v=>({...v,roomCandidateId:v.roomCandidateId===event.id?null:v.roomCandidateId}))}
         return
       }
     }
   }
   return {state,dispatch,go,newCase,view,setView,loaded,notice,setNotice,atEntrance,setAtEntrance,inIntake,
-    live:{mode,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
+    live:{mode,requests,requestBusy,cancelRequests,game,setGame,draft,setDraft,final,setFinal,history,setHistory,workspace,setWorkspace,preCards,setPreCards,prepared,setPrepared,go,confirmIntake}}
 }

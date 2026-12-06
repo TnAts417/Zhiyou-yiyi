@@ -1,65 +1,91 @@
-import { useState } from 'react';
-import { AssetSlot, GameDialog, PreviewTag, type ViewProps } from './components';
-import { evidenceAssets } from './assets';
-import { getSearchGuide, places } from './fixtures';
+import {useEffect,useId,useRef,useState} from 'react';
+import type {ViewProps} from './components';
+import {getSearchGuide,places} from './fixtures';
 import {useLive} from './live-context';
-import {useCourtRequest} from './live-court-request';
-import {activeTargets,opponentTargets,applyMove,emptyMove} from '../../lib/game';
-import type {Reply} from '../../types';
-import styles from './ui-skeleton.module.css';
+import {activeTargets,opponentTargets,type Move} from '../../lib/game';
+import {ArchiveIcon} from './archive-ui/ArchiveIcon';
+import panel from './court-action.module.css';
 
-type Props = ViewProps & { evidenceOpen?: boolean; onReversal:(id:string)=>void };
-
-export default function ActionComposer({ state, dispatch, evidenceOpen = false,onReversal }: Props) {
-  const {game,setGame,draft,setDraft}=useLive();
-  const {run,busy,error}=useCourtRequest();
+type Props=ViewProps&{exiting:boolean;error:string;onSubmit:(move:Move)=>boolean;onExited:()=>void;onClose:()=>void};
+export default function ActionComposer({state,dispatch,exiting,error,onSubmit,onExited,onClose}:Props){
+  const {game,draft,setDraft}=useLive();
+  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLTextAreaElement>(null);
+  const completed=useRef(false),callbacks=useRef({onExited,onClose});
+  callbacks.current={onExited,onClose};
+  const titleId=useId(),guideId=useId();
+  const [changingTarget,setChangingTarget]=useState(false),[guideOpen,setGuideOpen]=useState(false);
   const opponents=game?opponentTargets(game):[];
   const targets=game&&state.action==='回应'?[...opponents,...activeTargets(game).filter(c=>c.owner==='user')]:opponents;
   const target=targets.find(c=>c.id===draft.target)??targets[0];
+  const evidence=state.evidenceCards.find(c=>c.id===state.selectedEvidenceId);
+  const guide=getSearchGuide(target?{...state,target}:state);
+  const invalid=!draft.text.trim()||((state.action!=='回应'||!!evidence)&&!target);
+  function completeExit(){if(!completed.current){completed.current=true;callbacks.current.onExited()}}
+  useEffect(()=>{
+    const element=dialog.current;element?.showModal();input.current?.focus({preventScroll:true});
+    return()=>element?.close();
+  },[]);
+  useEffect(()=>{
+    if(!exiting){completed.current=false;input.current?.focus({preventScroll:true});return}
+    const element=dialog.current;if(!element)return;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const style=getComputedStyle(element);
+    const duration=Math.max(...style.animationDuration.split(',').map(v=>parseFloat(v)*(v.trim().endsWith('ms')?1:1000)));
+    const reduced=()=>{if(motion.matches)completeExit()};
+    let cancelled=false;
+    if(motion.matches||style.animationName==='none'||!duration)queueMicrotask(()=>{if(!cancelled)completeExit()});
+    const fallback=window.setTimeout(completeExit,(duration||0)+100);
+    motion.addEventListener('change',reduced);
+    return()=>{cancelled=true;clearTimeout(fallback);motion.removeEventListener('change',reduced)};
+  },[exiting]);
   function submit(){
-    if(!game||!draft.text.trim())return;
-    const move={...draft,action:state.action,target:target?.id??'',text:draft.text.trim()};
-    void run<Reply>('debate',{game,...move},reply=>{
-      setGame(applyMove(game,move,reply));setDraft(emptyMove);
-      dispatch({type:'close-compose'});dispatch({type:'court-speaker',speaker:'opponent'});
-      if(reply.reversal)onReversal(String(game.lines.length));
-    })
+    if(exiting||invalid||!game)return;
+    onSubmit({...draft,id:draft.id??crypto.randomUUID(),action:state.action,target:target?.id??'',text:draft.text.trim(),cardIds:[...draft.cardIds]});
   }
-  const [showEvidence, setShowEvidence] = useState(evidenceOpen);
-  const [reading, setReading] = useState<string | null>(state.selectedEvidenceId);
-  const evidence = state.evidenceCards.find(item => item.id === state.selectedEvidenceId);
-  const collected = state.evidenceCards.filter(item => state.collectedIds.includes(item.id));
-  const preview = collected.find(item => item.id === reading) ?? collected[0];
-  const guide = getSearchGuide(target?{...state,target}:state);
-  const pause = () => dispatch({ type: 'navigate', screen: 'hub' });
-  const investigate = () => dispatch({ type: 'pause-to-investigate', goal: guide.goal, keywords: guide.keywords.join(' '), place: guide.place });
-  return <GameDialog title={`${state.action}陈述`} subtitle="我的行动" onClose={() => dispatch({ type: 'close-compose' })}>
-    <p className={styles.composerTarget}><small>当前目标论点</small><select disabled={busy} style={{maxWidth:'100%'}} aria-label="目标论点" value={target?.id??''} onChange={e=>setDraft({...draft,target:e.target.value})}>{targets.map(c=><option key={c.id} value={c.id}>{c.owner==='user'?'我方':'对方'} · {c.text}</option>)}</select></p>
-    <form onSubmit={event => { event.preventDefault(); submit(); }}>
-      <label className={styles.fieldLabel} htmlFor="ui-draft">{state.action === '追问' ? '你想进一步厘清什么？' : state.action === '异议' ? '哪一步推理需要重新检查？' : '写下你的理由'}</label>
-      <textarea id="ui-draft" disabled={busy} rows={3} value={state.draft} onChange={event => dispatch({ type: 'draft', value: event.target.value })} placeholder="可以只写理由，也可以说明所附材料与论点的关系。" />
-      <section className={styles.attachmentTray} aria-label="行动内的可选证据">
-        <div className={styles.attachmentHeading}><strong>补充证据 <small>选填</small></strong><span>{evidence ? '待随本次行动提交' : '单次可附一件证物'}</span></div>
-        {evidence && <div className={styles.attachedCard}><div><small>收录材料</small><strong>{evidence.title}</strong></div><button type="button" disabled={busy} className={styles.textButton} onClick={() => dispatch({ type: 'select-evidence', id: null })}>移除附件</button></div>}
-        <div className={styles.attachmentActions}><button type="button" className={styles.secondary} aria-expanded={showEvidence} onClick={() => setShowEvidence(value => !value)}>{showEvidence ? '合上选证' : `选择已收录证物 · ${collected.length}`}</button></div>
-        {showEvidence && <div className={styles.quickEvidence}>
-          {preview ? <>
-            <div className={styles.quickEvidenceList}>{collected.map(card => <button type="button" key={card.id} aria-pressed={preview.id === card.id} onClick={() => setReading(card.id)}><AssetSlot name={evidenceAssets[card.id] ?? 'evidenceTime'} /><span>{card.title}</span></button>)}</div>
-            <div className={styles.quickEvidenceDetail}><PreviewTag>收录材料</PreviewTag><p>{preview.summary}</p><p>{preview.limit}</p><button className={styles.secondary} type="button" disabled={busy||evidence?.id === preview.id} onClick={() => { dispatch({ type: 'select-evidence', id: preview.id }); setShowEvidence(false); }}>{evidence?.id === preview.id ? '已选作附件' : '选作本次附件'}</button></div>
-          </> : <p className={styles.microcopy}>当前没有收录证物。可返回大厅开始调查，或直接提交陈述。</p>}
-        </div>}
-        <details className={styles.searchGuide}><summary>查看待证问题与调查方向</summary>
-          <p>{state.pendingQuestion || guide.goal}</p><p>{guide.prompt}</p>
-          <div className={styles.keywordChips}>{guide.keywords.map(word => <span key={word}>{word}</span>)}</div>
-          <small>建议地点 · {places.find(item => item.id === guide.place)?.title}</small>
-          <button type="button" className={styles.textButton} onClick={investigate}>保存草稿，返回大厅查证 →</button>
-        </details>
-      </section>
-      <div className={styles.composerBottom}>
-        <button type="button" className={styles.textButton} onClick={pause}>保存并返回大厅</button>
-        <button className={styles.primary} type="submit" disabled={busy||!state.draft.trim()||((state.action!=='回应'||!!evidence)&&!target)}>{busy?'等待回应…':'提交'+state.action}{evidence ? '（附证）' : ''} →</button>
+  return <dialog ref={dialog} className={panel.panel} data-action-panel data-exiting={exiting} aria-labelledby={titleId}
+    onCancel={e=>{e.preventDefault();callbacks.current.onClose()}}
+    onAnimationEnd={e=>{if(exiting&&e.target===e.currentTarget)completeExit()}}>
+    <div className={panel.frame} data-action-panel-frame aria-hidden="true"/>
+    <form className={panel.form} onSubmit={e=>{e.preventDefault();submit()}}>
+      <header className={panel.header} data-action-panel-header>
+        <h2 id={titleId}>{state.action}陈述</h2>
+        <button className={panel.close} type="button" onClick={onClose} aria-label={'关闭'+state.action+'陈述'}>×</button>
+      </header>
+      <div className={panel.paper} data-action-panel-paper>
+        <div className={panel.body} data-action-panel-body tabIndex={0} aria-label="陈述内容">
+          <section className={panel.targetGroup}>
+            <div className={panel.sectionHeading}><span>{state.action}的论点</span>{targets.length>1&&<button className={panel.inline} type="button" disabled={exiting} aria-expanded={changingTarget} onClick={()=>setChangingTarget(v=>!v)}>{changingTarget?'收起目标选择':'更换目标论点'}</button>}</div>
+            {changingTarget&&<select aria-label={state.action+'的论点'} disabled={exiting} value={target?.id??''} onChange={e=>setDraft({...draft,id:undefined,target:e.target.value})}>{targets.map(c=><option key={c.id} value={c.id}>{c.owner==='user'?'我方':'对方'} · {c.text}</option>)}</select>}
+            <blockquote className={panel.target}>{target?.text??'当前没有可用论点'}</blockquote>
+          </section>
+          <div className={panel.writing}>
+            <label htmlFor="ui-draft">{state.action==='追问'?'你的问题':state.action==='异议'?'异议理由':'回应理由'}</label>
+            <textarea ref={input} id="ui-draft" disabled={exiting} rows={5} value={state.draft} onChange={e=>dispatch({type:'draft',value:e.target.value})} placeholder={state.action==='追问'?'哪项定义、判断标准或依据需要进一步厘清？':state.action==='异议'?'指出需要检查的推理、遗漏的前提或反例……':'说明你的判断依据，以及材料与论点的关系……'}/>
+          </div>
+          <section className={panel.attachment} aria-label="行动内的可选证据">
+            <div className={panel.supportBar} data-action-toolbar>
+              <button type="button" disabled={exiting} className={panel.attach} onClick={()=>dispatch({type:'open-room',mode:'select'})}><ArchiveIcon name="folder"/><span>{evidence?'更换证物（1/1）':'附加证物（0/1）'}</span></button>
+              <button type="button" disabled={exiting} className={panel.guideToggle} aria-expanded={guideOpen} aria-controls={guideId} onClick={()=>setGuideOpen(v=>!v)}><ArchiveIcon name="search"/><span>调查提示</span><svg className={panel.chevron} viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+            </div>
+            {evidence&&<div className={panel.selected}><strong>{evidence.title}</strong><button className={panel.inline} type="button" disabled={exiting} onClick={()=>dispatch({type:'select-evidence',id:null})}>移除附件</button></div>}
+            <section id={guideId} className={panel.guideContent} hidden={!guideOpen} aria-label="调查方向详情">
+              <div><h3>待证问题</h3><p>{state.pendingQuestion||guide.goal}</p></div>
+              <div><h3>调查方向</h3><p>{guide.prompt}</p></div>
+              <div><h3>推荐检索词</h3><ul className={panel.keywords}>{guide.keywords.map(word=><li key={word}>{word}</li>)}</ul></div>
+              <div><h3>推荐调查地点</h3><p>{places.find(p=>p.id===guide.place)?.title}</p></div>
+              <div><h3>前往查证</h3><p className={panel.guideNote}>保留本次陈述与附件，返回大厅后可编辑检索词并继续调查。</p><button type="button" className={panel.inline} disabled={exiting} onClick={()=>dispatch({type:'pause-to-investigate',goal:guide.goal,keywords:guide.keywords.join(' '),place:guide.place})}>保存草稿，返回大厅查证</button></div>
+            </section>
+          </section>
+          {error&&<p className={panel.error} role="alert">{error}</p>}
+        </div>
       </div>
-      <p role="status">{error}</p><p className={styles.microcopy}>{busy?'正在等待裁定和对手发言。':'提交后将写入本场笔录。'}{evidence && ' 可以在同一份陈述中说明材料的适用范围。'}</p>
+      <footer className={panel.footer} data-action-panel-footer>
+        <div className={panel.returnOptions}>
+          <button type="button" className={panel.back} onClick={onClose}><ArchiveIcon name="back"/><span>返回庭审</span></button>
+          <button type="button" className={panel.back} onClick={()=>dispatch({type:'navigate',screen:'hub'})}>保存并返回大厅</button>
+        </div>
+        <button className={panel.submit} type="submit" disabled={exiting||invalid}>{exiting?'正在提交…':'提交'+state.action+(evidence?'（附证）':'')}</button>
+      </footer>
     </form>
-  </GameDialog>;
+  </dialog>;
 }

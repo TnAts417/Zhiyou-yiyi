@@ -35,7 +35,7 @@ export const mvpCase: UICase = {
     con: { id: 'opening-pro', text: '工作确实能积累经验。但如果某类能力需要长期、系统的训练，直接工作能提供同样的机会吗？' },
   },
 };
-export interface DeepeningProposal { id: string; question: string; reason: string; basis: string; nextClaim: ClaimTarget }
+export interface DeepeningProposal { id: string; question: string; reason: string; basis: string; nextClaim: ClaimTarget; sourceText?:string; cardId?:string }
 export interface DemoScene {
   id: string; title: string; description: string; action: CourtAction; text: string; target: ClaimTarget;
   evidenceId: string | null; reply: string;
@@ -61,6 +61,7 @@ export interface ReversalEvent {
 export type PendingDeepening = DeepeningProposal & { messageId: string };
 export type DeepeningRecord = PendingDeepening & { decision: DeepeningDecision };
 export interface SkeletonState {
+  roomMode?:'browse'|'select'; roomCandidateId?:string|null;
   activeCase: UICase; hasSession: boolean; intake: TopicIntake; evidenceCards: UIEvidence[];
   searchHistory: SearchRecord[]; room: { tab: RoomTab; recordId: string | null; cardId: string | null };
   evidenceNotes: Record<string, string>;
@@ -94,7 +95,9 @@ export type SkeletonEvent =
   | { type: 'preview-intake'; status: IntakeStatus }
   | { type: 'confirm-intake'; at: string }
   | { type: 'prepare-mvp' }
-  | { type: 'open-room' }
+  | { type: 'open-room'; mode?:'browse'|'select' }
+  | { type: 'room-candidate'; id:string|null }
+  | { type: 'confirm-room' }
   | { type: 'room-tab'; tab: RoomTab }
   | { type: 'room-read'; recordId?: string; cardId: string | null }
   | { type: 'evidence-note'; id: string; value: string }
@@ -110,7 +113,7 @@ export type SkeletonEvent =
   | { type: 'side'; side: Side }
   | { type: 'initial-thought' | 'draft' | 'final-thought' | 'deepening-stance'; value: string }
   | { type: 'compose'; action?: CourtAction }
-  | { type: 'close-compose' }
+  | { type: 'close-compose' | 'compose-exited' }
   | { type: 'collect'; id: string }
   | { type: 'select-evidence'; id: string | null }
   | { type: 'research'; patch: Partial<SkeletonState['research']> }

@@ -71,10 +71,13 @@ try {
     await page.getByText('临时故障（隔离回归测试）', {exact:true}).waitFor();
     assert.equal((await readSave(page)).game.lines.length, before);
     assert.ok((await page.locator('#ui-draft').inputValue()).includes('实际指导'));
+    // A fast error can be visible while the editor is still exiting. Retry only after restoration,
+    // just as a user must wait until the real submit control becomes available.
+    await page.locator('[data-action-panel] [type=submit]:enabled').waitFor();
     await page.locator('form').evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
     await page.waitForFunction(n => JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.lines.length > n, before);
     await page.getByRole('dialog').waitFor({state:'detached'});
-    await page.waitForTimeout(1300);
+    await page.waitForFunction(() => !document.querySelector('[data-court-fx]'),null,{timeout:20000});
     assert.equal(debateRequests, 2);
     check('正式 API 提交、失败保留草稿、重试成功且重复提交只发一个请求');
 
@@ -102,8 +105,14 @@ try {
     check('正式调查接口、主动收录与回庭，收录不等于正式举证');
 
     await page.locator('[data-archive-action]').last().click();
-    assert.ok(await button('选作本次附件').isVisible());
-    await button('选作本次附件').click();
+    await page.getByRole('heading',{name:'证物管理室'}).waitFor();
+    assert.equal((await readSave(page)).view.composing,false); // browsing preserves the saved draft without opening an action
+    await button('← 返回来处').click();
+    await page.locator('[data-action="追问"]').click();
+    await page.locator('#ui-draft').waitFor();
+    await button('附加证物（0/1）').click();
+    await button(/^选作本次追问附件/).click();
+    await button('确认选证，返回草稿').click();
     await page.locator('#ui-draft').fill('这份材料仅是演示案例，我用它追问反馈条件是否才是关键。');
     const beforeEvidence = (await readSave(page)).game.lines.length;
     await button(/^提交追问/).click();
@@ -113,7 +122,7 @@ try {
     assert.ok((await page.locator('[data-presented-evidence]').textContent()).includes('演示材料'));
     await page.screenshot({path:resolve(out,'submitted-evidence.png'),fullPage:true});
     await button('收起证物，继续庭审').click();
-    check('独立证物入口仅选证，正式附证后才展示材料');
+    check('独立证物入口浏览、行动内确认选证，正式附证后才展示材料');
 
     await button('进入下一争议').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('zhiyou-court-v2')).game.round === 2);

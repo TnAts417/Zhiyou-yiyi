@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { GameDialog, type ViewProps } from './components';
 import ActionComposer from './ActionComposer';
+import {useCourtSubmission} from './use-court-submission';
 import { useLive } from './live-context';
 import { useCourtRequest } from './live-court-request';
 import { advance, closeCase, finishOpening } from '../../lib/game';
 import type { Verdict } from '../../types';
 import ReversalFeedback from './ReversalFeedback';
 import CourtStage from './CourtStage';
-import { courtCast, type AssetName } from './assets';
+import {courtIdentity} from './court-identity';
+import {courtResultEvents} from './court-fx';
+import {CourtFXLayer,CourtFXSettings,useCourtFX} from './CourtFX';
 import { actionSemantic, newCourtMessage, submittedEvidence } from './court-presentation';
 import type { CourtAction, PreviewMessage } from './state';
 import styles from './ui-skeleton.module.css';
@@ -15,12 +18,12 @@ import layout from './court-layout.module.css';
 import { ArchiveAction, ArchiveTool } from './archive-ui/ArchiveAction';
 import { ArchiveDialogue } from './archive-ui/ArchiveDialogue';
 
-type Props = ViewProps & { closing: boolean; onCloseClosing: () => void };
+type Props = ViewProps & { closing: boolean; suspended?:boolean; onCloseClosing: () => void };
 const actions: CourtAction[] = ['回应', '追问', '异议'];
 const hints = { 回应: '陈述理由与条件', 追问: '核实前提与依据', 异议: '指出推理中的问题' };
 const icons = { 回应: 'speech', 追问: 'search', 异议: 'objection' } as const;
 
-export default function CourtView({ state, dispatch, closing, onCloseClosing }: Props) {
+export default function CourtView({ state, dispatch, closing, suspended=false, onCloseClosing }: Props) {
   const { game, setGame, final, setFinal, go } = useLive();
   const { busy, error, run } = useCourtRequest();
   function finish(conceding: boolean) {
@@ -31,11 +34,15 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
       setGame({ ...frozen, phase: 'verdict', verdict }); go('verdict');
     });
   }
-  const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const fx=useCourtFX();
+  const identity=courtIdentity(game?.side??'正方');
   const [performance, setPerformance] = useState<PreviewMessage | null>(null);
-  const [showWord, setShowWord] = useState(false);
-  const [liveReversalId, setLiveReversalId] = useState<string | null>(null);
-  const [insight, setInsight] = useState<string | null>(null);
+  const [readingEvidence,setReadingEvidence]=useState<PreviewMessage|null>(null);
+  const [dismissedEvidenceId,setDismissedEvidenceId]=useState<string|null>(null);
+  const submission=useCourtSubmission({dispatch,onCancel:fx.cancel,onStart:(move,id)=>{setReadingEvidence(null);fx.enqueue(move.action==='回应'?[]:[{id,kind:move.action==='异议'?'objection':'question',actor:identity.player.side,text:move.text}])}});
+
+
+
   const previous = useRef(state.messages);
   const courtRef = useRef<HTMLElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -51,74 +58,77 @@ export default function CourtView({ state, dispatch, closing, onCloseClosing }: 
   const lastLine = lastMessage && game?.lines[Number(lastMessage.id)];
   const hasCurrentMessage = !!lastLine && lastLine.topic === game?.topic && lastLine.round === game?.round;
   const showOpponent = !performance && (state.courtSpeaker !== 'player' || !hasCurrentMessage);
-  const current = state.activeCase;
-  const position = current.positions.find(item => item.id === state.side);
-  const opposite = current.positions.find(item => item.id !== state.side);
   const reversal = hasCurrentMessage && state.reversals.find(event => event.messageId === lastMessage?.id);
   const breakthrough = Boolean(reversal);
   const ruling = game?.lines.findLast(line => line.speaker === 'judge' && line.topic === game.topic && line.round === game.round);
   const dialogueId = [showOpponent ? 'opponent' : 'player', game?.lines.findLastIndex(line => line.speaker === (showOpponent ? 'opponent' : 'user'))].join('-');
   const [readId, setReadId] = useState('');
   const dialogue = !showOpponent && lastMessage ? lastMessage.text : state.reply ?? (reversal ? reversal.concession : state.target.text);
-  const snapshot = submittedEvidence(game, performance);
-  const presentedCard = snapshot ? { id: snapshot.id, title: snapshot.title, summary: snapshot.summary, type: snapshot.source === 'zhihu' ? '知乎搜索结果' : '演示材料', limit: snapshot.limitation || snapshot.readScope || '请结合原文判断适用范围。' } : performance?.evidenceId ? state.evidenceCards.find(card => card.id === performance.evidenceId) : undefined;
-  const usedCard = hasCurrentMessage && state.evidenceCards.find(card => card.id === lastMessage?.evidenceId);
-  const speaker = performance ? 'defense' : showOpponent ? 'prosecution' : 'defense';
-  const source = !showOpponent && lastMessage ? lastMessage.action : state.reply || reversal ? '对席回应' : '开庭陈述';
+  const candidateEvidence=fx.current?.kind==='evidence'?state.messages.find(m=>m.id===String(fx.current!.line))??null:readingEvidence??performance;
+  const evidenceMessage=candidateEvidence?.id===dismissedEvidenceId?null:candidateEvidence;
+  const snapshot = submittedEvidence(game, evidenceMessage);
+  const presentedCard = snapshot ? { id: snapshot.id, title: snapshot.title, summary: snapshot.summary, type: snapshot.source === 'zhihu' ? '知乎搜索结果' : '演示材料', limit: snapshot.limitation || snapshot.readScope || '请结合原文判断适用范围。' } : evidenceMessage?.evidenceId ? state.evidenceCards.find(card => card.id === evidenceMessage.evidenceId) : undefined;
+  const usedCard=hasCurrentMessage&&submittedEvidence(game,lastMessage??null);
+  const activeSide=fx.current?.kind==='reversal'&&fx.current.affected?fx.current.affected:fx.current?.actor==='法官'?'法官':fx.current?.actor??(performance?identity.player.side:showOpponent?identity.opponent.side:identity.player.side);
+  const speaker=activeSide==='法官'?'judge':activeSide==='正方'?'defense':'prosecution';
+  const source=hasCurrentMessage?(showOpponent?'对席回应':lastMessage?.action??'回应'):'开庭陈述';
+  const dialogueLine=game?.lines.findLast(l=>l.speaker===(showOpponent?'opponent':'user')&&l.topic===game.topic&&l.round===game.round);
+  const fxTags={question:'追问',objection:'异议',evidence:'正式附证',ruling:'裁定',reply:'对席回应',reversal:'实质让步',deepening:'深化问题'};
   const opponentEmotion = game?.emotion === 'thoughtful' ? 'think' : game?.emotion === 'surprised' ? 'surprised' : game?.emotion === 'confident' ? 'answer' : 'neutral';
-  const semantic = performance ? actionSemantic(performance.action, Boolean(presentedCard)) : showOpponent ? breakthrough ? 'relieved' : opponentEmotion : actionSemantic(lastMessage?.action ?? '回应', Boolean(usedCard));
-  const effect: AssetName | null = !showWord || !performance ? null : presentedCard ? 'presentEffect' : performance.action === '异议' ? 'objectionEffect' : performance.action === '追问' ? 'pressEffect' : null;
+  const semantic = fx.current?.kind==='reversal'?'pressured':fx.current?.kind==='ruling'?'judge_decision':fx.current?.kind==='question'?'question':fx.current?.kind==='objection'?'objection':fx.current?.kind==='evidence'?'evidence':performance ? actionSemantic(performance.action, Boolean(presentedCard)) : showOpponent ? breakthrough ? 'relieved' : opponentEmotion : actionSemantic(lastMessage?.action ?? '回应', Boolean(usedCard));
   useEffect(() => {
-    const committed = newCourtMessage(previous.current, state.messages);
-    previous.current = state.messages;
-    if (!committed) return;
-    setPerformance(null); setInsight(null);
-    if (state.activeReversalId) { setLiveReversalId(state.activeReversalId); return; }
-    setPerformance(committed); setShowWord(true);
-    if (state.pendingDeepening?.messageId === committed.id) setInsight(state.pendingDeepening.question);
-    const timer = window.setTimeout(() => { setShowWord(false); if (!committed.evidenceId) setPerformance(null); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1100);
-    const insightTimer = window.setTimeout(() => setInsight(null), 5000);
-    return () => { window.clearTimeout(timer); window.clearTimeout(insightTimer); };
-  }, [state.messages, state.activeReversalId, state.pendingDeepening]);
-  useEffect(() => { setPerformance(null); setShowWord(false); setInsight(null); }, [game?.topic, game?.round]);
-  const skip = () => { setPerformance(null); setShowWord(false); setInsight(null); };
-  const canAct = game?.phase === 'court' && !busy && !game.opening && !state.closed && !state.composing && !state.activeReversalId && !closing;
+    const committed=newCourtMessage(previous.current,state.messages);previous.current=state.messages;
+    if(committed&&game){setPerformance(null);setReadingEvidence(null);setDismissedEvidenceId(null);fx.enqueue(courtResultEvents(game,Number(committed.id)));submission.committed();}
+  },[state.messages,game,fx.enqueue]);
+  useEffect(()=>{submission.cancel();setPerformance(null);setReadingEvidence(null)},[game?.topic,game?.round,closing,suspended,submission.cancel]);
+  useEffect(()=>{if(fx.current?.kind==='evidence'){const message=state.messages.find(m=>m.id===String(fx.current!.line));if(message)setReadingEvidence(message)}},[fx.current,state.messages]);
+  const deepeningShown=useRef(false);
+  useEffect(()=>{
+    if(fx.current?.kind==='deepening')deepeningShown.current=true;
+    if(!fx.current&&deepeningShown.current){deepeningShown.current=false;if(state.pendingDeepening&&!closing&&!suspended)go('deepening')}
+  },[fx.current,state.pendingDeepening,closing,suspended,go]);
+  const skip=()=>{deepeningShown.current=false;setPerformance(null);setReadingEvidence(null);fx.cancel()};
+  const closeEvidence=()=>{setDismissedEvidenceId(evidenceMessage?.id??null);setReadingEvidence(null);setPerformance(null)};
+  const canAct = game?.phase === 'court' && !busy && !game.opening && !state.closed && !state.composing && !state.activeReversalId && !closing && !suspended && !fx.current && submission.phase==='idle';
   return <section ref={courtRef} className={layout.court} aria-label="庭审" data-court-immersive>
     <div className={layout.stage}>
-      <CourtStage speaker={speaker} semantic={semantic} reaction={breakthrough ? 'relieved' : opponentEmotion} leftLabel={state.deepenedQuestion ? game?.side ?? '' : position?.name ?? '未选立场'} rightLabel={opposite?.name ?? '对席'} effect={effect} onSkip={performance ? skip : undefined} />
-      {insight && <aside className={layout.insight} role="status"><small>发现值得继续探索的问题</small><p>{insight}</p><button aria-label="收起问题提示" onClick={() => setInsight(null)}>×</button></aside>}
+      <CourtStage impact={!fx.reduced&&(fx.current?.kind==='objection'||fx.current?.kind==='reversal')?fx.current.kind:undefined} speaker={speaker} semantic={semantic} reaction={fx.current?.kind==='reversal'?'pressured':fx.current?'neutral':breakthrough?'relieved':opponentEmotion} playerSide={game?.side} leftLabel={`正方 · ${identity.left.control}`} rightLabel={`反方 · ${identity.right.control}`} onSkip={performance ? skip : undefined} />
+      <CourtFXLayer event={state.composing?undefined:fx.current} onSkip={fx.skip} reduced={fx.reduced} flash={fx.settings.flash}/>
+      <CourtFXSettings fx={fx}/>
       {presentedCard && <article className={layout.evidence} aria-label="正式出示的证物" data-presented-evidence={presentedCard.id}>
-        <header><small>已随{performance?.action}提交 · {presentedCard.id}</small><button onClick={skip} aria-label="关闭证物展示">×</button></header>
+        <header><small>已随{evidenceMessage?.action}提交 · {presentedCard.id}</small><button onClick={closeEvidence} aria-label="关闭证物展示">×</button></header>
         <h2>{presentedCard.title}</h2><small>{presentedCard.type}{snapshot?.author && ` · ${snapshot.author}`}</small><p>{presentedCard.summary}</p><h3>适用范围</h3><p>{presentedCard.limit}</p>
         {snapshot?.url && /^https?:\/\//i.test(snapshot.url) && <a href={snapshot.url} target="_blank" rel="noreferrer">阅读原文 ↗</a>}
         {state.evidenceNotes[presentedCard.id] && <p>我的笔记 · {state.evidenceNotes[presentedCard.id]}</p>}
-        <p className={layout.note}>{presentedCard.type === '演示材料' ? '当前材料为情境示例。' : '请核对原文与适用范围。'}出示不代表其证明力得到确认。</p><button onClick={skip}>收起证物，继续庭审</button>
+        <p className={layout.note}>{presentedCard.type === '演示材料' ? '当前材料为情境示例。' : '请核对原文与适用范围。'}出示不代表其证明力得到确认。</p><button onClick={closeEvidence}>收起证物，继续庭审</button>
       </article>}
     </div>
     <div ref={controlsRef} className={layout.bottom} data-court-controls>
       <div className={layout.controlStack} data-archive-stack>
-        <ArchiveDialogue key={dialogueId + ':' + dialogue} speaker={showOpponent ? courtCast.opponent.name : courtCast.player.name}
-          opponent={showOpponent}
-          affiliation={`${showOpponent ? '对席' : '我方'} · ${showOpponent ? opposite?.name ?? '对席' : state.deepenedQuestion ? state.deepeningStance : position?.name ?? '未选立场'}`}
-          tag={source} text={dialogue} complete={readId === dialogueId} onRead={() => setReadId(dialogueId)}
-          status={state.composing ? '正在准备陈述 · 尚未提交' : state.activeReversalId ? '查看本次认知事件' : '轮到你发言'} draftNote={state.draft.trim() ? '草稿已保留' : undefined}
+        <ArchiveDialogue key={dialogueId + ':' + dialogue} speaker={activeSide==='法官'?'刘看山法官':activeSide==='正方'?'刘看山律师':'刘看山检察官'}
+          side={activeSide}
+          affiliation={activeSide==='法官'?'中立裁判':(activeSide===game?.side?'我方':'对席')+' · '+activeSide}
+          tag={(fx.current?fxTags[fx.current.kind]:source)+' · '+(fx.current?.mode??(fx.current?'行动准备':dialogueLine?.mode??'来源未记录'))} text={fx.current?.kind==='reversal'?game?.lines[fx.current.line??-1]?.reversal?.concession??fx.current.text:fx.current?.text??dialogue} complete={readId === dialogueId} onRead={() => setReadId(dialogueId)}
+          status={submission.phase==='waiting'?'正在等待裁定与回应':fx.current?'演出中 · 可跳过':state.composing ? '正在准备陈述 · 尚未提交' : state.activeReversalId ? '查看本次认知事件' : '轮到你发言'} draftNote={state.draft.trim() ? '草稿已保留' : undefined}
           tools={<>
+            {submission.phase==='waiting'&&<ArchiveTool icon="speech" onClick={()=>submission.cancel(true)}>返回陈述</ArchiveTool>}
             {hasCurrentMessage && <ArchiveTool icon="book" onClick={() => { skip(); dispatch({ type: 'court-speaker', speaker: showOpponent ? 'player' : 'opponent' }); }}>{showOpponent ? '回看我的陈述' : '回看对手发言'}</ArchiveTool>}
-            {state.pendingDeepening && <ArchiveTool icon="insight" onClick={() => dispatch({ type: 'navigate', screen: 'deepening' })} disabled={Boolean(state.activeReversalId)}>有一个问题待深化</ArchiveTool>}
-            {usedCard && <ArchiveTool icon="folder" onClick={() => { setPerformance(lastMessage!); setShowWord(false); }}>查看本次附证</ArchiveTool>}
+            {state.pendingDeepening && <ArchiveTool icon="insight" onClick={() => dispatch({ type: 'navigate', screen: 'deepening' })} disabled={Boolean(state.activeReversalId)||!!fx.current}>有一个问题待深化</ArchiveTool>}
+            {reversal && <ArchiveTool icon="book" disabled={!!fx.current} onClick={()=>dispatch({type:'show-reversal',id:reversal.id})}>查看本次逆转</ArchiveTool>}
+            {usedCard && <ArchiveTool icon="folder" onClick={() => { setDismissedEvidenceId(null);setPerformance(lastMessage!); }}>查看本次附证</ArchiveTool>}
             {game?.phase === 'court' && game.topic === game.case.question && !!game.case.issues[game.issueIndex + 1] && <ArchiveTool icon="speech" disabled={!canAct} onClick={() => { skip(); setGame(advance(game)); }}>进入下一争议</ArchiveTool>}
-            {game?.opening && <ArchiveTool icon="speech" disabled={busy} onClick={() => run<{ text: string }>('debate', { game, opening: true }, result => setGame(finishOpening(game, result.text)))}>重试新题开场</ArchiveTool>}
+            {game?.opening && <ArchiveTool icon="speech" disabled={busy} onClick={() => run<{ text: string;mode?:string }>('debate', { game, opening: true }, result => setGame(finishOpening(game, result.text,result.mode)))}>重试新题开场</ArchiveTool>}
           </>}/>
         {ruling && <details><summary>查看裁定 · {ruling.assessment?.support}</summary>{ruling.text}</details>}
-        {error && <p role="status">{error}</p>}
+        {error && !state.composing && <p role="status">{error}</p>}
         <div className={layout.actions} aria-label="庭审主要行动">
-          {actions.map(action => <ArchiveAction key={action} label={action} hint={hints[action]} icon={icons[action]} tone={action === '异议' ? 'red' : 'blue'} data-action={action} disabled={!canAct} aria-pressed={state.composing && state.action === action} onClick={() => { skip(); setEvidenceOpen(false); dispatch({ type: 'compose', action }); }}/>) }
-          <ArchiveAction label="证物" hint={state.selectedEvidenceId ? '已选附件 · 待提交' : '查看与选择附件'} icon="folder" count={state.collectedIds.length} tone="charcoal" className={layout.evidenceAction} disabled={!canAct} onClick={() => { skip(); setEvidenceOpen(true); dispatch({ type: 'compose' }); }}/>
+          {actions.map(action => <ArchiveAction key={action} label={action} hint={hints[action]} icon={icons[action]} tone={action === '异议' ? 'red' : 'blue'} data-action={action} disabled={!canAct} aria-pressed={state.composing && state.action === action} onClick={() => { skip(); dispatch({ type: 'compose', action }); }}/>) }
+          <ArchiveAction label="证物" hint="浏览本场证物" icon="folder" count={state.collectedIds.length} tone="charcoal" className={layout.evidenceAction} disabled={!canAct} onClick={() => { skip(); dispatch({ type: 'open-room',mode:'browse' }); }}/>
         </div>
       </div>
     </div>
-    {state.composing && <ActionComposer state={state} dispatch={dispatch} evidenceOpen={evidenceOpen} onReversal={id => dispatch({ type: 'show-reversal', id })} />}
-    {state.activeReversalId && state.reversals.some(event => event.id === state.activeReversalId) && !state.composing && <ReversalFeedback state={state} dispatch={dispatch} animated={state.activeReversalId === liveReversalId} />}
+    {state.composing && <ActionComposer state={state} dispatch={dispatch} exiting={submission.phase==='exiting'} error={submission.error} onSubmit={submission.submit} onExited={submission.exited} onClose={()=>{submission.cancel();dispatch({type:'close-compose'})}} />}
+    {state.activeReversalId && state.reversals.some(event => event.id === state.activeReversalId) && !state.composing && <ReversalFeedback state={state} dispatch={dispatch} animated={false} />}
     {(closing || game?.phase === 'closing') && <GameDialog title="结束本场探索" subtitle="认知判决书" onClose={onCloseClosing}>
       <label className={styles.fieldLabel} htmlFor="final-view">你现在怎么看？<small>选填</small></label>
       <textarea id="final-view" rows={3} disabled={game?.phase === 'closing'} value={final} onChange={event => setFinal(event.target.value)} placeholder="写下现在的看法，或保留判断。" />

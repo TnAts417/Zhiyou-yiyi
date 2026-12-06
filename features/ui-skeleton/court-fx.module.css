@@ -1,0 +1,13 @@
+.fx { position:absolute; z-index:40; inset:0; display:grid; place-items:start center; padding:5dvh 16px; pointer-events:none; }
+.geometry { position:absolute; inset:-12px; width:calc(100% + 24px); height:calc(100% + 24px); fill:#b99a600b; stroke:#b99a6055; stroke-width:2; pointer-events:none; }
+.word { position:relative; width:min(620px,85vw); padding:14px 24px; color:#eee3cd; background:#1c252bee; border-block:2px solid #b99a60; text-align:center; animation:imprint 180ms ease-out; box-shadow:0 8px 30px #0005; pointer-events:auto; }
+.word small { font:400 13px var(--archive-body); }.word strong { display:block; font:800 clamp(30px,5vw,66px)/1.25 var(--archive-display); letter-spacing:.14em; color:#d8bf8d; }.word p { font:400 clamp(14px,1.2vw,20px)/1.6 var(--archive-body); max-height:4.8em; overflow:auto; margin:8px 0; }.word button { color:#eee3cd; background:#293842; border:1px solid #b99a6099; padding:5px 15px; font-size:13px; }.word button:focus-visible { outline:2px solid #e5d7bc; outline-offset:3px; }
+.fx[data-court-fx=objection] .word,.fx[data-court-fx=reversal] .word { border-color:#a9745d; }.fx[data-court-fx=reversal] strong { color:#d7b17d; font-size:clamp(42px,7vw,92px); }
+.fx[data-flash=true] { animation:inkFlash 150ms ease-out; }.fx[data-reduced=true] .word { animation:none; }
+.settings { position:absolute; z-index:15; right:12px; top:8px; font:13px/1.6 var(--archive-body); background:#172027e8; padding:5px 9px; border:1px solid #b99a6060; color:#e4d7bd; }.settings summary { cursor:pointer; }.settings label { display:flex; gap:8px; padding:5px; }.settings input { width:auto; }
+@keyframes imprint { from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0} }@keyframes inkFlash {from{background:#e2cfa82a}to{background:transparent}}
+@media(prefers-reduced-motion:reduce){.fx,.word{animation:none!important}}
+.fx[data-court-fx=question] .geometry{animation:focusLines 700ms ease-out}.fx[data-court-fx=reversal] .geometry{animation:reconnect 1400ms ease-out}.fx[data-court-fx=evidence] .word{animation:fileIn 300ms ease-out}.word p{white-space:pre-line}
+@keyframes focusLines{from{scale:1.12;opacity:.2}to{scale:1;opacity:1}}@keyframes reconnect{0%{translate:-8px 3px;opacity:.2}60%{translate:3px -2px}100%{translate:0 0;opacity:1}}@keyframes fileIn{from{translate:0 12px;opacity:0}to{translate:0 0;opacity:1}}
+.fx[data-reduced=true] *{animation:none!important}
+.lab { font-family:var(--archive-body); }.lab nav button { color:#e5d7bc; background:#293842; border:1px solid #b99a60; padding:8px 12px; font:600 15px var(--archive-display); }.lab nav button:focus-visible{outline:2px solid #e5d7bc;outline-offset:3px}

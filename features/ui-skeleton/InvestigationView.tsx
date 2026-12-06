@@ -59,7 +59,7 @@ export default function InvestigationView({ state, dispatch }: ViewProps) {
     <div className={styles.investigationPanel}>
       <header className={styles.investigationHead}>
         <div><span className={styles.locationBadge}>调查取证 · {state.closed ? '只读档案' : state.courtHasOpened ? '庭审已暂停' : '尚未开庭'}</span><h1>{currentPlace.title}</h1><p>{currentPlace.description}</p></div>
-        <button className={styles.secondary} onClick={()=>dispatch({type:"open-room"})}>证物管理室</button><button className={styles.secondary} onClick={pause}>← 返回大厅</button>
+        <button className={styles.secondary} onClick={()=>dispatch({type:"open-room"})}>{state.roomMode==='select'?'返回本次选证':'证物管理室'}</button><button className={styles.secondary} onClick={pause}>← 返回大厅</button>
       </header>
       <div className={styles.investigationWorktable}>
         <nav className={styles.locationNav} aria-label="调查地点">{places.map(item => <button key={item.id} aria-pressed={place === item.id} onClick={() => dispatch({ type: 'research', patch: { place: item.id } })}>

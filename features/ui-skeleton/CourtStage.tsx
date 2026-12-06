@@ -8,7 +8,7 @@ import styles from './court-stage.module.css';
 type Props = {
   speaker: Identity; semantic: Semantic; reaction?: Semantic;
   leftLabel: string; rightLabel: string; effect?: AssetName | null;
-  onSkip?: () => void; dynamicCamera?: boolean;
+  onSkip?: () => void; dynamicCamera?: boolean; playerSide?: '正方' | '反方'; impact?: 'objection' | 'reversal';
 };
 function Actor({ identity, semantic, active }: { identity: Identity; semantic: Semantic; active: boolean }) {
   const requested = portraitPath(identity, semantic);
@@ -23,19 +23,19 @@ function Actor({ identity, semantic, active }: { identity: Identity; semantic: S
       : <span className={styles.missing}>角色图片暂不可用</span>}
   </div>;
 }
-export default function CourtStage({ speaker, semantic, reaction = 'neutral', leftLabel, rightLabel, effect, onSkip, dynamicCamera = courtPresentation.dynamicCamera }: Props) {
+export default function CourtStage({ speaker, semantic, reaction = 'neutral', leftLabel, rightLabel, effect, onSkip, dynamicCamera = courtPresentation.dynamicCamera, playerSide='正方', impact }: Props) {
   const [failed, setFailed] = useState<string[]>([]);
   useEffect(() => { manifest.portraits.forEach(asset => { const image = new Image(); image.src = asset.src; }); }, []);
   const requestedCamera = effect === 'presentEffect' ? 'evidence' : speaker === 'judge' ? 'judge' : semantic === 'question' || semantic === 'objection' ? speaker : 'default';
   const camera = dynamicCamera ? requestedCamera : 'default';
-  return <div className={styles.viewport} data-court-stage data-camera={camera} data-dynamic-camera={dynamicCamera} data-requested-camera={requestedCamera} aria-label={`三席法庭，我方 · ${leftLabel}，对席 · ${rightLabel}，中立法官`}>
+  return <div className={styles.viewport} data-court-stage data-impact={impact} data-camera={camera} data-dynamic-camera={dynamicCamera} data-requested-camera={requestedCamera} aria-label={`三席法庭，左席正方 · ${leftLabel}，右席反方 · ${rightLabel}，中立法官`}>
     <div className={styles.world} data-court-world>
       <div className={styles.camera} data-camera-world>
         {manifest.layers.filter(layer => layer.id !== 'reference').map(layer => <img key={layer.id} src={layer.src} alt="" draggable={false} className={styles.layer} data-court-layer={layer.id}
           style={{ zIndex: layer.id === 'background' ? 0 : layer.id === 'judge-desk' ? 3 : 6 }} onError={() => setFailed(items => items.includes(layer.id) ? items : [...items, layer.id])} />)}
         <Actor identity="judge" semantic={speaker === 'judge' ? semantic : 'judge_neutral'} active={speaker === 'judge'} />
-        <Actor identity="defense" semantic={speaker === 'defense' ? semantic : 'neutral'} active={speaker === 'defense'} />
-        <Actor identity="prosecution" semantic={speaker === 'prosecution' ? semantic : reaction} active={speaker === 'prosecution'} />
+        <Actor identity="defense" semantic={speaker === 'defense' ? semantic : playerSide==='反方'?reaction:'neutral'} active={speaker === 'defense'} />
+        <Actor identity="prosecution" semantic={speaker === 'prosecution' ? semantic : playerSide==='正方'?reaction:'neutral'} active={speaker === 'prosecution'} />
       </div>
     </div>
     {failed.length > 0 && <p className={styles.loadError} role="status">场景图层加载失败，请刷新重试。庭审操作仍可使用。</p>}

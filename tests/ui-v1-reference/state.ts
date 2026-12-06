@@ -155,4 +155,5 @@ export function skeletonReducer(state: SkeletonState, event: SkeletonEvent): Ske
       };
     }
   }
+  return state;
 }

@@ -241,7 +241,7 @@ function validateResult(input:Turn,result:z.infer<typeof ruling>&z.infer<typeof 
   const fromChange=decisive&&statedChange&&(action!=='追问'||currentBasis.length>0)
     ? {reason:result.reason,quote:text,concession:statedChange,basisCardIds:currentBasis}:null
   const breakthrough=groundedReversal??fromChange
-  const reversal=target&&supported&&breakthrough
+  const reversal=target&&supported&&breakthrough&&change&&statedChange
     ? {...breakthrough,target,concession:statedChange??breakthrough.concession}:null
   return {...result,playerClaim,opponentClaim,reversal,change:change?{...change,quote:changeQuote}:null,question:dialogueQuestion,sustained:action==='异议' && result.sustained,events,proposal:proposed}
 }

@@ -15,7 +15,7 @@ export function DeepeningView({ state, dispatch }: ViewProps) {
   function choose(label:string){
     if(!game?.pending||busy)return;
     const next=decide(game,game.pending,label,side);setGame(next);
-    if(next.opening){void run<{text:string}>('debate',{game:next,opening:true},r=>{setGame(finishOpening(next,r.text));go('court')})}
+    if(next.opening){void run<{text:string;mode?:string}>('debate',{game:next,opening:true},r=>{setGame(finishOpening(next,r.text,r.mode));go('court')})}
     else go('court')
   }
   const casePreview = state.activeCase;
@@ -23,7 +23,7 @@ export function DeepeningView({ state, dispatch }: ViewProps) {
   return <div className={styles.reframeScreen}><Scene name="courtroom" />
     <div className={styles.reframeTitle}><small>A DEEPER QUESTION / 深化问题</small><h1>重新<span>提问</span></h1></div>
     <section className={styles.reframeCard} aria-label="深化问题选择">
-      {proposal ? <><PreviewTag>本场交锋中的建议 · 等待你的决定</PreviewTag><p className={styles.oldQuestion}>原辩题 · {game?.topic??casePreview.question}</p><span className={styles.reframeArrow} aria-hidden="true">↓</span><h2>{proposal.question}</h2><p>{proposal.reason}</p><div className={styles.deepeningBasis}><small>这次建议的依据</small><p>{proposal.basis}</p><blockquote>{state.messages.find(item => item.id === proposal.messageId)?.text}</blockquote></div>
+      {proposal ? <><PreviewTag>本场交锋中的建议 · 等待你的决定</PreviewTag><p className={styles.oldQuestion}>原辩题 · {game?.topic??casePreview.question}</p><span className={styles.reframeArrow} aria-hidden="true">↓</span><h2>{proposal.question}</h2><p>{proposal.reason}</p><div className={styles.deepeningBasis}><small>这次建议的依据{proposal.cardId?' · 已提交证物':''}</small><p>{proposal.basis}</p><blockquote>{proposal.sourceText??state.messages.find(item => item.id === proposal.messageId)?.text}</blockquote></div>
         <fieldset className={styles.reframeOptions}><legend>如果接受，你想从哪里继续？</legend>{(['正方','反方'] as const).map(item => <label key={item}><input type="radio" name="ui-deepening-side" checked={side === item} onChange={() => setSide(item)} />{item}</label>)}</fieldset>
         {state.draft.trim() && <p className={styles.draftNotice}>原题还有未提交草稿。先回庭上处理，再决定是否接受新问题。</p>}
         <button className={styles.primary} disabled={Boolean(state.draft.trim())} onClick={() => choose('接受深化问题')}>接受深化问题，继续探索 →</button><div className={styles.reframeOther}><button className={styles.textButton} onClick={() => choose('保留原辩题')}>保留原辩题</button><button className={styles.textButton} onClick={() => choose('暂时搁置')}>暂时搁置这个新问题</button></div><button className={styles.textButton} onClick={() => dispatch({ type: 'navigate', screen: 'court' })}>先回到庭上 →</button>
@@ -50,7 +50,7 @@ export function VerdictView({ state, dispatch }: ViewProps) {
     <Scene name="evidenceRoom" />
     <article className={styles.verdictPaper}>
       <AssetSlot name="verdictPaper" className={styles.verdictArtwork} />
-      <header className={styles.verdictHeader}><small>思辨法庭 · 案卷 {current.number} · 本地记录</small><h1>认知判决书</h1><span>{current.title}</span><div className={styles.documentMark}>归档</div></header>
+      <header className={styles.verdictHeader}><small>思辨法庭 · 案卷 {current.number} · 本地记录</small><h1>认知判决书</h1><small>{game?.verdict?.mode??'来源未记录'}</small><span>{current.title}</span><div className={styles.documentMark}>归档</div></header>
       <nav className={styles.reportTabs} aria-label="判决书章节">{['议题与立场', '本场发现', '探索记录'].map((title, i) => <button key={title} aria-current={page === i ? 'page' : undefined} onClick={() => setPage(i)}>{title}</button>)}</nav>
       <div className={styles.reportContent} key={page}>
         {page === 0 && <>

@@ -38,7 +38,7 @@ export default function UISkeleton({mode}:{mode:string}) {
     return ()=>window.clearTimeout(timer);
   },[opening]);
   const visibleScreen = inIntake ? 'intake' : atGate ? 'entrance' : state.screen;
-  const archivalScreen = visibleScreen === 'court' || visibleScreen === 'hub';
+  const archivalScreen = visibleScreen === 'court' || visibleScreen === 'hub' || visibleScreen === 'stance';
   useEffect(() => {
     main.current?.focus({ preventScroll: true });
     setCourtClosing(false);
@@ -48,6 +48,7 @@ export default function UISkeleton({mode}:{mode:string}) {
     setDossier(false);setGuideDismissed(false);setOpening(true);newCase('hub');
   }
   function returnToEntrance(){
+    live.cancelRequests();
     setOverlay(null);setAtEntrance(true);setDossier(false);
   }
   const props = { state, dispatch };
@@ -56,12 +57,12 @@ export default function UISkeleton({mode}:{mode:string}) {
     <header className={`${styles.gameHud} ${archivalScreen ? courtLayout.hud : ''} ${visibleScreen === 'hub' ? hubLayout.hallHud : ''}`} inert={opening}>
       {archivalScreen ? <>
         <div className={courtLayout.hudLeft}><button className={styles.brand} onClick={() => setOverlay('case')} aria-label="查看案件详情"><span>异</span><b>知有异议</b></button><button className={courtLayout.caseTitle} onClick={() => setOverlay('case')}>案卷 {state.activeCase.number} · {state.activeCase.title} <span aria-hidden="true">⌄</span></button></div>
-        {visibleScreen === 'court' ? <span className={courtLayout.round} data-court-round>庭审 · 第 {state.round} 轮</span> : <span className={courtLayout.round} data-hall-title>案件大厅</span>}
-        <nav className={styles.hudRight} aria-label={visibleScreen === 'court' ? '庭审流程' : '大厅功能'}>{visibleScreen === 'court' && <button aria-label="← 返回大厅" onClick={() => dispatch({ type: 'navigate', screen: 'hub' })}><ArchiveIcon name="back"/><span>返回大厅</span></button>}<button aria-label="庭审笔录" onClick={() => setOverlay('record')}><ArchiveIcon name="book"/><span>庭审笔录</span></button>{visibleScreen === 'court' && <button onClick={() => setCourtClosing(true)}><ArchiveIcon name="gavel"/><span>申请结案</span></button>}<button aria-label="菜单" onClick={() => setOverlay('menu')}><ArchiveIcon name="menu"/><span>菜单</span></button></nav>
+        {visibleScreen === 'court' ? <span className={courtLayout.round} data-court-round>庭审 · 第 {state.round} 轮</span> : visibleScreen === 'stance' ? <span className={courtLayout.round} data-pre-court-title>庭前会读</span> : <span className={courtLayout.round} data-hall-title>案件大厅</span>}
+        <nav className={styles.hudRight} aria-label={visibleScreen === 'court' ? '庭审流程' : visibleScreen === 'stance' ? '庭前功能' : '大厅功能'}>{(visibleScreen === 'court' || visibleScreen === 'stance') && <button aria-label="← 返回大厅" onClick={() => dispatch({ type: 'navigate', screen: 'hub' })}><ArchiveIcon name="back"/><span>返回大厅</span></button>}{visibleScreen !== 'stance' && <button aria-label="庭审笔录" onClick={() => { live.cancelRequests(); setOverlay('record'); }}><ArchiveIcon name="book"/><span>庭审笔录</span></button>}{visibleScreen === 'court' && <button onClick={() => { live.cancelRequests(); setCourtClosing(true); }}><ArchiveIcon name="gavel"/><span>申请结案</span></button>}<button aria-label="菜单" onClick={() => { live.cancelRequests(); setOverlay('menu'); }}><ArchiveIcon name="menu"/><span>菜单</span></button></nav>
       </> : <>
-      <button className={styles.brand} onClick={() => setOverlay('menu')} aria-label="知有异议，打开游戏菜单"><span>异</span><b>知有异议</b></button>
+      <button className={styles.brand} onClick={() => { live.cancelRequests(); setOverlay('menu'); }} aria-label="知有异议，打开游戏菜单"><span>异</span><b>知有异议</b></button>
       <div className={styles.hudCase}><small>{atGate ? '思辨法庭' : `案卷 ${state.activeCase.number}`}</small>{!atGate && <span>{state.activeCase.title}</span>}</div>
-      <div className={styles.hudRight}><PreviewTag>{mode}</PreviewTag>{!atGate && !inIntake && <button onClick={() => setOverlay('record')}>笔录</button>}<button onClick={() => setOverlay('menu')}>菜单</button></div>
+      <div className={styles.hudRight}><PreviewTag>{mode}</PreviewTag>{!atGate && !inIntake && <button onClick={() => { live.cancelRequests(); setOverlay('record'); }}>笔录</button>}<button onClick={() => { live.cancelRequests(); setOverlay('menu'); }}>菜单</button></div>
       </>}
     </header>
     {saveNotice && <div className={styles.saveNotice} role="status">{saveNotice}<button onClick={() => setSaveNotice('')} aria-label="关闭存档提示">×</button></div>}
@@ -75,7 +76,7 @@ export default function UISkeleton({mode}:{mode:string}) {
           {visibleScreen==='intake' && <TopicIntakeView {...props}/>}
           {visibleScreen === 'hub' && <CaseHubView {...props} guideDismissed={guideDismissed} onDismissGuide={() => setGuideDismissed(true)} overlayBlocked={overlay !== null} />}
           {visibleScreen === 'stance' && <StanceView {...props} />}
-          {visibleScreen === 'court' && <CourtView {...props} closing={courtClosing} onCloseClosing={() => setCourtClosing(false)} />}
+          {visibleScreen === 'court' && <CourtView {...props} suspended={overlay!==null} closing={courtClosing} onCloseClosing={() => setCourtClosing(false)} />}
           {visibleScreen === 'investigation' && <InvestigationView {...props} />}
           {visibleScreen === 'evidence-room' && <EvidenceRoomView {...props} />}
           {visibleScreen === 'deepening' && <DeepeningView {...props} />}

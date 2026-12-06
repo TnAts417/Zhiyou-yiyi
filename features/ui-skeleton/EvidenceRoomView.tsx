@@ -3,7 +3,7 @@ import {resolveCard} from './live-evidence';
 import EvidenceSource from './EvidenceSource';
 import { AssetSlot, PreviewTag, Scene, type ViewProps } from './components';
 import { evidenceAssets } from './assets';
-import { places } from './fixtures';
+import { getSearchGuide, places } from './fixtures';
 import type { RoomTab } from './state';
 import styles from './ui-skeleton.module.css';
 
@@ -14,9 +14,10 @@ const tabNames: { id: RoomTab; label: string; note: string }[] = [
 ];
 export default function EvidenceRoomView({ state, dispatch }: ViewProps) {
   const live=useLive();
+  const guide=getSearchGuide(state);
   const history = state.searchHistory;
   const { recordId, cardId } = state.room;
-  const canAttach = !state.closed && Boolean(state.composing || state.draft.trim());
+  const canAttach = !state.closed && state.roomMode === 'select';
   const tab = state.room.tab;
   const record = history.find(item => item.id === recordId) ?? history.at(-1);
   const ids = tab === 'selected' ? state.selectedEvidenceId ? [state.selectedEvidenceId] : [] : tab === 'collected' ? state.collectedIds : record?.evidenceIds ?? [];
@@ -26,12 +27,12 @@ export default function EvidenceRoomView({ state, dispatch }: ViewProps) {
   const used=(live.game?.lines??[]).filter(line=>snapshot&&line.evidence?.cards.some(c=>c.id===snapshot.id&&(c.receipt??c.summary)===(snapshot.receipt??snapshot.summary)));
   const legacyUse=Boolean(snapshot && live.game?.lines.some(l=>!l.evidence&&l.cardIds?.includes(snapshot.id)));
   const collected = card ? state.collectedIds.includes(card.id) : false;
-  const selected = card?.id === state.selectedEvidenceId;
+  const selected = card?.id === (canAttach ? state.roomCandidateId : state.selectedEvidenceId);
   return <div className={styles.roomScreen}>
     <Scene name="evidenceRoom" />
     <div className={styles.roomCabinets} aria-hidden="true"><span>01</span><span>02</span><span>03</span></div>
     <section className={styles.roomDesk} aria-label="证物管理室">
-      <header className={styles.roomHeader}><div><small>EVIDENCE ROOM / 本场卷宗</small><h1>证物管理室</h1><p>{state.deepenedQuestion ?? state.activeCase.question}</p></div><button className={styles.primary} onClick={() => dispatch({ type: 'close-room' })}>← 返回来处</button></header>
+      <header className={styles.roomHeader}><div><small>EVIDENCE ROOM / 本场卷宗</small><h1>证物管理室</h1><p>{state.deepenedQuestion ?? state.activeCase.question}</p></div><button className={styles.primary} onClick={() => dispatch({ type: 'close-room' })}>{canAttach ? '取消选证，返回草稿' : '← 返回来处'}</button></header>
       <nav className={styles.roomTabs} aria-label="证物管理区域">{tabNames.map(item => <button key={item.id} aria-pressed={tab === item.id} onClick={() => { dispatch({ type: 'room-tab', tab: item.id }); dispatch({ type: 'room-read', cardId: null }); }}><strong>{item.label}<b>{item.id === 'selected' ? state.selectedEvidenceId ? '01' : '00' : String(item.id === 'collected' ? state.collectedIds.length : history.length).padStart(2, '0')}</b></strong><small>{item.note}</small></button>)}</nav>
       <div className={styles.roomBody}>
         {tab === 'history' && <aside className={styles.searchLedger} aria-label="先前搜索">{history.length ? [...history].reverse().map((item, i) => <button key={item.id} aria-pressed={item.id === record?.id} onClick={() => { dispatch({ type: 'room-read', recordId: item.id, cardId: null }); }}><small>记录 {history.length - i} · {places.find(place => place.id === item.place)?.title}</small><strong>{item.keywords || item.goal || '未填写关键词'}</strong><span>{item.outcome === 'success' ? `${item.evidenceIds.length} 张材料卡` : item.outcome === 'empty' ? '未找到材料' : '服务失败'}</span></button>) : <p>还没有搜索记录。每次调查后，这里都会留下可回看的记录。</p>}</aside>}
@@ -43,11 +44,11 @@ export default function EvidenceRoomView({ state, dispatch }: ViewProps) {
         {card && <article className={styles.roomDetail}><AssetSlot name="evidencePaper" className={styles.paperTexture} /><PreviewTag>{card.type}</PreviewTag><small>{card.type}</small><h2>{card.title}</h2><p>{card.summary}</p><h3>材料的边界</h3><p>{card.limit}</p><EvidenceSource id={card.id}/>
           <label className={styles.fieldLabel} htmlFor="evidence-note">证物笔记</label>
           <textarea id="evidence-note" rows={2} value={state.evidenceNotes[card.id] ?? ''} readOnly={state.closed} onChange={event => dispatch({ type: 'evidence-note', id: card.id, value: event.target.value })} placeholder="写下它能说明什么，以及适用范围。" />
-          {!state.closed && <div className={styles.roomCardActions}>{!collected ? <button className={styles.primary} onClick={() => dispatch({ type: 'collect', id: card.id })}>收录这件证物 ＋</button> : <><span role="status">已收集{selected ? ` · 已选为本次${state.action}附件` : ' · 尚未自动附证'}</span>{canAttach && <button className={styles.primary} disabled={selected} onClick={() => dispatch({ type: 'select-evidence', id: card.id })}>{selected ? '已选中，返回后提交' : `选作本次${state.action}附件 ＋`}</button>}{selected && <button className={styles.textButton} onClick={() => dispatch({ type: 'select-evidence', id: null })}>移除本次附件</button>}{legacyUse?<small>早期举证仍引用这件证物</small>:<button className={styles.textButton} onClick={() => dispatch({ type: 'uncollect', id: card.id })}>取消收录（保留历史）</button>}</>}
+          {!state.closed && <div className={styles.roomCardActions}>{!collected ? <button className={styles.primary} onClick={() => dispatch({ type: 'collect', id: card.id })}>收录这件证物 ＋</button> : <><span role="status">已收集{selected ? ` · 已选为本次${state.action}附件` : ' · 尚未自动附证'}</span>{canAttach && <button className={styles.primary} disabled={selected} onClick={() => dispatch({ type: 'room-candidate', id: card.id })}>{selected ? '已设为候选' : `选作本次${state.action}附件 ＋`}</button>}{canAttach && selected && <button className={styles.textButton} onClick={() => dispatch({ type: 'room-candidate', id: null })}>清除候选</button>}{legacyUse?<small>早期举证仍引用这件证物</small>:<button className={styles.textButton} onClick={() => dispatch({ type: 'uncollect', id: card.id })}>取消收录（保留历史）</button>}</>}
           </div>}<h3>历史使用 · {used.length}</h3>{used.length ? used.map((message,index) => <div key={index} className={styles.roomUse}><small>{message.action} · 第 {message.round} 轮</small><p>{message.text}</p><small>目标：{message.evidence?.target.text}</small></div>) : <p className={styles.intakeHint}>尚未随行动提交。收录和选择均不代表已经举证。</p>}
         </article>}
       </div>
-      <footer className={styles.roomFooter}><span>检索所得 → 主动收录 → 可选附证 → 随行动使用</span><small>本场本地保存</small></footer>
+      <footer className={styles.roomFooter}>{canAttach && <button className={styles.secondary} onClick={()=>dispatch({type:'pause-to-investigate',goal:guide.goal,keywords:guide.keywords.join(' '),place:guide.place})}>去调查补充证物</button>}{canAttach && <button className={styles.primary} onClick={() => dispatch({type:'confirm-room'})}>确认选证，返回草稿</button>}<span>检索所得 → 主动收录 → 可选附证 → 随行动使用</span><small>本场本地保存</small></footer>
     </section>
   </div>;
 }

@@ -56,7 +56,7 @@ try {
   for(const name of ['investigation','court','evidence-room']) {
     const c=await contextFor({width:1920,height:1080}),p=await c.newPage();await p.goto(base);await ready(p);
     await p.locator(`[data-hall-hotspot="${name}"]`).click();
-    if(name==='court')await p.getByText('选择你要探索的一方',{exact:true}).waitFor();
+    if(name==='court')await p.getByText('选择你的立场',{exact:true}).waitFor();
     else if(name==='evidence-room')await p.getByRole('heading',{name:'证物管理室',exact:true}).waitFor();
     else await p.getByRole('button',{name:'调查此处 →',exact:true}).waitFor();
     assert.equal((await save(p)).view.screen,name==='court'?'stance':name);await c.close();pass(`真实建筑热区单击进入 ${name}`);
@@ -68,13 +68,13 @@ try {
     await p.getByRole('button',{name:/跳过开门动画/}).waitFor();
     assert.equal(await p.locator('[data-asset-slot="caseHall"] img').getAttribute('src'),'/assets/backgrounds/case-hall.png');
     await shot(p,'opening-preserved');await ready(p);assert.equal(await p.locator('[data-overlay="opening"]').count(),0);await shot(p,'first-hall');
-    await p.locator('[data-door="court"] [data-archive-plaque]').click();await p.getByText('选择你要探索的一方',{exact:true}).waitFor();
+    await p.locator('[data-door="court"] [data-archive-plaque]').click();await p.getByText('选择你的立场',{exact:true}).waitFor();
     await c.close();pass('原大门资源与自然开门动画保留，新版仅用于内部大厅，首次进入立场选择');
   }
   // Restore official sessions rather than the obsolete demo UI save format.
   for(const [index,side] of [[0,'正方'],[1,'反方']]) {
     const c=await contextFor({width:1280,height:800}),p=await c.newPage();await p.goto(base);await ready(p);
-    await p.locator('[data-door="court"] [data-archive-plaque]').click();await p.locator('input[name="ui-side"]').nth(index).check();await p.getByRole('button',{name:'正式开庭 →',exact:true}).click();await p.locator('[data-court-stage]').waitFor();
+    await p.locator('[data-door="court"] [data-archive-plaque]').click();await p.locator('input[name="ui-side"]').nth(index).check();await p.getByRole('button',{name:'正式开庭',exact:true}).click();await p.locator('[data-court-stage]').waitFor();
     assert.equal((await save(p)).game.side,side);await p.getByRole('button',{name:'← 返回大厅',exact:true}).click();await ready(p);assert.ok((await p.locator('[data-door="court"]').innerText()).includes('继续庭审'));await c.close();pass(`首次开庭选择${side}并恢复正式庭审`);
   }
   {

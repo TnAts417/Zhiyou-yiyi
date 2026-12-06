@@ -372,7 +372,8 @@ test('objection rulings cannot grant a reversal by quoting only the player’s i
     const start={...game,claims:[{...game.claims[0],text:original}],lines:[{...game.lines[0],text:original+clarification}]}
     const text='轮休可以错开，个人少上一天不等于团队少覆盖一天。'
     const valid=original===assertion
-    const reply={dialogue:valid?'我承认轮休错开时，不能从个人工时减少推出客户响应减少。':clarification,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:null}
+    const reply={dialogue:valid?'我承认轮休错开时，不能从个人工时减少推出客户响应减少。':clarification,emotion:'thoughtful',playerClaim:null,opponentClaim:null,question:null,change:valid?{target:start.claims[0].id,kind:'撤回',quote:null}:null}
+    reply.dialogue=valid?'我撤回这个必然推论。'+reply.dialogue:reply.dialogue
     queue.push({reason:'对手原话「'+assertion+'」忽略了错峰排班。',support:'得到支持',events:[],proposal:null,sustained:true,basisCardIds:[]},
       {...reply,reversal:{reason:'忽略了错峰排班。',quote:text,concession:reply.dialogue,basisCardIds:[]}})
     const move={...turn,game:start,action:'异议',text,cardIds:[]}
@@ -419,7 +420,7 @@ test('V2 actions attach evidence to one turn and keep reversal separate from ref
   }
   for(const breakout of [null,reversal]) {
     for(const reframe of [null,proposal]) {
-      outputs.push({...baseJudge,proposal:reframe},{...baseReply,reversal:breakout})
+      outputs.push({...baseJudge,proposal:reframe},{...baseReply,dialogue:concession+'我撤回原来的绝对推论。',change:breakout?{target:turn.target,kind:'撤回',quote:null}:null,reversal:breakout})
       const move={...turn,action:'异议',text,cardIds:[]}
       const response=await POST(request(move))
       assert.equal(response.status,200)
@@ -429,6 +430,10 @@ test('V2 actions attach evidence to one turn and keep reversal separate from ref
       assert.equal(next.topic,game.topic)
     }
   }
+  outputs.push(baseJudge,{...baseReply,reversal})
+  const withoutChange=await POST(request({...turn,action:'异议',text,cardIds:[]}))
+  assert.equal(withoutChange.status,200)
+  assert.equal((await withoutChange.json()).reversal,null,'未修改原主张不能仅凭让步文字逆转')
   const objection={...turn,action:'异议',text,cardIds:[]}
   const polite='你说得也有道理。'
   outputs.push(baseJudge,{...baseReply,dialogue:polite,reversal:{...reversal,concession:polite}})
