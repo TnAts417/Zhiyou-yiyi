@@ -19,6 +19,7 @@ export default function EvidenceSource({id}:{id:string}){
     {card.investigation&&<div><strong>AI 分析</strong>{card.investigation.target&&<p>调查目标 · {card.investigation.target.text}</p>}
       {card.investigation.details.map((detail,i)=><p key={i}>{detail}</p>)}</div>}
     {card.courtUse&&<p>庭审用途 · {card.courtUse}</p>}
+    {!card.investigation&&<>{card.materialType&&<p>材料类型 · {card.materialType}</p>}{card.updatedAt&&<p>来源更新时间 · {card.updatedAt}</p>}{card.fetchedAt&&<p>检索时间 · {card.fetchedAt}</p>}<p>材料摘要，未经独立事实核验。</p></>}
     <CardSources card={card}/>
   </div>
 }

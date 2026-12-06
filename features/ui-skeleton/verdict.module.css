@@ -1,0 +1,1212 @@
+/* ============================================================================
+   《知有异议》Verdict V2.0 · Soft Noir × Formal Court Verdict Archive
+   - Uses 09认知判决书.png (/assets/backgrounds/verdict-document.png, 1672x941)
+   - True 1672:941 aspect ratio container with calibrated parchment safe zone
+   - Unified Archive Serif SC typography, archival index tabs & double-border CTAs
+   ============================================================================ */
+
+.screen {
+  --v-title: #383126;
+  --v-ink: #43392e;
+  --v-muted: #69563f;
+  --v-rule: rgba(128, 108, 82, 0.42);
+  --v-rule-soft: rgba(128, 108, 82, 0.24);
+  --v-blue: #293842;
+  --v-pro: #3e5366;
+  --v-con: #794640;
+  --v-seal: #854638;
+  --v-gold: #b99a60;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 44%, #222b34 0%, #14191f 68%, #0d1116 100%);
+  color: var(--v-ink);
+  font-family: var(--archive-body);
+}
+
+/* Subtle courtroom depth vignette behind the 16:9 document */
+.backdropShade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 50%, rgba(185, 154, 96, 0.06), transparent 72%),
+    linear-gradient(180deg, rgba(8, 12, 16, 0.34), transparent 22%, transparent 78%, rgba(8, 12, 16, 0.48));
+}
+
+/* True 1672:941 document stage — coordinates match verdict-document.png 1:1 */
+.sheet {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  width: min(1672px, calc(100cqw - 32px), calc((100cqh - 24px) * 1672 / 941));
+  aspect-ratio: 1672 / 941;
+  filter: drop-shadow(0 24px 48px rgba(4, 8, 13, 0.72));
+}
+
+.sheetBg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Content Safe Area: strictly inside double hairline border (5.14%..94.56% X, 5.95%..93.09% Y) */
+.safeArea {
+  position: absolute;
+  inset: 8.1% 7.6% 8.8% 7.6%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ============================================================================
+   Header: Ceremonial Centered Title + Case Info + Archival Seal
+   ============================================================================ */
+.header {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 clamp(88px, 8.5vw, 140px) clamp(6px, 0.9dvh, 11px);
+  border-bottom: 1px solid var(--v-rule);
+}
+
+.header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: var(--v-rule-soft);
+  pointer-events: none;
+}
+
+.safeArea h1.title {
+  margin: 0;
+  font: 800 clamp(28px, 2.6vw, 48px)/1.16 var(--archive-display);
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+  color: var(--v-title);
+}
+
+.caseMetaRow {
+  margin-top: clamp(3px, 0.5dvh, 6px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  font: 550 clamp(14.5px, 1.08vw, 20px)/1.35 var(--archive-display);
+  letter-spacing: 0.08em;
+  color: var(--v-muted);
+}
+
+.concededPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px solid rgba(133, 70, 56, 0.62);
+  background: rgba(133, 70, 56, 0.11);
+  color: var(--v-seal);
+  font: 650 clamp(12.5px, 0.8vw, 15px)/1.35 var(--archive-display);
+  letter-spacing: 0.08em;
+}
+
+/* Official Archival Stamp — safely inset in top-right of safeArea */
+.sealWrap {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  translate: 0 -52%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.sealImage {
+  display: block;
+  width: clamp(56px, 4.9vw, 88px);
+  height: clamp(56px, 4.9vw, 88px);
+  object-fit: contain;
+  transform: rotate(-6deg);
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+
+.sealConceded .sealImage {
+  filter: saturate(0.55) contrast(0.95);
+  opacity: 0.72;
+}
+
+.sealCaption {
+  font: 650 clamp(10.5px, 0.68vw, 12.5px)/1.2 var(--archive-display);
+  letter-spacing: 0.12em;
+  color: var(--v-seal);
+}
+
+/* ============================================================================
+   Archival Index Tabs (replaces web underline tabs)
+   ============================================================================ */
+.indexNav {
+  flex: none;
+  margin-top: clamp(8px, 1.05dvh, 13px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 16px);
+  border-bottom: 1px solid var(--v-rule);
+  padding-bottom: clamp(7px, 0.95dvh, 11px);
+}
+
+.indexTab.indexTab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: clamp(36px, 3.8dvh, 44px);
+  padding: 6px 14px;
+  border: 1px solid rgba(128, 108, 82, 0.56);
+  border-radius: 0;
+  background: rgba(232, 220, 194, 0.68);
+  color: var(--v-ink);
+  font: 650 clamp(14.5px, 1vw, 18.5px)/1.3 var(--archive-display);
+  letter-spacing: 0.06em;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%, 0 8px);
+  box-shadow: inset 0 0 0 2px rgba(244, 234, 211, 0.45);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.indexNum {
+  font: 700 clamp(12.5px, 0.82vw, 15px)/1 Georgia, serif;
+  letter-spacing: 0.1em;
+  color: var(--v-muted);
+}
+
+.indexSep {
+  opacity: 0.45;
+  font-weight: 400;
+}
+
+.indexDiamond {
+  width: 6px;
+  height: 6px;
+  rotate: 45deg;
+  background: transparent;
+  border: 1px solid rgba(128, 108, 82, 0.45);
+  flex: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.indexTab.indexTab:hover:not(:disabled):not([aria-current='page']) {
+  background: rgba(217, 200, 166, 0.85);
+  border-color: #745d3f;
+  color: var(--v-title);
+}
+
+.indexTab.indexTab[aria-current='page'],
+.indexTab.indexTab[aria-current='page']:hover:not(:disabled) {
+  background: var(--v-blue);
+  border-color: var(--v-gold);
+  color: #f4e7ce;
+  box-shadow:
+    inset 0 0 0 3px var(--v-blue),
+    inset 0 0 0 4px rgba(185, 154, 96, 0.56);
+}
+
+.indexTab[aria-current='page'] .indexNum {
+  color: #e4c890;
+}
+
+.indexTab[aria-current='page'] .indexDiamond {
+  background: #e4c890;
+  border-color: #f2dcb0;
+}
+
+.indexTab.indexTab:active:not(:disabled) {
+  translate: none;
+}
+
+/* ============================================================================
+   Scrollable Reading Region with Custom Low-Sat Archival Scrollbar
+   ============================================================================ */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 1.55dvh, 18px) 12px clamp(8px, 1.1dvh, 12px) 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(132, 109, 77, 0.62) transparent;
+}
+
+.body::-webkit-scrollbar {
+  width: 7px;
+}
+
+.body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.body::-webkit-scrollbar-thumb {
+  background: rgba(132, 109, 77, 0.5);
+  border-radius: 0;
+}
+
+.body::-webkit-scrollbar-thumb:hover {
+  background: rgba(105, 84, 57, 0.78);
+}
+
+.chapterPane {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.85dvh, 22px);
+  animation: chapterTurn 220ms ease-out both;
+}
+
+.chapterPaneSparse {
+  gap: clamp(16px, 2.2dvh, 24px);
+}
+
+/* Typography helpers — raised specificity to out-specify legacy .root h1..h4, .root p { margin: 0 } */
+.safeArea h2.sectionHeading {
+  margin: 0 0 clamp(10px, 1.35dvh, 14px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 clamp(18.5px, 1.26vw, 24px)/1.3 var(--archive-display);
+  letter-spacing: 0.08em;
+  color: var(--v-title);
+}
+
+.safeArea h2.sectionHeading::before {
+  content: '';
+  width: 4px;
+  height: 0.92em;
+  background: var(--v-gold);
+  flex: none;
+}
+
+.safeArea p.prose {
+  margin: 0;
+  font: 460 clamp(15.5px, 1.02vw, 19px)/1.68 var(--archive-body);
+  color: var(--v-ink);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.safeArea p.mutedNote {
+  margin: 0;
+  font: 460 clamp(14.5px, 0.92vw, 17px)/1.6 var(--archive-body);
+  color: var(--v-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================================
+   Chapter 01: 议题与立场
+   ============================================================================ */
+.topicHero {
+  padding: clamp(11px, 1.4dvh, 17px) clamp(16px, 1.8vw, 24px);
+  background: rgba(173, 146, 102, 0.12);
+  border-top: 1px solid var(--v-rule);
+  border-bottom: 1px solid var(--v-rule);
+  border-left: 4px solid var(--v-blue);
+}
+
+.topicMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 9px;
+}
+
+.stanceBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  font: 650 clamp(13.5px, 0.85vw, 15.5px)/1.35 var(--archive-display);
+  letter-spacing: 0.06em;
+  color: #f4ead6;
+  background: var(--v-pro);
+  border: 1px solid rgba(185, 154, 96, 0.6);
+}
+
+.stanceBadge[data-side='反方'] {
+  background: var(--v-con);
+}
+
+.topicStatusNote {
+  font: 500 clamp(13.5px, 0.85vw, 15.5px)/1.4 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.safeArea p.originalQuestionLine {
+  margin: 0 0 6px;
+  font: 480 clamp(14.5px, 0.94vw, 17.5px)/1.55 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.safeArea h2.coreQuestion {
+  margin: 0;
+  font: 750 clamp(21px, 1.65vw, 30px)/1.38 var(--archive-display);
+  color: var(--v-title);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.safeArea p.summaryLead {
+  margin: 11px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--v-rule-soft);
+  font: 480 clamp(15px, 0.98vw, 18px)/1.62 var(--archive-body);
+  color: var(--v-ink);
+}
+
+.safeArea p.personalNote {
+  margin: 10px 0 0;
+  padding-left: 14px;
+  border-left: 2px solid rgba(128, 108, 82, 0.56);
+  font: 460 clamp(14.5px, 0.94vw, 17.5px)/1.62 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.personalNote strong {
+  color: var(--v-title);
+  font-weight: 650;
+}
+
+/* Before / After Thoughts Comparison */
+.thoughtsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.8vw, 28px);
+}
+
+.thoughtColumn {
+  padding: 12px 16px;
+  border-left: 2px solid var(--v-rule);
+  background: rgba(246, 237, 218, 0.36);
+}
+
+.safeArea .thoughtColumn h3 {
+  margin: 0 0 7px;
+  font: 700 clamp(15.5px, 0.98vw, 18.5px)/1.35 var(--archive-display);
+  letter-spacing: 0.06em;
+  color: var(--v-muted);
+}
+
+.safeArea p.mergedEmptyNote {
+  margin: 0;
+  padding: 11px 16px;
+  border-left: 2px solid var(--v-rule);
+  background: rgba(246, 237, 218, 0.36);
+  font: 460 clamp(14.5px, 0.92vw, 17px)/1.6 var(--archive-body);
+  color: var(--v-muted);
+}
+
+/* Initial Case Positions — Equal Weight Pro/Con Columns */
+.positionsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.9vw, 28px);
+}
+
+.positionColumn {
+  padding: 12px 16px;
+  border-top: 2px solid var(--v-pro);
+  background: rgba(246, 237, 218, 0.36);
+}
+
+.positionColumn[data-side='con'] {
+  border-top-color: var(--v-con);
+}
+
+.safeArea .positionColumn h3 {
+  margin: 0 0 7px;
+  font: 700 clamp(16px, 1.04vw, 19.5px)/1.35 var(--archive-display);
+  color: var(--v-pro);
+}
+
+.safeArea .positionColumn[data-side='con'] h3 {
+  color: var(--v-con);
+}
+
+.safeArea .positionColumn p.prose {
+  font-size: clamp(15px, 0.98vw, 18px);
+  text-wrap: balance;
+}
+
+/* ============================================================================
+   Chapter 02: 认知发现 (Sparse Dossier Mode + Rich 2-Column Editorial Spread)
+   ============================================================================ */
+.safeArea p.earlyCloseBanner {
+  margin: 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--v-gold);
+  background: rgba(173, 146, 102, 0.13);
+  font: 520 clamp(14.5px, 0.95vw, 17.5px)/1.55 var(--archive-body);
+  color: var(--v-title);
+}
+
+.sparseBottomGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  align-items: stretch;
+}
+
+.dossierCard {
+  padding: 16px 20px 20px;
+  min-height: 118px;
+  border-top: 2px solid var(--v-rule);
+  background: rgba(246, 237, 218, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dossierCardAccent {
+  border-top-color: var(--v-blue);
+  background: rgba(246, 237, 218, 0.42);
+}
+
+.findingsGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  gap: 0;
+  align-items: start;
+}
+
+.findingsGridSingle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.findingCol {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.8dvh, 20px);
+  min-width: 0;
+  padding-right: clamp(18px, 2vw, 28px);
+}
+
+.findingsGridSingle .findingCol {
+  padding-right: 0;
+}
+
+.findingColRight {
+  padding-right: 0;
+  padding-left: clamp(18px, 2vw, 28px);
+  border-left: 1px solid rgba(128, 108, 82, 0.34);
+}
+
+.findingBlock {
+  display: flex;
+  flex-direction: column;
+}
+
+.sectionRule {
+  height: 1px;
+  background: var(--v-rule-soft);
+}
+
+.panelTint {
+  padding: 12px 15px;
+  border-top: 1px solid var(--v-rule-soft);
+  background: rgba(246, 237, 218, 0.36);
+}
+
+.quoteExcerpt {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid rgba(128, 108, 82, 0.68);
+  background: rgba(246, 237, 218, 0.44);
+  font: 480 clamp(15.5px, 1vw, 18.5px)/1.7 var(--archive-body);
+  color: var(--v-ink);
+  overflow-wrap: anywhere;
+}
+
+.quoteExcerptPrimary {
+  padding: 14px 18px;
+  border-top: 1px solid var(--v-rule-soft);
+  border-bottom: 1px solid var(--v-rule-soft);
+  border-left: 3.5px solid var(--v-blue);
+  background: rgba(246, 237, 218, 0.48);
+}
+
+.inlineTag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border: 1px solid rgba(128, 108, 82, 0.52);
+  background: rgba(173, 149, 99, 0.16);
+  color: var(--v-muted);
+  font: 600 clamp(11.5px, 0.74vw, 13px)/1.35 var(--archive-display);
+  vertical-align: 1px;
+}
+
+.bulletList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bulletList li {
+  position: relative;
+  padding-left: 16px;
+  font: 460 clamp(15px, 0.98vw, 18px)/1.65 var(--archive-body);
+  color: var(--v-ink);
+  overflow-wrap: anywhere;
+}
+
+.bulletList li::before {
+  content: '◇';
+  position: absolute;
+  left: 0;
+  top: 0.12em;
+  font-size: 0.72em;
+  color: #8b6a3e;
+}
+
+.subGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.findingBlock > .sectionHeading + .subGroup,
+.dossierCard > .sectionHeading + .subGroup {
+  margin-top: 0;
+}
+
+.safeArea h3.subHeading {
+  margin: 0;
+  font: 700 clamp(14.5px, 0.92vw, 17px)/1.4 var(--archive-display);
+  color: var(--v-muted);
+  letter-spacing: 0.05em;
+}
+
+.changeItem {
+  padding: 9px 13px;
+  border-left: 3px solid var(--v-seal);
+  background: rgba(133, 70, 56, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.changeItem strong {
+  font: 700 clamp(14px, 0.88vw, 16.5px)/1.35 var(--archive-display);
+  color: var(--v-seal);
+}
+
+/* ============================================================================
+   Chapter 03: 探索归档与成就 (Medallions directly on parchment — NO web cards)
+   ============================================================================ */
+.achievementSection {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.4dvh, 16px);
+}
+
+.achievementRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 26px);
+  padding: clamp(6px, 0.9dvh, 12px) 0 clamp(8px, 1.2dvh, 14px);
+  border-bottom: 1px solid var(--v-rule);
+}
+
+.medallion.medallion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 6px 8px 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: default;
+}
+
+.medallionInteractive.medallionInteractive {
+  cursor: pointer;
+}
+
+.medallionInteractive.medallionInteractive:hover:not(:disabled),
+.medallionInteractive.medallionInteractive:active:not(:disabled) {
+  background: transparent;
+}
+
+.medallionInteractive[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 44px;
+  height: 2px;
+  background: var(--v-seal);
+}
+
+.medallionInteractive:hover .medallionArt,
+.medallionInteractive:focus-visible .medallionArt {
+  transform: translateY(-2px);
+}
+
+.medallionArt {
+  display: block;
+  width: clamp(88px, 7vw, 130px);
+  height: clamp(88px, 7vw, 130px);
+  object-fit: contain;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 6px 12px rgba(56, 44, 28, 0.28));
+  transition: transform 180ms ease;
+}
+
+.medallion[data-earned='false'] .medallionArt {
+  filter: grayscale(0.88) sepia(0.18) contrast(0.92) drop-shadow(0 3px 6px rgba(56, 44, 28, 0.16));
+  opacity: 0.72;
+}
+
+.medallion[data-animate-earned='true'] {
+  animation: badgeSettle 360ms ease-out both;
+  animation-delay: calc(var(--badge-index, 0) * 90ms);
+}
+
+.medallionTitle {
+  display: block;
+  font: 750 clamp(17px, 1.15vw, 22px)/1.3 var(--archive-display);
+  letter-spacing: 0.06em;
+  color: var(--v-title);
+}
+
+.medallion[data-earned='false'] .medallionTitle {
+  color: #5b4c3b;
+}
+
+.medallionDesc {
+  display: block;
+  margin-top: 3px;
+  font: 460 clamp(13.5px, 0.86vw, 16px)/1.45 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.medallionStatus {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  font: 600 clamp(12.5px, 0.78vw, 14.5px)/1.35 var(--archive-display);
+  letter-spacing: 0.05em;
+  color: #6b5842;
+  border-top: 1px solid rgba(128, 108, 82, 0.36);
+}
+
+.medallion[data-earned='true'] .medallionStatus {
+  color: var(--v-seal);
+  border-top-color: rgba(133, 70, 56, 0.56);
+}
+
+.medallionReason {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-left: 3px solid var(--v-seal);
+  background: rgba(246, 237, 218, 0.54);
+  font: 480 clamp(14.5px, 0.94vw, 17px)/1.55 var(--archive-body);
+  color: var(--v-ink);
+  text-align: left;
+}
+
+/* Archival Summary Strip (NOT a SaaS dashboard) */
+.summaryStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--v-rule-soft);
+  border-bottom: 1px solid var(--v-rule);
+  background: rgba(173, 146, 102, 0.1);
+}
+
+.summaryStat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font: 550 clamp(14.5px, 0.92vw, 17px)/1.4 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.summaryStat strong {
+  font: 750 clamp(18px, 1.18vw, 22px)/1 Georgia, serif;
+  color: var(--v-title);
+}
+
+.summaryDivider {
+  color: rgba(128, 108, 82, 0.45);
+}
+
+/* Record Details — Expandable Archival Groups */
+.recordsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recordGroup {
+  border-bottom: 1px solid var(--v-rule-soft);
+  padding-bottom: 10px;
+}
+
+.recordGroup summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px;
+  font: 700 clamp(16.5px, 1.08vw, 20.5px)/1.4 var(--archive-display);
+  letter-spacing: 0.06em;
+  color: var(--v-title);
+  list-style: none;
+}
+
+.recordGroup summary::-webkit-details-marker {
+  display: none;
+}
+
+.summaryTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.summaryChevron {
+  display: inline-block;
+  font-style: normal;
+  font-size: 0.85em;
+  color: #8b6a3e;
+  transition: transform 160ms ease;
+}
+
+.recordGroup[open] .summaryChevron {
+  transform: rotate(90deg);
+}
+
+.recordGroup summary small {
+  font: 500 clamp(13px, 0.82vw, 15px)/1.3 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.recordList {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.recordEntry {
+  padding: 10px 14px;
+  border-left: 2.5px solid var(--v-gold);
+  background: rgba(246, 237, 218, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.recordEntryMeta {
+  font: 600 clamp(12.5px, 0.8vw, 14.5px)/1.4 var(--archive-display);
+  color: var(--v-muted);
+  letter-spacing: 0.04em;
+}
+
+.recordCardBlock {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 1px solid var(--v-rule-soft);
+  background: rgba(250, 243, 228, 0.55);
+}
+
+.recordCardBlock h4 {
+  margin: 0 0 4px;
+  font: 700 clamp(15px, 0.96vw, 18px)/1.4 var(--archive-display);
+  color: var(--v-title);
+}
+
+/* ============================================================================
+   Fixed Footer Inside Parchment Safe Area (Archive UI Double-Border Buttons)
+   ============================================================================ */
+.footer {
+  flex: none;
+  margin-top: clamp(6px, 0.9dvh, 11px);
+  padding-top: clamp(8px, 1dvh, 12px);
+  border-top: 1px solid var(--v-rule);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.footerLeft {
+  justify-self: start;
+}
+
+.footerCenter {
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.pageNumber {
+  font: 700 clamp(15px, 1vw, 18px)/1.2 Georgia, serif;
+  letter-spacing: 0.14em;
+  color: var(--v-title);
+}
+
+.colophon {
+  font: 450 clamp(11px, 0.72vw, 13px)/1.3 var(--archive-body);
+  color: var(--v-muted);
+}
+
+.footerRight {
+  justify-self: end;
+}
+
+.footerSecondary.footerSecondary,
+.footerPrimary.footerPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: clamp(42px, 4.4dvh, 52px);
+  min-width: clamp(128px, 10vw, 168px);
+  padding: 8px 22px;
+  border-radius: 0;
+  font: 650 clamp(15.5px, 1.04vw, 20px)/1.3 var(--archive-display);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.footerSecondary svg,
+.footerPrimary svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+
+.footerSecondary.footerSecondary {
+  border: 1px solid #806a47;
+  background: rgba(173, 149, 99, 0.18);
+  color: var(--v-title);
+  box-shadow:
+    inset 0 0 0 3px rgba(235, 224, 202, 0.56),
+    inset 0 0 0 4px rgba(128, 106, 71, 0.36);
+}
+
+.footerSecondary svg {
+  color: #5e4b34;
+}
+
+.footerSecondary.footerSecondary:hover:not(:disabled) {
+  background: rgba(148, 115, 60, 0.28);
+  border-color: #6b5536;
+  color: #241c14;
+}
+
+.footerPrimary.footerPrimary {
+  border: 1px solid var(--v-gold);
+  background: var(--v-blue);
+  color: #f4e7ce;
+  box-shadow:
+    inset 0 0 0 3px var(--v-blue),
+    inset 0 0 0 4px rgba(185, 154, 96, 0.56),
+    0 3px 10px rgba(20, 24, 28, 0.22);
+}
+
+.footerPrimary svg {
+  color: #e4c890;
+}
+
+.footerPrimary.footerPrimary:hover:not(:disabled) {
+  background: #354a56;
+  color: #fff6e0;
+}
+
+.footerSecondary.footerSecondary:active:not(:disabled),
+.footerPrimary.footerPrimary:active:not(:disabled) {
+  translate: none;
+}
+
+.safeArea :is(button, a, summary):focus-visible,
+.body:focus-visible {
+  outline: 2px solid #71583d !important;
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   Ceremonial Closing Sequence (only on fresh archive completion, skippable)
+   ============================================================================ */
+.skipCeremony.skipCeremony {
+  position: absolute;
+  z-index: 20;
+  right: 22px;
+  bottom: 18px;
+  padding: 6px 14px;
+  border: 1px solid rgba(185, 154, 96, 0.56);
+  background: rgba(21, 25, 29, 0.84);
+  color: #e5d7bc;
+  font: 550 13.5px/1.4 var(--archive-body);
+  letter-spacing: 0.08em;
+}
+
+.skipCeremony.skipCeremony:hover {
+  background: rgba(41, 56, 66, 0.92);
+  border-color: #dec188;
+}
+
+.screen[data-ceremony='playing'] .sheet {
+  animation: ceremonySheetIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.screen[data-ceremony='playing'] .title,
+.screen[data-ceremony='playing'] .caseMetaRow {
+  animation: ceremonyInkIn 460ms ease-out 300ms both;
+}
+
+.screen[data-ceremony='playing'] .sealWrap {
+  animation: ceremonyStamp 440ms cubic-bezier(0.2, 0.9, 0.25, 1) 760ms both;
+}
+
+.screen[data-ceremony='playing'] .indexNav,
+.screen[data-ceremony='playing'] .body,
+.screen[data-ceremony='playing'] .footer {
+  animation: ceremonyContentIn 420ms ease-out 1160ms both;
+}
+
+@keyframes ceremonySheetIn {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes ceremonyInkIn {
+  from { opacity: 0; filter: blur(1px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes ceremonyStamp {
+  0% { opacity: 0; transform: scale(1.42) rotate(-14deg); }
+  70% { opacity: 1; transform: scale(0.97) rotate(-5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes ceremonyContentIn {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes chapterTurn {
+  from { opacity: 0; translate: 6px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes badgeSettle {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* ============================================================================
+   Responsive Fallbacks (Mobile Portrait & Short Landscape)
+   Switches from 16:9 image stage to adaptive archival parchment folio so text,
+   medallions, index tabs & footer buttons stay legible and unobstructed.
+   ============================================================================ */
+@media (max-width: 860px), (max-height: 540px) {
+  .screen {
+    padding: 8px;
+    place-items: stretch;
+  }
+
+  .sheet {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    border: 6px solid #222c35;
+    outline: 1px solid rgba(185, 154, 96, 0.42);
+    background:
+      linear-gradient(180deg, rgba(235, 224, 200, 0.94), rgba(224, 210, 181, 0.96)),
+      url('/assets/backgrounds/verdict-document.png') center / cover no-repeat;
+    box-shadow: inset 0 0 0 1px rgba(128, 108, 82, 0.65), inset 0 0 0 5px rgba(235, 224, 200, 0.7), inset 0 0 0 6px rgba(128, 108, 82, 0.4);
+  }
+
+  .sheetBg {
+    display: none;
+  }
+
+  .safeArea {
+    inset: 14px 16px 14px 16px;
+  }
+
+  .header {
+    padding: 0 56px 8px;
+  }
+
+  .safeArea h1.title {
+    font-size: clamp(23px, 5.5vw, 30px);
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+  }
+
+  .caseMetaRow {
+    font-size: 13.5px;
+    margin-top: 3px;
+  }
+
+  .sealImage {
+    width: 48px;
+    height: 48px;
+  }
+
+  .indexNav {
+    margin-top: 8px;
+    padding-bottom: 8px;
+    gap: 6px;
+  }
+
+  .indexTab.indexTab {
+    min-height: 34px;
+    padding: 4px 6px;
+    gap: 4px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+
+  .indexDiamond,
+  .indexSep {
+    display: none;
+  }
+
+  .body {
+    padding: 10px 6px 8px 4px;
+  }
+
+  .thoughtsGrid,
+  .positionsGrid,
+  .findingsGrid,
+  .sparseBottomGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .findingCol,
+  .findingColRight {
+    padding-left: 0;
+    padding-right: 0;
+    border-left: 0;
+  }
+
+  .findingColRight {
+    padding-top: 12px;
+    border-top: 1px solid var(--v-rule-soft);
+  }
+
+  .achievementRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .medallionArt {
+    width: 78px;
+    height: 78px;
+  }
+
+  .medallionTitle {
+    font-size: 16px;
+  }
+
+  .medallionDesc {
+    font-size: 12.5px;
+  }
+
+  .footer {
+    padding-top: 8px;
+    margin-top: 6px;
+    gap: 8px;
+  }
+
+  .footerSecondary.footerSecondary,
+  .footerPrimary.footerPrimary {
+    min-height: 36px;
+    min-width: 96px;
+    padding: 6px 12px;
+    font-size: 14px;
+    gap: 5px;
+  }
+
+  .colophon {
+    display: none;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 680px) {
+  .achievementRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .medallionArt {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen[data-ceremony='playing'] .sheet,
+  .screen[data-ceremony='playing'] .title,
+  .screen[data-ceremony='playing'] .caseMetaRow,
+  .screen[data-ceremony='playing'] .sealWrap,
+  .screen[data-ceremony='playing'] .indexNav,
+  .screen[data-ceremony='playing'] .body,
+  .screen[data-ceremony='playing'] .footer,
+  .chapterPane,
+  .medallion[data-animate-earned='true'] {
+    animation: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
+
+  .indexTab,
+  .footerSecondary,
+  .footerPrimary,
+  .medallionArt {
+    transition: none !important;
+  }
+}

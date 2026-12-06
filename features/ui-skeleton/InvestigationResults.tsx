@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react'
 import type {Card,SourceCard} from '../../types'
 import {CardSources} from './EvidenceSource'
+import WitnessInvestigationResults from './WitnessInvestigationResults'
 import InvestigationEvidenceWall from './InvestigationEvidenceWall'
 import type {PlaceWorkspace,InquiryResult} from './investigation-workspace'
 import styles from './ui-skeleton.module.css'
@@ -18,10 +19,12 @@ type Props={
   uncollect:(id:string)=>void
   ask:(sources:SourceCard[],key:string)=>void
   openInterview:(id:string)=>void
+  caseTitle:string
+  onClose:()=>void
   actions:ReactNode
 }
 
-export default function InvestigationResults({area,result,collected,busy,closed,legacyCardIds,patch,collect,uncollect,ask,openInterview,actions}:Props){
+export default function InvestigationResults({area,result,collected,busy,closed,legacyCardIds,patch,collect,uncollect,ask,openInterview,actions,caseTitle,onClose}:Props){
   const cases=result.candidates??[]
   const cards=cases.length?cases:result.cards.length?result.cards:result.sources.map(card=>({...card,lead:true}))
   const caseIds=new Set(cases.map(c=>c.id))
@@ -79,7 +82,9 @@ export default function InvestigationResults({area,result,collected,busy,closed,
     </>
   }
 
-  return <section aria-label={cases.length?'可访谈案例':'调查结果'}>
+  if(cases.length)return <WitnessInvestigationResults caseTitle={caseTitle} topic={area.scope?.topic??''} query={result.query}
+    cases={cases} selectedId={area.selectedCard} onSelect={id=>patch({selectedCard:id})} onClose={onClose} action={renderAction} footer={actions}/>
+  return <section aria-label="调查结果">
     <InvestigationEvidenceWall cards={cards} selectedId={area.selectedCard} collectedIds={collected}
       argument={result.breakdown?.claim??area.scope?.argument??area.goal} query={result.query}
       emptyMessage={result.reason??(busy?'正在整理查证所得。':'本次没有相关结果')}

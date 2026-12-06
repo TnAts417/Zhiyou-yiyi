@@ -1,5 +1,5 @@
 import type { SVGProps } from 'react';
-export type ArchiveIconName = 'speech' | 'search' | 'objection' | 'folder' | 'book' | 'back' | 'gavel' | 'menu' | 'insight' | 'clip';
+export type ArchiveIconName = 'speech' | 'search' | 'objection' | 'folder' | 'book' | 'back' | 'gavel' | 'menu' | 'insight' | 'clip' | 'interview' | 'exchange';
 const drawings: Record<ArchiveIconName, React.ReactNode> = {
   speech: <><path d="M4 5h17l-3 13H9l-6 4 2-6H2Z"/><path d="M7 9h10M6 13h8"/></>,
   search: <><circle cx="14" cy="9" r="6.5"/><path d="m9.5 14-7 7 2 2 7-7M11 6q3-2 5 0"/></>,
@@ -11,6 +11,8 @@ const drawings: Record<ArchiveIconName, React.ReactNode> = {
   menu: <><path d="M4 6h17M4 12h17M4 18h17"/><path d="M1 6h.2M1 12h.2M1 18h.2" strokeWidth="2.5"/></>,
   insight: <><path d="M12 2 22 12 12 22 2 12Z"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5M12 17h.1"/></>,
   clip: <path d="m8 20 10-13a4 4 0 0 0-6-5L2 16a6 6 0 0 0 9 7L21 9M6 18l9-12"/>,
+  interview: <><path d="M5 3h11l3 3v15H5Z"/><path d="M15 3v4h4M8 10h7M8 14h7M8 18h4"/></>,
+  exchange: <><path d="M3 5h12v7H8l-3 3v-3H3Z"/><path d="M15 9h6v7h-2v3l-3-3h-5v-4"/></>,
 };
 /** Original 24-unit line icons. Decorative by default; text supplies accessible names. */
 export function ArchiveIcon({ name, ...props }: SVGProps<SVGSVGElement> & { name: ArchiveIconName }) {

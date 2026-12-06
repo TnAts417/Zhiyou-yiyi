@@ -5,13 +5,13 @@ import {searchHistorySchema,searchWorkspaceSchema,type SearchHistory,type Search
 import {initialState,type Screen} from './state'
 import type {Prepared} from './live-context'
 import {modesByDepth} from './live-evidence'
-import {investigationWorkspaceSchema,type InvestigationWorkspace} from './investigation-workspace'
+import {restoreInvestigationWorkspace,type InvestigationWorkspace} from './investigation-workspace'
 
 const key='zhiyou-court-v2'
 export const freshView={
   screen:'entrance' as Screen,hasSession:false,side:initialState.side,initialThought:'',
   composing:false,activeReversalId:null as string|null,courtSpeaker:initialState.courtSpeaker,dialogueRead:false,
-  intake:initialState.intake,research:initialState.research,room:initialState.room,roomFrom:'hub' as Screen,
+  intake:initialState.intake,research:initialState.research,room:initialState.room,roomFrom:'hub' as Screen,roomMode:'browse' as 'browse'|'select',roomCandidateId:null as string|null,
   evidenceNotes:initialState.evidenceNotes,seenEvidenceIds:initialState.seenEvidenceIds,deepeningStance:'正方'
 }
 const draftKey=key+'-draft'
@@ -69,9 +69,9 @@ export function readSession(storage:Storage,id=legacyId,tab?:Storage){
     ...(savedGame?{hasSession:true,screen:oldScreen,roomFrom:savedGame.phase==='investigation'?'investigation':'court'}:{}),...save.view}
   const local=tab?.getItem(screenKey(id))
   const presentation=local?JSON.parse(local) as Pick<SessionSave,'view'|'atEntrance'|'inIntake'>:null
-  return {id,revision:Number(save.revision??0),view:presentation?.view??view,game:savedGame,prepared:(save.prepared??null) as Prepared|null,preCards:(save.preCards??[]) as Card[],
+  return {id,revision:Number(save.revision??0),view:{...view,...presentation?.view},game:savedGame,prepared:(save.prepared??null) as Prepared|null,preCards:(save.preCards??[]) as Card[],
     draft:{...move,cardIds:move.cardIds.slice(0,1)},final:(save.final??'') as string,history:storedHistory,workspace:storedWorkspace,
-    investigationWorkspace:investigationWorkspaceSchema.safeParse(save.investigationWorkspace).data??{},
+    investigationWorkspace:restoreInvestigationWorkspace(save.investigationWorkspace,view.research,{topic:savedGame?.topic??save.prepared?.definition?.question??initialState.activeCase.question,issue:savedGame?.issue}),
     atEntrance:presentation?.atEntrance??(save.atEntrance??!save.view) as boolean,inIntake:presentation?.inIntake??!!save.inIntake}
 }
 

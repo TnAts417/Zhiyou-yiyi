@@ -33,6 +33,7 @@
 .hudRight { margin-left:auto; display:flex; align-items:center; gap:12px; white-space:nowrap; }
 .hudRight>small { color:#9e998e; font-size:10px; letter-spacing:.15em; }
 .hudRight button { display:flex; align-items:center; gap:7px; font-size:13px; }
+.destinationControls svg { width:16px; height:16px; color:#c5ad87; }
 .hudRight b { color:var(--gold); font:12px Georgia,serif; }
 .gameViewport { min-width:0; min-height:0; position:relative; overflow:hidden; border:1px solid #8c795980; outline:0; background:var(--deep); }
 .screenTransition { width:100%; height:100%; animation:sceneIn .4s ease-out both; }
@@ -211,6 +212,10 @@
 .recordSheet article { margin:12px 0; padding:12px; background:#0d232e; }
 .recordSheet article>small { color:#bba372; }
 .menuActions { display:flex; flex-wrap:wrap; gap:12px; margin:25px 0; }
+.audioControls { display:grid; gap:8px; width:min(100%,260px); }
+.audioControl { display:grid; grid-template-columns:7rem minmax(0,1fr); align-items:center; gap:8px; padding-right:12px; background:#101821; color:#e9d7b3; border:1px solid #766348; }
+.root .audioControl button { white-space:nowrap; text-align:left; }
+.root .audioControl input[type=range]:not([type=radio]):not([type=checkbox]) { margin:0; padding:0; background:transparent; border:0; accent-color:#c69e63; cursor:pointer; }
 .debugMenu { border-top:1px solid #b8a3734d; border-bottom:1px solid #b8a3734d; padding:14px 0; font-size:12px; color:#bdbca6; }
 .debugMenu>summary { cursor:pointer; }
 .debugMenu nav { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:14px 0; }
@@ -584,9 +589,10 @@
 .reversalWord > span { font-size:40px; }
 .reversalWord:has(img) > span { display:none; }
 
-.investigationScreen { min-height:525px; isolation:isolate; }
-.investigationPanel { position:relative; z-index:2; height:100%; display:flex; flex-direction:column; padding:clamp(16px,3.7vw,52px); gap:24px; }
+.investigationScreen { display:flex; height:auto; min-height:max(100%, 525px); isolation:isolate; }
+.investigationPanel { position:relative; z-index:2; flex:1; min-width:0; display:flex; flex-direction:column; padding:clamp(16px,3.7vw,52px); gap:24px; }
 .investigationHead { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.investigationHead > div { min-width:0; }
 .investigationHead h1 { font-size:clamp(27px,4.6vw,61px); font-weight:500; text-shadow:0 6px 24px #09111d; }
 .investigationHead p { color:#f0dec0; font-size:13px; text-shadow:0 2px 4px #141411; }
 .investigationWorktable { display:grid; grid-template-columns:minmax(180px,.48fr) minmax(0,1fr); gap:clamp(13px,4vw,58px); margin-top:auto; }
@@ -638,6 +644,8 @@
   .hudCase { padding-left:9px; gap:6px; }
   .hudCase small,.hudCase span { font-size:10px; }
   .hudRight .previewTag { padding:3px 5px; white-space:nowrap; font-size:9px; }
+  .destinationControls { gap:4px; }
+  .destinationControls button { padding-inline:5px; font-size:12px; }
   .courtScreen { min-height:620px; }
   .courtVisual .sceneBackground > img { object-position:center; }
   .playerSprite { left:23%; height:44%; bottom:12%; }
@@ -660,7 +668,6 @@
   .courtSubline { justify-content:space-between; flex-wrap:wrap; }
   .courtSubline button { font-size:11px; }
   .investigationPanel { padding:14px; gap:13px; }
-  .investigationHead .secondary { font-size:12px; padding:8px; flex-shrink:0; }
   .investigationWorktable { grid-template-columns:1fr; gap:14px; }
   .investigationWorktable .locationNav { display:grid; grid-template-columns:1fr 1fr; }
   .investigationWorktable .locationNav button { min-height:46px; padding:5px 9px; }

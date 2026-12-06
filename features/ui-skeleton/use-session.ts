@@ -161,8 +161,15 @@ export function useSession(mode:string){
         const g=begin(view.side==='pro'?'正方':'反方',view.initialThought,prepared?.definition??dossierCase)
         setGame({...g,cards:preCards,discussion:prepared?.discussion});setPreCards([]);setPrepared(null);go('court');return
       }
-      case 'open-room':return go('evidence-room')
-      case 'close-room':return go(view.roomFrom)
+      case 'open-room':
+        setView(v=>({...v,roomMode:event.mode??v.roomMode,roomCandidateId:draft.cardIds[0]??null,room:{...v.room,tab:'collected'}}))
+        return go('hub')
+      case 'room-candidate':setView(v=>({...v,roomCandidateId:event.id}));return
+      case 'confirm-room':
+        if(view.roomMode==='select')setDraft(d=>({...d,cardIds:view.roomCandidateId&&cards.some(c=>c.id===view.roomCandidateId&&!c.lead)?[view.roomCandidateId]:[]}))
+        setView(v=>({...v,roomMode:'browse'}));return go('hub')
+      case 'compose-exited':setView(v=>({...v,composing:false}));return
+      case 'close-room':setView(v=>({...v,roomMode:'browse'}));return go('hub')
       case 'pause-to-investigate':
         setView(v=>({...v,research:{...v.research,place:event.place}}))
         return go('hub')

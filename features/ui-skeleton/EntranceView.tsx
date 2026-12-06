@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { AssetSlot, GameDialog } from './components';
-import { mvpCase, type SkeletonState, type UICase } from './state';
+import CaseDocument from './CaseDocument';
+import { mvpCase, type SkeletonState } from './state';
 import styles from './ui-skeleton.module.css';
 import { skeletonAssets } from './assets';
 import entrance from './entrance.module.css';
@@ -12,29 +12,6 @@ export function Emblem({ className }: { className?: string }) {
     <path d="M40 20v36m-15 1h30M21 31l19-7 19 7M23 32l-7 13h14l-7-13Zm34 0-7 13h14l-7-13Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
     <path d="M36 18l4-4 4 4-4 4-4-4Z" fill="currentColor" />
   </svg>;
-}
-
-export function CaseDossier({ current }: { current: UICase }) {
-  return <div className={entrance.dossierSpread}>
-    <section className={entrance.dossierPage}>
-      <AssetSlot name="evidencePaper" className={entrance.pageArt} />
-      <div className={entrance.pageCopy}>
-        <p className={entrance.fileIndex}>案卷 {current.number} / CASE FILE</p>
-        <h3>原始辩题</h3><p className={entrance.dossierQuestion}>{current.question}</p>
-        <h4>案件背景</h4><p>{current.background}</p>
-        {current.personalSituation && <><h4>个人情况 · 玩家自述</h4><p>{current.personalSituation}</p></>}
-      </div>
-    </section>
-    <section className={entrance.dossierPage}>
-      <AssetSlot name="evidencePaper" className={entrance.pageArt} />
-      <div className={entrance.pageCopy}>
-        <p className={entrance.fileIndex}>双方陈词 / POSITIONS</p>
-        {current.positions.map(position => <div className={entrance.dossierPosition} key={position.id}>
-          <small>{position.name}</small><h3>{position.label}</h3><p>{position.summary}</p>
-        </div>)}
-      </div>
-    </section>
-  </div>;
 }
 
 type EntranceProps = {
@@ -91,12 +68,7 @@ export default function EntranceView({ opening, dossier, restoredCase, onIntake,
       </div>
       <p className={entrance.gateFoot}>案件受理 <span>·</span> 调查与庭审</p>
     </div>
-    {dossier && !opening && <GameDialog title={mvpCase.title} subtitle="思辨法庭 / 案件 02" className={entrance.dossierDialog} wide onClose={onCloseDossier} footer={<div className={entrance.dossierFooter}>
-        <span>{restoredCase ? '进入本案将开始新场次。' : '进入大厅后，可由法庭入口选择探索立场。'}</span>
-        <button className={styles.primary} onClick={onConfirm}>进入本案 <span aria-hidden="true">→</span></button>
-      </div>}>
-      <CaseDossier current={mvpCase} />
-    </GameDialog>}
+    {dossier && !opening && <CaseDocument current={mvpCase} onClose={onCloseDossier} onEnter={onConfirm} replacing={Boolean(restoredCase)}/>}
     {opening && <div className={entrance.openingLayer}>
       <p className={entrance.openingNotice} role="status">正在开启大门</p>
       <button ref={skip} className={styles.secondary} onClick={onSkip}>跳过开门动画 →</button>

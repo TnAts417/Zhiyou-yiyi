@@ -1,0 +1,249 @@
+.dialog[open] {
+  width: min(1080px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  border-color: #a48e69;
+  background: #303438;
+  color: #e2d9c8;
+}
+
+.dialog > div {
+  padding: 0;
+}
+
+.chatView > nav { padding: 6px 12px; background: #303438; }
+.chatView > main { min-height: 0; }
+
+.dialog .frame {
+  width: 100%;
+  aspect-ratio: auto;
+  padding: clamp(14px, 3vw, 34px);
+  font: 15px/1.55 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+}
+
+.frame > img {
+  object-fit: cover;
+  object-position: center top;
+}
+
+.frame > header {
+  position: relative;
+  inset: auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  height: auto;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.frame > header h2 {
+  color: #e1d2b7;
+  font: 600 clamp(22px, 3vw, 32px)/1.2 'Noto Serif SC', '华文中宋', SimSun, serif;
+}
+
+.frame > header > div:first-child,
+.frame > header > div:last-child > span {
+  font-size: clamp(12px, 1.6vw, 16px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.frame > header button {
+  width: 36px;
+  height: 36px;
+  font-size: 28px;
+}
+
+.frame > .workspace {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(0, 5fr);
+  gap: 16px;
+}
+
+.directory,
+.material {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #a48e6980;
+  background: #303438ef;
+}
+
+.keywords {
+  padding: 0 0 10px;
+  color: #e0cfad;
+}
+
+.keywords p {
+  margin: 3px 0 0;
+  color: #ddd5c6;
+}
+
+.materialList {
+  display: grid;
+  gap: 6px;
+}
+
+.materialList > button {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  min-height: 54px;
+  padding: 8px 10px !important;
+}
+
+.materialList > button strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.materialList > button small {
+  font-size: 12px;
+}
+
+.materialList > button > span:last-child {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.materialHeader,
+.actions,
+.collection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.materialHeader {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.materialHeader p {
+  color: #c9c4b7;
+  font-size: 13px;
+}
+
+.materialHeader h3 {
+  font-size: clamp(18px, 2.1vw, 24px);
+  overflow-wrap: anywhere;
+}
+
+.paper {
+  max-height: min(50dvh, 390px);
+  overflow: auto;
+  padding: 12px 16px;
+  border: 1px solid #a48e69;
+  background: #dfd0b4;
+  color: #39352e;
+  overflow-wrap: anywhere;
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 10px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #a48e6980;
+  color: #5c5143;
+  list-style: none;
+  font-size: 13px;
+}
+
+.metadata:empty {
+  display: none;
+}
+
+.paper section + section,
+.paper details {
+  margin-top: 10px;
+}
+
+.paper summary {
+  cursor: pointer;
+}
+
+.paper blockquote {
+  margin: 8px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid #a48e69;
+  white-space: pre-wrap;
+}
+
+.collection {
+  margin-top: 12px;
+}
+
+.collection span {
+  color: #d0c2a9;
+  font-size: 13px;
+}
+
+.actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+}
+
+.frame .sourceLink,
+.collection button,
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #a48e69;
+  border-radius: 3px;
+  background: #414f48;
+  color: #f0e8d8;
+  text-decoration: none;
+}
+
+.frame .sourceLink:hover,
+.collection button:not(:disabled):hover,
+.actions button:hover {
+  background: #535f55;
+}
+
+.frame :is(a, button, summary):focus-visible {
+  outline: 2px solid #c5ad87;
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .frame > header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+    margin-bottom: 12px;
+    padding: 6px 9px;
+    background: #303438f2;
+  }
+
+  .frame > header > div:nth-child(2) {
+    grid-area: 1 / 1;
+    text-align: left;
+  }
+
+  .frame > header > div:last-child {
+    display: contents;
+  }
+
+  .frame > header > div:last-child > span {
+    grid-area: 3 / 1 / 4 / -1;
+  }
+
+  .frame > header button {
+    grid-area: 1 / 2;
+  }
+
+  .frame > .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .directory,
+  .material {
+    padding: 10px;
+  }
+
+  .paper {
+    max-height: none;
+  }
+}

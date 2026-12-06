@@ -1,10 +1,15 @@
 import {useEffect,useRef,useState} from 'react'
 import type {SourceCard} from '../../types'
-import {Emblem} from './EntranceView'
+import InterviewFrame from '../../components/interview/InterviewFrame'
+import ChatMessage from '../../components/interview/ChatMessage'
+import RecommendedQuestions from '../../components/interview/RecommendedQuestions'
+import chat from '../../components/interview/interview.module.css'
 import type {InquiryTurn} from './investigation-workspace'
 import styles from './ui-skeleton.module.css'
 
 type Props={
+  caseTitle:string
+  topic:string
   witness:SourceCard
   suggestions:string[]
   turns:InquiryTurn[]
@@ -52,7 +57,7 @@ function TestimonyActions({turn,witness,busy,closed,onCollect,isCollected}:Pick<
   </div>
 }
 
-export default function WitnessInterview({witness,suggestions,turns,draft,busy,error,closed,onBack,onDraft,onSend,onCollect,isCollected}:Props){
+export default function WitnessInterview({caseTitle,topic,witness,suggestions,turns,draft,busy,error,closed,onBack,onDraft,onSend,onCollect,isCollected}:Props){
   const modal=useRef<HTMLDialogElement>(null)
   const timeline=useRef<HTMLDivElement>(null)
   const [sent,setSent]=useState('')
@@ -88,43 +93,39 @@ export default function WitnessInterview({witness,suggestions,turns,draft,busy,e
     onSend(question)
   }
 
-  return <dialog ref={modal} className={styles.gameDialog+' '+styles.interviewDialog} aria-labelledby="witness-title"
+  return <dialog ref={modal} className={chat.liveDialog} aria-label="AI 模拟访谈"
     onCancel={event=>{event.preventDefault();onBack()}}>
-    <header className={styles.interviewHeader}>
-      <button className={styles.textButton} onClick={onBack} autoFocus>← 返回调查结果</button>
-      <div className={styles.interviewIdentity}>
-        <span className={styles.interviewBadge}>AI 模拟访谈</span>
-        <h2 id="witness-title">{witness.title}</h2>
-        {witness.url&&<a href={witness.url} target="_blank" rel="noreferrer">查看知乎来源 · {witness.readScope??'仅搜索摘要'} ↗</a>}
-      </div>
-    </header>
-    <div ref={timeline} className={styles.interviewLog} role="log" aria-label="访谈聊天记录">
-      {!length&&!awaiting&&suggestions.length>0&&<div className={styles.interviewStarter}><p>从这段经历开始聊</p>
-        {suggestions.map(question=><button key={question} disabled={!!busy||closed} onClick={()=>onDraft(question)}>{question} ↗</button>)}
-      </div>}
-      {turns.map((turn,index)=><div className={styles.interviewExchange} key={index}>
-        <p className={styles.interviewQuestion}>{turn.question}</p>
-        <div className={styles.interviewWitness}>
-          <span className={styles.interviewAvatar}><Emblem/></span>
-          <div className={styles.interviewBubble}>
-            <p>{turn.answer}</p>
-            {(turn.basis==='inference'||turn.basis==='mixed')&&<small>含角色推演</small>}
-            <TestimonyActions turn={turn} witness={witness} busy={busy} closed={closed} onCollect={onCollect} isCollected={isCollected}/>
-          </div>
+    <InterviewFrame caseTitle={caseTitle} topic={topic} title="证人访谈室" subtitle="AI 模拟访谈" onClose={onBack}>
+      <aside className={chat.directory}>
+        <div className={chat.sourceProfile}>
+          <small>本次知乎案例</small><h3>{witness.title}</h3><p>{witness.author} · {witness.readScope??'仅搜索摘要'}</p>
+          <p>{witness.summary}</p>
+          <button type="button" onClick={onBack}>← 返回调查结果</button>
         </div>
-      </div>)}
-      {awaiting&&<div className={styles.interviewExchange}><p className={styles.interviewQuestion}>{sent}</p>
-        <div className={styles.interviewWitness}><span className={styles.interviewAvatar}><Emblem/></span><p className={styles.interviewBubble}>证人正在回答…</p></div>
-      </div>}
-    </div>
-    <form className={styles.interviewComposer} onSubmit={event=>{event.preventDefault();send(draft)}}>
-      {error&&<p role="alert">{error}</p>}
-      {busy&&!awaiting&&<p role="status">{busy}…</p>}
-      <div className={styles.interviewInput}>
-        <textarea aria-label="给证人发消息" placeholder="输入你想问的问题" value={draft} rows={1} maxLength={1000}
-          disabled={awaiting||closed} onChange={event=>onDraft(event.target.value)}/>
-        <button className={styles.primary} disabled={!!busy||closed||!draft.trim()} type="submit">{error&&draft.trim()?'重试':'发送'}</button>
-      </div>
-    </form>
+      </aside>
+      <section className={chat.chatPanel}>
+        <header className={chat.chatHeader}><div className={chat.chatTitle}><h2>与案例证人的访谈</h2><p>AI 模拟访谈</p></div>
+          {witness.url&&<a className={chat.sourceButton} href={witness.url} target="_blank" rel="noreferrer">查看原始材料（知乎） ↗</a>}
+        </header>
+        <div ref={timeline} className={chat.transcript} role="log" aria-label="访谈聊天记录"><div className={chat.transcriptInner}>
+          {turns.map((turn,index)=><div key={index}>
+            <ChatMessage message={{id:'q'+index,role:'player',text:turn.question}}/>
+            <ChatMessage message={{id:'a'+index,role:'witness',text:turn.answer}}>
+              {(turn.basis==='inference'||turn.basis==='mixed')&&<small>含角色推演</small>}
+              <TestimonyActions turn={turn} witness={witness} busy={busy} closed={closed} onCollect={onCollect} isCollected={isCollected}/>
+            </ChatMessage>
+          </div>)}
+          {awaiting&&<><ChatMessage message={{id:'sending',role:'player',text:sent}}/><p role="status">证人正在回答…</p></>}
+          {error&&<p role="alert">{error}</p>}
+          {busy&&!awaiting&&<p role="status">{busy}…</p>}
+        </div></div>
+        {!length&&!busy&&!closed&&suggestions.length>0&&<RecommendedQuestions questions={suggestions} onAsk={onDraft}/>}
+        <form className={chat.composer} onSubmit={event=>{event.preventDefault();send(draft)}}>
+          <div className={chat.composerRow}><input aria-label="给证人发消息" placeholder="输入你想询问的问题……" value={draft} maxLength={1000}
+            disabled={!!busy||closed} onChange={event=>onDraft(event.target.value)}/>
+            <button disabled={!!busy||closed||!draft.trim()} type="submit">{error&&draft.trim()?'重试':'发送'}</button></div>
+        </form>
+      </section>
+    </InterviewFrame>
   </dialog>
 }

@@ -52,3 +52,15 @@ export function saveInvestigationDraft(area:PlaceWorkspace,scope:DraftScope,chan
   const drafts=(area.queryDrafts??[]).filter(draft=>draft!==previous)
   return {...area,queryDrafts:[...drafts,{...previous,...scope,...change}]}
 }
+
+/** Upgrade only saves that predate per-place workspaces; never overwrite scoped drafts. */
+export function restoreInvestigationWorkspace(saved:unknown,legacy:unknown,scope:DraftScope):InvestigationWorkspace{
+  const workspace=investigationWorkspaceSchema.safeParse(saved).data??{}
+  if(saved!==undefined)return workspace
+  const parsed=z.object({place:placeSchema,goal:z.string().optional(),keywords:z.string().optional()}).safeParse(legacy)
+  if(!parsed.success||!parsed.data.goal?.trim()&&!parsed.data.keywords?.trim())return workspace
+  const {place,goal,keywords}=parsed.data
+  return {...workspace,[place]:saveInvestigationDraft(emptyPlaceWorkspace,scope,{
+    ...(goal?.trim()?{goal}:{}),...(keywords?.trim()?{keywords}:{})
+  })}
+}

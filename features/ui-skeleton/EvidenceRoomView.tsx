@@ -1,54 +1,160 @@
-import {useLive} from './live-context';
-import {resolveCard} from './live-evidence';
-import EvidenceSource from './EvidenceSource';
-import { AssetSlot, PreviewTag, Scene, type ViewProps } from './components';
-import { evidenceAssets } from './assets';
-import { places } from './fixtures';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import type { ViewProps } from './components';
 import type { RoomTab } from './state';
-import styles from './ui-skeleton.module.css';
+import type { RoomSound } from './useEntranceSound';
+import EvidenceDossier from './EvidenceDossier';
+import styles from './evidence-room.module.css';
+import {getSearchGuide} from './fixtures';
+import HallReturnBadge from './HallReturnBadge';
 
-const tabNames: { id: RoomTab; label: string; note: string }[] = [
-  { id: 'selected', label: '本次选证', note: '待提交的行动附件' },
-  { id: 'collected', label: '已收集证物', note: '主动收入卷宗的材料' },
-  { id: 'history', label: '搜索记录', note: '每一次调查留下的线索' },
-];
-export default function EvidenceRoomView({ state, dispatch }: ViewProps) {
-  const live=useLive();
-  const history = state.searchHistory;
-  const { recordId, cardId } = state.room;
-  const canAttach = !state.closed && Boolean(state.composing || state.draft.trim());
-  const tab = state.room.tab;
-  const record = history.find(item => item.id === recordId) ?? history.at(-1);
-  const ids = tab === 'selected' ? state.selectedEvidenceId ? [state.selectedEvidenceId] : [] : tab === 'collected' ? state.collectedIds : record?.evidenceIds ?? [];
-  const cards = state.evidenceCards.filter(card => ids.includes(card.id));
-  const card = cards.find(item => item.id === cardId) ?? cards[0];
-  const snapshot=card&&resolveCard(card.id,live.game?.cards??live.preCards,live.history);
-  const used=(live.game?.lines??[]).filter(line=>snapshot&&line.evidence?.cards.some(c=>c.id===snapshot.id&&(c.receipt??c.summary)===(snapshot.receipt??snapshot.summary)));
-  const legacyUse=Boolean(snapshot && live.game?.lines.some(l=>!l.evidence&&l.cardIds?.includes(snapshot.id)));
-  const collected = card ? state.collectedIds.includes(card.id) : false;
-  const selected = card?.id === state.selectedEvidenceId;
-  return <div className={styles.roomScreen}>
-    <Scene name="evidenceRoom" />
-    <div className={styles.roomCabinets} aria-hidden="true"><span>01</span><span>02</span><span>03</span></div>
-    <section className={styles.roomDesk} aria-label="证物管理室">
-      <header className={styles.roomHeader}><div><small>EVIDENCE ROOM / 本场卷宗</small><h1>证物管理室</h1><p>{state.deepenedQuestion ?? state.activeCase.question}</p></div><button className={styles.primary} onClick={() => dispatch({ type: 'close-room' })}>← 返回来处</button></header>
-      <nav className={styles.roomTabs} aria-label="证物管理区域">{tabNames.map(item => <button key={item.id} aria-pressed={tab === item.id} onClick={() => { dispatch({ type: 'room-tab', tab: item.id }); dispatch({ type: 'room-read', cardId: null }); }}><strong>{item.label}<b>{item.id === 'selected' ? state.selectedEvidenceId ? '01' : '00' : String(item.id === 'collected' ? state.collectedIds.length : history.length).padStart(2, '0')}</b></strong><small>{item.note}</small></button>)}</nav>
-      <div className={styles.roomBody}>
-        {tab === 'history' && <aside className={styles.searchLedger} aria-label="先前搜索">{history.length ? [...history].reverse().map((item, i) => <button key={item.id} aria-pressed={item.id === record?.id} onClick={() => { dispatch({ type: 'room-read', recordId: item.id, cardId: null }); }}><small>记录 {history.length - i} · {places.find(place => place.id === item.place)?.title}</small><strong>{item.keywords || item.goal || '未填写关键词'}</strong><span>{item.outcome === 'success' ? `${item.evidenceIds.length} 张材料卡` : item.outcome === 'empty' ? '未找到材料' : '服务失败'}</span></button>) : <p>还没有搜索记录。每次调查后，这里都会留下可回看的记录。</p>}</aside>}
-        <div className={styles.roomInventory}>
-          {tab === 'selected' && <p className={styles.roomContext}>{state.composing ? `为本次${state.action}准备 · ${state.target.text}` : '当前没有待提交的行动。先在庭上选择回应、追问或异议，再决定是否附证。'}</p>}
-          {tab === 'history' && record && <div className={styles.ledgerHeading}><small>搜索记录 · {record.at === 'now' ? '本次试玩' : new Date(record.at).toLocaleString('zh-CN', { hour12: false })}</small><p>{record.goal || '自由调查'}</p><span>{record.mode} · {record.topic}</span></div>}
-          {cards.length ? <div className={styles.roomCardGrid}>{cards.map(item => <button key={item.id} aria-pressed={card?.id === item.id} onClick={() => dispatch({ type: 'room-read', cardId: item.id })}><AssetSlot name={evidenceAssets[item.id] ?? 'evidenceTime'} /><strong>{item.title}</strong><small>{state.selectedEvidenceId === item.id ? '本次已选 · 未提交' : state.collectedIds.includes(item.id) ? '已收集' : '未收录'}{state.messages.some(message => message.evidenceId === item.id) && ' · 历史已使用'}</small></button>)}</div> : <div className={styles.roomEmpty}><span>◇</span><h2>{tab === 'selected' ? '还没有选作附件的证物' : tab === 'collected' ? '证物柜暂时是空的' : record?.outcome === 'error' ? '这次搜索失败' : record?.outcome === 'empty' ? '这次搜索没有结果' : '先翻开一份搜索记录'}</h2><p>{tab === 'selected' ? '你可以从已收集证物中选择，也可以不附证直接陈述。' : tab === 'collected' ? '调查所得需要你主动收录。也可以从先前搜索中补充收录。' : '有搜索记录后，可以重新阅读未收录的材料。'}</p>{tab !== 'history' && <button className={styles.secondary} onClick={() => dispatch({ type: 'room-tab', tab: tab === 'selected' ? 'collected' : 'history' })}>{tab === 'selected' ? '看看已收集证物 →' : '翻阅搜索记录 →'}</button>}</div>}
-        </div>
-        {card && <article className={styles.roomDetail}><AssetSlot name="evidencePaper" className={styles.paperTexture} /><PreviewTag>{card.type}</PreviewTag><small>{card.type}</small><h2>{card.title}</h2><p>{card.summary}</p><h3>材料的边界</h3><p>{card.limit}</p><EvidenceSource id={card.id}/>
-          <label className={styles.fieldLabel} htmlFor="evidence-note">证物笔记</label>
-          <textarea id="evidence-note" rows={2} value={state.evidenceNotes[card.id] ?? ''} readOnly={state.closed} onChange={event => dispatch({ type: 'evidence-note', id: card.id, value: event.target.value })} placeholder="写下它能说明什么，以及适用范围。" />
-          {!state.closed && snapshot?.lead&&<p>这条材料可继续阅读，待查证完成后再收录。</p>}
-          {!state.closed && !snapshot?.lead && <div className={styles.roomCardActions}>{!collected ? <button className={styles.primary} onClick={() => dispatch({ type: 'collect', id: card.id })}>收录这件证物 ＋</button> : <><span role="status">已收集{selected ? ` · 已选为本次${state.action}附件` : ' · 尚未自动附证'}</span>{canAttach && <button className={styles.primary} disabled={selected} onClick={() => dispatch({ type: 'select-evidence', id: card.id })}>{selected ? '已选中，返回后提交' : `选作本次${state.action}附件 ＋`}</button>}{selected && <button className={styles.textButton} onClick={() => dispatch({ type: 'select-evidence', id: null })}>移除本次附件</button>}{legacyUse?<small>早期举证仍引用这件证物</small>:<button className={styles.textButton} onClick={() => dispatch({ type: 'uncollect', id: card.id })}>取消收录（保留历史）</button>}</>}
-          </div>}<h3>历史使用 · {used.length}</h3>{used.length ? used.map((message,index) => <div key={index} className={styles.roomUse}><small>{message.action} · 第 {message.round} 轮</small><p>{message.text}</p><small>目标：{message.evidence?.target.text}</small></div>) : <p className={styles.intakeHint}>尚未随行动提交。收录和选择均不代表已经举证。</p>}
-        </article>}
-      </div>
-      <footer className={styles.roomFooter}><span>检索所得 → 主动收录 → 可选附证 → 随行动使用</span><small>本场本地保存</small></footer>
-    </section>
+const assets = '/assets/evidence-room/';
+const areas = {
+  collected: { title: '已收集证物', note: '已经归档的调查材料', unit: '份证物' },
+  selected: { title: '本次选证', note: '为当前庭审准备的证物', unit: '份已选' },
+  history: { title: '历史证物', note: '每次调查留下的线索', unit: '条记录' },
+} as const;
+type Area = RoomTab;
+type Drawer = Exclude<Area, 'selected'>;
+type PlaySound = (cue: RoomSound) => void;
+
+type Drawers = { current: Area | null; target: Area | null; ledgerReady: boolean };
+type DrawerAction = { type: 'toggle' | 'closed'; id: Area } | { type: 'dismiss' } | { type: 'ledger-ready' };
+function drawerReducer(state: Drawers, action: DrawerAction): Drawers {
+  if (action.type === 'dismiss') return { ...state, target: null };
+  if (action.type === 'ledger-ready') {
+    return state.current === 'selected' ? { ...state, ledgerReady: true } : state;
+  }
+  if (action.type === 'closed') {
+    return state.current === action.id && state.target !== state.current
+      ? { current: state.target, target: state.target, ledgerReady: false } : state;
+  }
+  const target = state.target === action.id ? null : action.id;
+  return { ...state, current: state.current ?? target, target };
+}
+
+function EvidenceAreaLabel({ area, count, hint }: { area: Area; count: number; hint: string }) {
+  const { title, note, unit } = areas[area];
+  return <label htmlFor={`evidence-room-${area}`} className={styles.plaque}>
+    <strong>{title}</strong>
+    <span className={styles.count}>{String(count).padStart(2, '0')} {unit}</span>
+    <small>{note}</small>
+    <span className={styles.hint} aria-hidden="true">{hint}</span>
+  </label>;
+}
+
+function CabinetInteraction({ id, count, open, onClick, onClosed }: {
+  id: Drawer; count: number; open: boolean; onClick: () => void; onClosed: () => void;
+}) {
+  const hint = open ? '点击收回' : '点击打开';
+  return <div className={styles.area} data-area={id} data-open={open}>
+    <button type="button" id={`evidence-room-${id}`} className={styles.hotspot}
+      aria-label={`${areas[id].title}，${count} ${areas[id].unit}，${hint}`} aria-expanded={open}
+      aria-controls={open ? 'room-dossiers' : undefined} onClick={onClick} />
+    <img className={styles.drawer} id={`room-drawer-${id}`} alt="" draggable={false}
+      onTransitionEnd={event => { if (!open && event.propertyName === 'opacity') onClosed(); }}
+      src={assets + (id === 'collected' ? 'drawer-evidence-open.webp' : 'drawer-history-open.webp')} />
+    <EvidenceAreaLabel area={id} count={count} hint={hint} />
   </div>;
+}
+
+function PageTurnLayer({ turning, folding }: { turning: boolean; folding: boolean }) {
+  return <span aria-hidden="true" className={styles.binding}>
+    <span className={styles.leaf} data-turning={turning} data-folding={folding}>
+      <span className={styles.front}><img src={assets + 'ledger-page-front.webp'} alt="" draggable={false} /></span>
+      <span className={styles.back}><img src={assets + 'ledger-page-back.webp'} alt="" draggable={false} /></span>
+    </span>
+  </span>;
+}
+
+function EvidenceLedger({ count, open, closing, ready, onClick, onReady }: {
+  count: number; open: boolean; closing: boolean; ready: boolean; onClick: () => void; onReady: () => void;
+}) {
+  const book = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open || ready) return;
+    let live = true;
+    const animation = book.current?.querySelector('[data-turning]')?.getAnimations()[0];
+    // A reduced-motion setting (including a mid-turn change) may cancel the animation.
+    Promise.resolve(animation?.finished).catch(() => {}).then(() => { if (live) onReady(); });
+    return () => { live = false; };
+  }, [open, ready, onReady]);
+
+  const hint = open ? '合上证物簿' : '翻开证物簿';
+  return <div className={styles.area} data-area="selected">
+    <button ref={book} id="evidence-room-selected" className={styles.book} type="button"
+      aria-label={`本次选证，${count} 份已选，${hint}`} aria-expanded={open && ready}
+      aria-controls={open && ready ? 'room-dossiers' : undefined} onClick={onClick}>
+      <span className={styles.bookSurface}>
+        <img className={styles.cover} src={assets + 'evidence-ledger-base.webp'} alt="" draggable={false} />
+        <PageTurnLayer turning={open && !ready} folding={closing && ready} />
+      </span>
+    </button>
+    <EvidenceAreaLabel area="selected" count={count} hint={hint} />
+  </div>;
+}
+
+export default function EvidenceRoomView({ state, dispatch, onReturn, playSound }: ViewProps & { onReturn: () => void; playSound: PlaySound }) {
+  const [drawers, change] = useReducer(drawerReducer, { current: null, target: null, ledgerReady: false });
+  const { current, target, ledgerReady } = drawers;
+  const room = useRef<HTMLElement>(null);
+  const ledgerSettled = useCallback(() => change({ type: 'ledger-ready' }), []);
+  const closing = current !== null && current !== target;
+  useEffect(() => {
+    if (!current) return;
+    const openingSounds = { collected: 'drawer-open', history: 'drawer-history-open', selected: 'book-page-turn' } as const;
+    playSound(closing && current !== 'selected' ? 'drawer-close' : openingSounds[current]);
+    if (!closing) return;
+    // Covers reduced motion, interrupted transitions and toggles before the first paint.
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const duration = { collected: 520, history: 430, selected: 480 };
+    const timer = window.setTimeout(() => change({ type: 'closed', id: current }), reduced ? 0 : duration[current]);
+    return () => clearTimeout(timer);
+  }, [current, closing, playSound]);
+  const closeDossier = useCallback(() => {
+    if (!current || closing) return;
+    room.current?.querySelector<HTMLButtonElement>(`#evidence-room-${current}`)?.focus({ preventScroll: true });
+    change({ type: 'dismiss' });
+  }, [current, closing]);
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      if (closing) change({ type: 'dismiss' });
+      else closeDossier();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [closeDossier, closing]);
+
+  function toggle(id: Area) {
+    if (!closing && current === id) closeDossier();
+    else change({ type: 'toggle', id });
+  }
+
+  function investigate(){
+    const guide=getSearchGuide(state);
+    dispatch({type:'pause-to-investigate',goal:guide.goal,keywords:guide.keywords.join(' '),place:guide.place});
+  }
+
+  function cabinet(id: Drawer, count: number) {
+    return <CabinetInteraction id={id} count={count} open={current === id && !closing}
+      onClick={() => toggle(id)} onClosed={() => change({ type: 'closed', id })} />;
+  }
+  return <section ref={room} className={styles.room} aria-labelledby="evidence-room-title">
+    <div className={styles.scene}>
+      <img className={styles.background} src={assets + 'evidence-room-background-v1.webp'} alt="" draggable={false} />
+      <header className={styles.header}>
+        <div><h1 id="evidence-room-title">证物管理室</h1><p>{state.deepenedQuestion ?? state.activeCase.question}</p></div>
+      </header>
+      {state.roomMode==='select' && <div className={styles.confirmSelection}><button type="button" onClick={investigate}>返回大厅查证</button>
+        <button type="button" onClick={()=>dispatch({type:'confirm-room'})}>确认选证，返回大厅</button></div>}
+      <HallReturnBadge className={styles.hallReturn} onReturn={onReturn} />
+      {cabinet('collected', state.collectedIds.length)}
+      <EvidenceLedger count={state.selectedEvidenceId ? 1 : 0} open={current === 'selected' && !closing}
+        closing={current === 'selected' && closing} ready={ledgerReady}
+        onClick={() => toggle('selected')} onReady={ledgerSettled} />
+      {cabinet('history', state.searchHistory.length)}
+    </div>
+    {current && (current !== 'selected' || ledgerReady) && <EvidenceDossier key={current} state={state} dispatch={dispatch}
+      area={current} title={areas[current].title} closing={closing} onClose={closeDossier} />}
+  </section>;
 }
